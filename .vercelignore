@@ -1,0 +1,8 @@
+# Keep Vercel's build context to the ONE root Vite app + its api/ functions.
+#
+# services/story-store/ is the DROPPABLE v2 FastAPI service (its own Lightsail
+# deploy, reached only via STORY_STORE_URL). Without this exclude, Vercel's
+# multi-service detector sees it as a second app, flips the import into
+# multi-service mode and withholds the Deploy button. Excluding it keeps the
+# project a single Vite deploy. The app runs fine without this service.
+services/story-store/
