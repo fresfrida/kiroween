@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint and typecheck on save",
+      "description": "After Kiro saves or edits a TypeScript/TSX file, run ESLint and the TypeScript type checker so problems surface immediately instead of at CI time. Uses the scaffold's own npm scripts (lint, typecheck).",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "npm run lint && npm run typecheck"
+      },
+      "timeout": 180,
+      "enabled": true
+    }
+  ]
+}
