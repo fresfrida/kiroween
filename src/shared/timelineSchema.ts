@@ -22,6 +22,7 @@ export const MAP_EFFECT_KINDS = [
   'kaputEyes', // X X eyes
   'flicker',
   'lockedDoorCracks',
+  'storm', // story-driven rain/lightning over a room — tonally neutral weather
 ] as const;
 
 /**

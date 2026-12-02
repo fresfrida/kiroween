@@ -15,7 +15,7 @@ import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
 import { MAP_ROOMS, roomSlot } from '../assets/MapSvg';
 import { MapCharacter } from './MapCharacter';
-import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks } from './EffectPrimitives';
+import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm } from './EffectPrimitives';
 
 interface SchoolMapProps {
   intensity: Intensity;
@@ -71,6 +71,8 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
               return <KaputEyes key={key} {...common} />;
             case 'lockedDoorCracks':
               return <LockedDoorCracks key={key} {...common} />;
+            case 'storm':
+              return <Storm key={key} {...common} />;
             default:
               return null;
           }

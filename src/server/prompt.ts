@@ -26,26 +26,27 @@ export interface PromptMessage {
  * Which map effects each intensity may use, and whether graphic/gore tone is
  * allowed. This is the single source of the intensity floor: `prompt.ts`
  * states it to the model and `safety.ts` enforces it on the output, so the two
- * never drift. Per product.md: flicker from 1, bloodstain from 2 (grime low),
- * lockedDoorCracks from 3, kaputEyes from 4; gore only from 4.
+ * never drift. Per product.md: flicker from 1, storm (neutral weather) from 1,
+ * bloodstain from 2 (grime low), lockedDoorCracks from 3, kaputEyes from 4;
+ * gore only from 4.
  */
 export const INTENSITY_RULES: Readonly<
   Record<Intensity, { allowedEffects: readonly MapEffectKind[]; goreAllowed: boolean; feel: string }>
 > = {
-  1: { allowedEffects: ['flicker'], goreAllowed: false, feel: 'Wrong, uncanny, off. Nothing violent.' },
-  2: { allowedEffects: ['flicker', 'bloodstain'], goreAllowed: false, feel: 'Dread building, small physical wrongness.' },
+  1: { allowedEffects: ['flicker', 'storm'], goreAllowed: false, feel: 'Wrong, uncanny, off. Nothing violent.' },
+  2: { allowedEffects: ['flicker', 'storm', 'bloodstain'], goreAllowed: false, feel: 'Dread building, small physical wrongness.' },
   3: {
-    allowedEffects: ['flicker', 'bloodstain', 'lockedDoorCracks'],
+    allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks'],
     goreAllowed: false,
     feel: 'Clear threat, fear, chase, near-misses.',
   },
   4: {
-    allowedEffects: ['flicker', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
+    allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
     feel: 'Real danger and harm; restrained gore allowed.',
   },
   5: {
-    allowedEffects: ['flicker', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
+    allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
     feel: 'Full horror, explicit gore permitted — still fictional, school setting.',
   },

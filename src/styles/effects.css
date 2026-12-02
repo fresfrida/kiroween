@@ -34,6 +34,22 @@
   100% { transform: scaleY(1); opacity: 0.5; }
 }
 
+/* Story-driven storm (map effect): rain falls, bolt flashes. Reduced motion
+   settles it to steady rain and a steady (non-strobing) bolt. */
+.fx-storm-rain { animation: fx-storm-rain 0.8s linear infinite; }
+@keyframes fx-storm-rain {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(6px); }
+}
+.fx-storm-bolt { opacity: 0; animation: fx-storm-bolt 3s steps(1, end) infinite; }
+@keyframes fx-storm-bolt {
+  0%, 90%, 100% { opacity: 0; }
+  91% { opacity: 0.9; }
+  93% { opacity: 0.2; }
+  95% { opacity: 0.7; }
+  97% { opacity: 0; }
+}
+
 /* Diary line sliding/fading in as it is "written". */
 .diary-line--in { animation: diary-in var(--t-med, 320ms) ease-out both; }
 @keyframes diary-in {
@@ -80,6 +96,8 @@
   .fx-fade,
   .fx-flicker,
   .fx-drip,
+  .fx-storm-rain,
+  .fx-storm-bolt,
   .diary-line--in,
   .diary-surprise--inky,
   .weather__rain,
@@ -88,6 +106,8 @@
   }
   /* Flicker becomes a steady dim rather than a stutter. */
   .fx-flicker { opacity: 0.7 !important; }
+  /* Storm bolt holds steady and visible (no strobe) rather than flashing. */
+  .fx-storm-bolt { opacity: 0.6 !important; }
   /* Weather settles to a static overcast: no falling rain, no flash. */
   .weather__lightning { opacity: 0 !important; }
   /* Any transition-based motion is neutralised too. */

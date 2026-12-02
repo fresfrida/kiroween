@@ -22,6 +22,7 @@ export interface EffectState {
 /** Lowest intensity at which each effect becomes visible (design steering). */
 const FLOOR: Record<MapEffectKind, Intensity> = {
   flicker: 1,
+  storm: 1, // weather over a room; neutral, so it can appear from level 1
   bloodstain: 2,
   lockedDoorCracks: 3,
   kaputEyes: 4,
@@ -34,6 +35,8 @@ const LABEL: Record<MapEffectKind, (strength: number) => string> = {
   lockedDoorCracks: (s) =>
     s >= 0.7 ? 'the locked door cracked open, something leaking out' : 'a hairline crack in the locked door',
   kaputEyes: (s) => (s >= 0.7 ? 'eyes X-ed out, drained' : 'eyes gone wrong'),
+  storm: (s) =>
+    s >= 0.7 ? 'a storm breaking over the room, rain and lightning' : 'rain streaking down over the room',
 };
 
 /**
