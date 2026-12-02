@@ -5,6 +5,42 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Story Bank staging (v1 seed JSON → v2 Lightsail) + build pipeline + v2 privacy
+- **Date:** 2026-12-02
+- **Status:** final (staging + privacy); pipeline is owner-run
+- **Reason (staging, finding 5):** the Lightsail service is the biggest risk this
+  close to the deadline (owner-gated deploy, a new Python toolchain, new infra, a
+  new network hop CI never sees). So Story Bank ships in two stages behind one
+  seam (`src/lib/storyStore.ts`): **v1 = committed `data/seed-stories.json` only**
+  (in-browser / in-Vercel, no service, fully CI-green), and **v2 = the
+  live-growing SQLite Lightsail service** as a clean add-on. v2 is **droppable**:
+  the module's "store down → seed JSON" branch is literally v1's behaviour, so v2
+  degrades to v1 by design with zero app change.
+- **Runtime embedding (finding 2):** the user's entry is embedded by `/api/embed`
+  (server-side), reusing the existing `LLM_*` env — no separate embed key. v1 uses
+  the deterministic stub so the route is key-free and CI stays green.
+- **Build pipeline (owner-run):** `scripts/build-seed-stories.ts` builds the bank
+  from `scripts/seed-entries.json` by reusing the SAME server generator the app
+  uses (`src/server/generateStory`, no duplicated prompt) and the SAME embedder
+  `/api/embed` uses (stub by env, OpenAI when the model id is bumped). It is
+  resumable (skips rows by content hash), prints a cost + count summary, reads
+  keys from env only (never printed/committed), and REAL mode refuses to spend
+  without `--write`. It writes a gitignored preview by default; `--commit` targets
+  the shipped bank. A **full REAL run of the committed 35-entry input makes 70
+  provider calls minimum** (35 story + 35 embed; up to 105 if every story needs
+  its one retry). **The OWNER runs it; an agent must not run the real path.** The
+  committed v1 stub bank is authored key-free by `scripts/build-starter-bank.ts`.
+- **v2 privacy trade-off:** v1 keeps everything in the browser (localStorage, no
+  server persistence). **v2 persists visitor journal entries server-side** (the
+  SQLite table of `{journal_entry, embedding, timeline}` rows), which is a real
+  privacy change: entries leave the visitor's device. The contract already limits
+  exposure (no list/dump endpoint, `/stories/closest` returns one story, errors
+  echo no rows, server-side key), but if v2 ships the owner should add a short
+  privacy note to the UI/README. v1 has no such concern.
+- **Trade-off:** two build scripts instead of one (the owner-run real pipeline and
+  the deterministic starter author), kept separate so the shipped curated bank is
+  never clobbered by a stub run; documented in each script's header.
+
 ### Story Bank v1: second no-LLM mode against a committed seed JSON
 - **Date:** 2026-12-02
 - **Status:** final (for v1)

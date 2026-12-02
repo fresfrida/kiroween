@@ -16,6 +16,9 @@ dist/
 # Local, out-of-repo artifacts
 .artifacts/
 
+# Story Bank build pipeline preview output (scratch; only data/seed-stories.json ships)
+data/seed-stories.preview.json
+
 # npm cache kept project-local (host /tmp is near full)
 .npm-cache/
 
