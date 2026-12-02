@@ -16,6 +16,14 @@ export interface DiaryEntry {
   timeline: Timeline;
   /** ISO timestamp. */
   createdAt: string;
+  /**
+   * Which mode produced the story ('live' | 'bank'). Lives OUTSIDE the Timeline
+   * (the schema is strict) so the badge survives save/reopen. Optional so
+   * entries saved before this field still read.
+   */
+  source?: 'live' | 'bank';
+  /** In-theme note explaining an approximate Story-Bank match, if any. */
+  note?: string;
   /** Hidden marker instead of deletion. */
   hidden?: boolean;
 }

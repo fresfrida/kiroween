@@ -10,9 +10,10 @@ const timeline: Timeline = {
   affectedCharacterIds: [],
 };
 
-// Mock the story provider boundary so no network/stub delay is involved.
-vi.mock('./data/storyApi', () => ({
-  generateStory: vi.fn(async () => ({ ok: true as const, timeline })),
+// Mock the production orchestrator so no network/stub delay is involved. This is
+// the seam App now calls (produceStory chooses Live AI vs Story Bank).
+vi.mock('./lib/produceStory', () => ({
+  produceStory: vi.fn(async () => ({ ok: true as const, timeline, source: 'live' as const })),
 }));
 
 function fakeRepo(): HistoryRepo {

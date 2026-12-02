@@ -15,6 +15,15 @@ export function LoadingState() {
   );
 }
 
+export function BankLoadingState() {
+  return (
+    <Card className="state state--loading" role="status" aria-live="polite">
+      <p className="state__title">searching the diary&rsquo;s old pages&hellip;</p>
+      <p className="state__body">Finding the saved story closest to yours.</p>
+    </Card>
+  );
+}
+
 export function EmptyState() {
   return (
     <Card className="state state--empty">
