@@ -1,0 +1,80 @@
+/**
+ * Local stub Timeline generator. Stands in for the real LLM function so the UI
+ * is fully playable offline and tests are deterministic. It respects the shape
+ * and the intensity rules (effects gated by floor via the beat's mapEffects;
+ * the renderer still scales them through effectRules). NOT the real story —
+ * swapped out behind the storyApi seam when the serverless function lands.
+ */
+
+import { CAST } from '../shared/cast';
+import type { Intensity, MapEffect, MapEffectKind, Thought } from '../shared/timeline';
+import { INTENSITY_LABELS } from '../shared/timeline';
+
+/** Effect floors mirror effectRules; used only to pick which effects a beat names. */
+const FLOOR: Record<MapEffectKind, Intensity> = {
+  flicker: 1,
+  bloodstain: 2,
+  lockedDoorCracks: 3,
+  kaputEyes: 4,
+};
+
+const EFFECT_BY_ROOM: Record<string, MapEffectKind> = {
+  janitor: 'lockedDoorCracks',
+  nurse: 'bloodstain',
+  teacher: 'flicker',
+  auntie: 'kaputEyes',
+};
+
+function firstWords(entry: string, n: number): string {
+  const words = entry.trim().split(/\s+/).filter(Boolean).slice(0, n);
+  return words.length ? words.join(' ') : 'the ordinary day';
+}
+
+export function makeStubTimeline(entry: string, intensity: Intensity) {
+  const label = INTENSITY_LABELS[intensity];
+  const seed = firstWords(entry, 8);
+
+  const thoughtsAt = (ids: string[]): Thought[] =>
+    ids
+      .map((id) => CAST.find((c) => c.id === id))
+      .filter((c): c is (typeof CAST)[number] => Boolean(c))
+      .map((c) => ({ characterId: c.id, thought: `${c.name}: this one is turning ${label}.` }));
+
+  const effectsFor = (ids: string[]): MapEffect[] =>
+    ids
+      .map((id) => ({ id, effect: EFFECT_BY_ROOM[id] }))
+      .filter((e): e is { id: string; effect: MapEffectKind } => Boolean(e.effect) && intensity >= FLOOR[e.effect])
+      .map((e) => ({ characterId: e.id, effect: e.effect }));
+
+  const beats = [
+    {
+      id: 'beat-1',
+      diaryLines: [`Dear diary, today began with ${seed}.`, 'The classroom lights would not sit still.'],
+      thoughts: thoughtsAt(['teacher', 'classmate']),
+      mapEffects: effectsFor(['teacher']),
+    },
+    {
+      id: 'beat-2',
+      diaryLines: ['At lunch the canteen was too quiet.', 'Auntie Mei kept asking if I had eaten.'],
+      surpriseLine: intensity >= 3 ? 'She was already writing my name in the pot.' : 'She smiled a beat too long.',
+      thoughts: thoughtsAt(['auntie', 'nurse']),
+      mapEffects: effectsFor(['nurse', 'auntie']),
+    },
+    {
+      id: 'beat-3',
+      diaryLines: ['On the way out I passed the boiler room.', 'Old Mr. Hesk told me not to look back.'],
+      surpriseLine:
+        intensity >= 4 ? 'The locked door was open, and the dark was warm.' : 'The locked door had a new crack in it.',
+      thoughts: thoughtsAt(['janitor', 'principal']),
+      mapEffects: effectsFor(['janitor', 'nurse']),
+    },
+  ];
+
+  const affected = Array.from(new Set(beats.flatMap((b) => b.mapEffects.map((e) => e.characterId))));
+
+  return {
+    title: `A ${label} day at school`,
+    beats,
+    affectedCharacterIds: affected,
+  };
+}

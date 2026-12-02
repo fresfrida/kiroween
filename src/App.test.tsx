@@ -1,10 +1,49 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import type { HistoryRepo } from './data/historyRepo';
+import type { Timeline } from './shared/timeline';
+
+const timeline: Timeline = {
+  title: 'A test day at school',
+  beats: [{ id: 'b1', diaryLines: ['Dear diary, today began.'], thoughts: [], mapEffects: [] }],
+  affectedCharacterIds: [],
+};
+
+// Mock the story provider boundary so no network/stub delay is involved.
+vi.mock('./data/storyApi', () => ({
+  generateStory: vi.fn(async () => ({ ok: true as const, timeline })),
+}));
+
+function fakeRepo(): HistoryRepo {
+  const store = new Map<string, import('./data/historyRepo').DiaryEntry>();
+  return {
+    list: () => [...store.values()].filter((e) => !e.hidden).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    save: (e) => void store.set(e.id, e),
+    get: (id) => store.get(id),
+    hide: (id) => {
+      const e = store.get(id);
+      if (e) store.set(id, { ...e, hidden: true });
+    },
+  };
+}
 
 describe('App', () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it('renders the diary heading', () => {
-    render(<App />);
+    render(<App repo={fakeRepo()} />);
     expect(screen.getByRole('heading', { name: /my horror diary/i })).toBeInTheDocument();
+  });
+
+  it('submits the journal form and plays the returned story', async () => {
+    render(<App repo={fakeRepo()} />);
+
+    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+    });
   });
 });
