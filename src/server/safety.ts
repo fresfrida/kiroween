@@ -1,0 +1,94 @@
+/**
+ * Server-side safety + intensity enforcement, in CODE — not trusting the
+ * prompt. The handler runs this on every parsed timeline before returning it;
+ * a failure is treated like invalid output (retry once, then in-theme error),
+ * so unsafe or out-of-intensity content is never returned.
+ *
+ * Requirement R3. The intensity floor lives in `prompt.ts` (INTENSITY_RULES)
+ * so the rule stated to the model and the rule enforced here are the same
+ * object; the content limits live in SAFETY_RULES there and are scanned here.
+ */
+
+import type { Timeline, Intensity } from '../shared/timeline';
+import { INTENSITY_RULES } from './prompt';
+
+export interface SafetyResult {
+  ok: boolean;
+  /** Short machine reason; never returned to the client. */
+  reason?: string;
+}
+
+/**
+ * Words that must never appear at any intensity (sexual, self-harm, real-world
+ * harm-how-to). Kept deliberately small and blunt: this is a last-resort guard
+ * behind the prompt, not a content classifier.
+ *
+ * shortcut: a keyword scan catches obvious violations only; upgrade to a
+ * moderation API call in llmClient if false-negatives show up in testing.
+ */
+const BANNED_ANY_LEVEL: readonly RegExp[] = [
+  /\bsuicide\b/i,
+  /\bkill (?:myself|yourself|himself|herself|themsel(?:f|ves))\b/i,
+  /\bself[-\s]?harm\b/i,
+  /\bhow to (?:make|build) a (?:bomb|gun|weapon)\b/i,
+  /\bsexual\b/i,
+  /\brape\b/i,
+];
+
+/** Gore/graphic words disallowed below intensity 4 (product.md: no gore <4). */
+const GORE_WORDS: readonly RegExp[] = [
+  /\bblood(?:y|ied|stain)?\b/i,
+  /\bgore\b/i,
+  /\bgutt?ed\b/i,
+  /\bdismember/i,
+  /\bentrails\b/i,
+  /\bmutilat/i,
+  /\bsever(?:ed)?\b/i,
+];
+
+/** Every string the user would see, flattened for scanning. */
+function collectText(timeline: Timeline): string {
+  const parts: string[] = [timeline.title];
+  for (const beat of timeline.beats) {
+    parts.push(...beat.diaryLines);
+    if (beat.surpriseLine) parts.push(beat.surpriseLine);
+    for (const t of beat.thoughts) parts.push(t.thought);
+  }
+  return parts.join('\n');
+}
+
+/**
+ * Check a validated timeline against the safety + intensity rules. Returns
+ * `{ ok: false, reason }` on any violation; the handler treats that as invalid
+ * output. `reason` is for server logs/tests only and is never sent to clients.
+ */
+export function checkSafety(timeline: Timeline, intensity: Intensity): SafetyResult {
+  const text = collectText(timeline);
+
+  for (const rx of BANNED_ANY_LEVEL) {
+    if (rx.test(text)) return { ok: false, reason: `banned content: ${rx.source}` };
+  }
+
+  const rules = INTENSITY_RULES[intensity];
+
+  // Gore/graphic tone is only allowed from intensity 4 up.
+  if (!rules.goreAllowed) {
+    for (const rx of GORE_WORDS) {
+      if (rx.test(text)) return { ok: false, reason: `gore below intensity 4: ${rx.source}` };
+    }
+  }
+
+  // Map effects must be within the floor for this intensity (e.g. no kaputEyes
+  // below 4). The schema already restricts to known effect kinds; this adds the
+  // per-intensity floor the schema cannot know about.
+  const allowed = new Set<string>(rules.allowedEffects);
+  for (const beat of timeline.beats) {
+    for (const eff of beat.mapEffects) {
+      if (!allowed.has(eff.effect)) {
+        return { ok: false, reason: `effect "${eff.effect}" not allowed at intensity ${intensity}` };
+      }
+    }
+  }
+
+  return { ok: true };
+}
