@@ -11,20 +11,29 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Intensity, Timeline } from './shared/timeline';
-import { generateStory } from './data/storyApi';
+import { produceStory, type Mode } from './lib/produceStory';
+import type { StorySource } from './data/storyApi';
+import { useMode } from './lib/useMode';
 import { localStorageHistoryRepo, type DiaryEntry, type HistoryRepo } from './data/historyRepo';
 import { AppShell } from './ui/AppShell';
 import { JournalForm } from './ui/JournalForm';
+import { ModeToggle } from './ui/ModeToggle';
 import { ReadingView } from './ui/ReadingView';
 import { HistoryDrawer } from './ui/HistoryDrawer';
-import { EmptyState, ErrorState, LoadingState, OfflineState } from './ui/states';
+import { BankLoadingState, EmptyState, ErrorState, LoadingState, OfflineState } from './ui/states';
 
 type Phase =
   | { kind: 'empty' }
-  | { kind: 'loading' }
+  | { kind: 'loading'; mode: Mode }
   | { kind: 'offline' }
   | { kind: 'error'; message: string }
-  | { kind: 'playing'; timeline: Timeline; intensity: Intensity };
+  | {
+      kind: 'playing';
+      timeline: Timeline;
+      intensity: Intensity;
+      source?: StorySource;
+      note?: string;
+    };
 
 interface AppProps {
   /** Injectable for tests; defaults to the localStorage repo. */
@@ -35,14 +44,15 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
+  const [mode, setMode] = useMode();
 
   useEffect(() => {
     setEntries(repo.list());
   }, [repo]);
 
   async function handleSubmit({ entry, intensity }: { entry: string; intensity: Intensity }) {
-    setPhase({ kind: 'loading' });
-    const result = await generateStory(entry, intensity);
+    setPhase({ kind: 'loading', mode });
+    const result = await produceStory(mode, entry, intensity);
     if (!result.ok) {
       setPhase(result.kind === 'offline' ? { kind: 'offline' } : { kind: 'error', message: result.message });
       return;
@@ -53,16 +63,24 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       intensity,
       timeline: result.timeline,
       createdAt: new Date().toISOString(),
+      source: result.source,
+      note: result.note,
     };
     repo.save(saved);
     setEntries(repo.list());
     setActiveId(saved.id);
-    setPhase({ kind: 'playing', timeline: result.timeline, intensity });
+    setPhase({
+      kind: 'playing',
+      timeline: result.timeline,
+      intensity,
+      source: result.source,
+      note: result.note,
+    });
   }
 
   function openEntry(e: DiaryEntry) {
     setActiveId(e.id);
-    setPhase({ kind: 'playing', timeline: e.timeline, intensity: e.intensity });
+    setPhase({ kind: 'playing', timeline: e.timeline, intensity: e.intensity, source: e.source, note: e.note });
   }
 
   function hideEntry(id: string) {
@@ -81,13 +99,20 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       case 'empty':
         return <EmptyState />;
       case 'loading':
-        return <LoadingState />;
+        return phase.mode === 'bank' ? <BankLoadingState /> : <LoadingState />;
       case 'offline':
         return <OfflineState />;
       case 'error':
         return <ErrorState message={phase.message} onRetry={() => setPhase({ kind: 'empty' })} />;
       case 'playing':
-        return <ReadingView timeline={phase.timeline} intensity={phase.intensity} />;
+        return (
+          <ReadingView
+            timeline={phase.timeline}
+            intensity={phase.intensity}
+            source={phase.source}
+            note={phase.note}
+          />
+        );
     }
   }, [phase]);
 
@@ -99,7 +124,12 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           <p className="app-hero__tag">Write an ordinary school day. Choose how dark it turns.</p>
         </>
       }
-      write={<JournalForm pending={pending} onSubmit={handleSubmit} />}
+      write={
+        <>
+          <ModeToggle value={mode} onChange={setMode} disabled={pending} />
+          <JournalForm pending={pending} onSubmit={handleSubmit} />
+        </>
+      }
       stage={stage}
       history={
         <HistoryDrawer entries={entries} activeId={activeId} onOpen={openEntry} onHide={hideEntry} />

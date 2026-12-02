@@ -17,13 +17,24 @@ import { ThoughtLayer } from '../playback/ThoughtLayer';
 import { SchoolMap } from '../map/SchoolMap';
 import { getWeatherVisual } from '../assets/assetSource';
 import { Card } from './Card';
+import { Badge } from './Badge';
+import type { StorySource } from '../data/storyApi';
 
 interface ReadingViewProps {
   timeline: Timeline;
   intensity: Intensity;
+  /** Which mode produced this story (badge). Carried outside the Timeline. */
+  source?: StorySource;
+  /** In-theme note explaining an approximate Story-Bank match, if any. */
+  note?: string;
 }
 
-export function ReadingView({ timeline, intensity }: ReadingViewProps) {
+const SOURCE_LABEL: Record<StorySource, string> = {
+  live: 'Live AI',
+  bank: 'Story Bank',
+};
+
+export function ReadingView({ timeline, intensity, source, note }: ReadingViewProps) {
   const pb = useStoryPlayback(timeline);
   const Weather = getWeatherVisual();
   const activeEffects = pb.beat?.mapEffects ?? [];
@@ -34,6 +45,12 @@ export function ReadingView({ timeline, intensity }: ReadingViewProps) {
   return (
     <div className="reading-view" data-intensity={intensity}>
       <Card raised className="reading-view__story">
+        {source && (
+          <p className="reading-view__meta">
+            <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
+            {note && <span className="reading-view__note">{note}</span>}
+          </p>
+        )}
         <h2 className="reading-view__title">{timeline.title}</h2>
         <DiaryWriter
           beat={pb.beat}
