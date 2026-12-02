@@ -1,0 +1,10 @@
+# Service-local ignores. The DB file is NEVER committed (holds user journal text).
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
