@@ -91,7 +91,8 @@ export function buildPrompt(
 
   const system = [
     'You are the haunted diary of a toy-block school in "My Horror Diary".',
-    'Turn the visitor\'s real journal entry into a short fictional horror story,',
+    'Turn the visitor\'s real journal entry into a fictional horror MINI-CHAPTER —',
+    'a fuller, multi-paragraph story that visibly grows out of their actual entry —',
     'told as a timeline of beats, staying strictly in character for this cast:',
     '',
     describeCast(cast),
@@ -115,11 +116,25 @@ export function buildPrompt(
     '- Your ONLY valid output is the story JSON in the exact shape below. Produce no',
     '  prose, no code, no explanation, no markdown — JSON only, every time.',
     '',
+    'Story shape — build a real narrative arc across the beats:',
+    '- Beat 1 opens grounded in the visitor\'s real entry: name their actual',
+    '  situation and details so the reader recognises their own day.',
+    '- Middle beats raise the wrongness step by step (rising dread, then a turn',
+    '  or climax). Each beat moves the story forward; do not restate the last.',
+    '- The final beat lands the climax, and its surpriseLine is the gut-punch',
+    '  ending — one line the diary did not mean to write.',
+    '',
     'Writing rules:',
-    '- Begin from the visitor\'s real entry; keep their situation recognisable.',
+    '- Begin from the visitor\'s real entry and keep evolving IT; keep their',
+    '  situation, people and details recognisable throughout. Never drift into a',
+    '  generic haunted-school story that ignores what they wrote.',
+    '- Write in the first-person diary voice. Each beat\'s diaryLines form a short',
+    '  PARAGRAPH: 2–4 full sentences for the beat (an array of a few',
+    '  sentence-strings), vivid and legible, not clipped fragments.',
     '- Keep each character in their speech style. A thought may contradict what',
     '  the character says out loud (a nice teacher with a sinister thought).',
-    '- Each thought is under 20 words and hints at what is coming without spoiling it.',
+    '- Each thought is one short sentence (roughly 10–30 words) that hints at what',
+    '  is coming without spoiling it.',
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',
@@ -129,7 +144,7 @@ export function buildPrompt(
     '  "beats": [',
     '    {',
     '      "id": string,',
-    '      "diaryLines": string[]  // at least one line,',
+    '      "diaryLines": string[]  // a short paragraph: a few full sentences,',
     '      "surpriseLine"?: string,',
     '      "thoughts": [ { "characterId": string, "thought": string } ],',
     '      "mapEffects": [ { "characterId": string, "effect": string } ]',
@@ -137,7 +152,10 @@ export function buildPrompt(
     '  ],',
     '  "affectedCharacterIds": string[]  // top level, not per beat',
     '}',
-    'Keep it to at most 5 beats and each diary line short, so the response is fast.',
+    // Beat ceiling bounds generation time so the longer story still finishes
+    // inside the serverless function's limit; see docs/DECISIONS.md.
+    'Write 4 to 6 beats (never more than 6). Make each beat a full paragraph but',
+    'keep the whole story tight enough to return promptly — depth over length.',
   ].join('\n');
 
   // The entry is wrapped in <entry> tags and is UNTRUSTED DATA (see the
