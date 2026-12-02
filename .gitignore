@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+
+# Local, out-of-repo artifacts
+.artifacts/
+
+# npm cache kept project-local (host /tmp is near full)
+.npm-cache/
+
+# Private advisor tooling — must never be committed
+Advisor SKILL/
+
+# Vite / tooling
+*.local
+
+# NOTE: .kiro/ is intentionally NOT ignored — it must be committable.
