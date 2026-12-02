@@ -14,8 +14,10 @@ orientation, respecting reduced motion.
 - Implementation notes: the build prompt items 9–13. The server returns the
   whole story as an ordered timeline; the UI only **plays it back**. No story
   logic in components.
-- Shared contract: `src/shared/timeline.ts` — beats with `diaryLines`,
-  optional `surpriseLine`, `thoughts`, `mapEffects`, `affectedCharacterIds`.
+- Shared contract: `src/shared/timeline.ts` — `Timeline` is
+  `{ title, beats, affectedCharacterIds }`; each `Beat` has `diaryLines`,
+  optional `surpriseLine`, `thoughts`, `mapEffects`. `affectedCharacterIds` is
+  top-level (not per beat).
 
 ## Requirements
 

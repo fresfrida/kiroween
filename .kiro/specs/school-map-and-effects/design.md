@@ -14,18 +14,18 @@
 
 Fixed slots keyed by `mapPositionId`, laid out as a simple floorplan:
 
-| `mapPositionId` | Room | Character |
-|-----------------|------|-----------|
-| `classroom` | Classroom | teacher |
-| `office` | Principal's office | principal |
-| `basement` | Basement (locked room) | janitor |
-| `hallway` | Hallway | classmate |
-| `canteen` | Canteen | canteen |
-| `infirmary` | Infirmary | nurse |
+| `mapPositionId` | Room | Character id |
+|-----------------|------|--------------|
+| `map.classroom` | Classroom | teacher |
+| `map.office` | Principal's office | principal |
+| `map.boilerRoom` | Boiler room (locked room) | janitor |
+| `map.backRow` | Classroom back row | classmate |
+| `map.canteen` | Canteen | auntie |
+| `map.sickbay` | Sickbay | nurse |
 
 Coordinates live in the `SchoolMap` SVG as a small position table keyed by
-`mapPositionId` — the single source of placement. `door-crack` is anchored to the
-`basement` room specifically (the janitor's locked room).
+`mapPositionId` — the single source of placement. `lockedDoorCracks` is anchored
+to the `map.boilerRoom` room specifically (the janitor's locked room).
 
 ## Effect rules helper
 
@@ -36,13 +36,15 @@ rate and `label` is the text alternative. Both the map and any legend read this
 helper; the rules are not copied into components.
 
 ```ts
-type EffectId = 'flicker' | 'shadow' | 'stain' | 'kaput-eyes' | 'door-crack';
-function effectState(effect: EffectId, intensity: 1|2|3|4|5):
+import type { MapEffectKind } from '../shared/timeline'; // frozen effect kinds
+function effectState(effect: MapEffectKind, intensity: 1|2|3|4|5):
   { visible: boolean; strength: number; label: string };
 ```
 
-- `kaput-eyes` and heavy `stain`/`door-crack` are gated to their intensity floor
-  (per design.md): below the floor `visible` is false.
+`MapEffectKind` is `'bloodstain' | 'kaputEyes' | 'flicker' | 'lockedDoorCracks'`.
+
+- `kaputEyes` and heavy `bloodstain`/`lockedDoorCracks` are gated to their
+  intensity floor (per design.md): below the floor `visible` is false.
 
 ## Layering
 

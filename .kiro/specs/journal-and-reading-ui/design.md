@@ -9,9 +9,9 @@
   button. Emits `{ entry, intensity }` upward; no fetching inside it.
 - `IntensitySelector` — 1–5 control, shows the chosen label from a shared
   `INTENSITY_LABELS` map (product.md values). Keyboard operable (radio semantics).
-- `ReadingView` — renders the current beat's scene text beside/above the
-  `SchoolMap` (spec b). Receives the active beat + controls from the playback
-  hook (spec d). No story logic here.
+- `ReadingView` — renders the current beat's diary lines (and surprise line)
+  beside/above the `SchoolMap` (spec b). Receives the active beat + controls from
+  the playback hook (spec d). No story logic here.
 - `HistoryDrawer` / `HistoryList` — lists saved entries via the data layer,
   reopens one to replay.
 - State components: `LoadingState` ("the diary is writing back..."),

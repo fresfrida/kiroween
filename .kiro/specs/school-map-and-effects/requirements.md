@@ -18,16 +18,19 @@ shows horror effects **in place**, scaling with intensity, as the story plays.
 - A single school schematic in blocky toy-block style, SVG with a `viewBox` (or
   CSS), crisp and responsive. It never moves, never changes scene, never redraws.
 - Rooms keep fixed positions. Each character renders at the spot keyed by its
-  `mapPositionId` (`classroom`, `office`, `basement`, `hallway`, `canteen`,
-  `infirmary`), looked up via `src/shared/cast.ts`.
+  `mapPositionId` (frozen in `src/shared/cast.ts`): `map.classroom`,
+  `map.office`, `map.boilerRoom`, `map.backRow`, `map.canteen`, `map.sickbay`,
+  looked up via `getCharacter` from `src/shared/cast.ts`.
 
 ### R2 — Effects in place, scaling with intensity
-- Supported effect ids: `flicker`, `shadow`, `stain`, `kaput-eyes`,
-  `door-crack`. Each renders in place and scales with the chosen intensity
+- Supported effect ids are the frozen `MAP_EFFECT_KINDS` from
+  `src/shared/timelineSchema.ts`: `bloodstain`, `kaputEyes`, `flicker`,
+  `lockedDoorCracks`. Each renders in place and scales with the chosen intensity
   (strength/visibility), per the design.md table.
 - An effect renders only for the character/room the current beat's `mapEffects`
   names. Nothing is invented in the component.
-- `affectedCharacterIds` highlights the matching characters for the active scene.
+- The timeline's top-level `affectedCharacterIds` highlights the matching
+  characters as the story plays.
 
 ### R3 — One effect rules helper
 - The mapping from `(effect id, intensity)` to its visual state lives in ONE
@@ -48,7 +51,8 @@ shows horror effects **in place**, scaling with intensity, as the story plays.
 
 - The map renders all six characters at their `mapPositionId` spots from the
   shared cast.
-- Feeding a beat's `mapEffects` + `affectedCharacterIds` shows the right effects
-  on the right characters, stronger at higher intensity, with text alternatives.
+- Feeding a beat's `mapEffects` plus the timeline's `affectedCharacterIds` shows
+  the right effects on the right characters, stronger at higher intensity, with
+  text alternatives.
 - Reduced-motion yields static effects; no layout shift of rooms; nothing covers
   the UI.

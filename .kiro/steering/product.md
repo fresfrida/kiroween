@@ -35,62 +35,59 @@ and the map/effects layer; `src/shared/cast.ts` also exposes `mapPositionId`
 helpers so the map and the story view never duplicate the lookup.
 
 > **Source of truth for ids:** the exact string `id` and `mapPositionId` values
-> are frozen in `src/shared/cast.ts` (owned by task R1-3). The ids below are the
-> intended values; if R1-3 freezes different strings, `src/shared/cast.ts` wins
-> and this file is reconciled to it. Characters, faces, hidden stories and speech
-> styles below are the product definition and do not change.
+> are frozen in `src/shared/cast.ts` (owned by task R1-3). The values below are
+> **confirmed against the landed `src/shared/cast.ts`** (merged on `dev`); if it
+> changes later, that file wins and this one is reconciled to it. Names, faces,
+> hidden stories and speech styles below are the product definition.
 
 ### Three fixed characters (required by the brief)
 
-**1. The new teacher** — `id: teacher`, `mapPositionId: classroom`
-- Public face: the warm, encouraging new teacher everyone already loves.
-- Hidden story: a Jekyll-and-Hyde — the kindness is a mask over something that
-  feeds on the children's small fears; the nicer the smile, the worse the thing
-  underneath.
-- Speech style: gentle, over-reassuring, uses the visitor's name warmly. Out
-  loud: soothing. Thoughts: cold, appraising, hungry.
+**1. The new teacher — Mr. Veyle** — `id: teacher`, `mapPositionId: map.classroom`
+- Public face: the warm, encouraging new teacher everyone already loves; remembers
+  every student's name.
+- Hidden story: a Jekyll-and-Hyde — the kindness is a lid on something that feeds
+  on the children's small fears, and the lid is slipping.
+- Speech style: gentle, encouraging, a beat too soothing. Out loud: a lullaby
+  that will not end. Thoughts: cold, appraising, hungry.
 
-**2. The principal** — `id: principal`, `mapPositionId: office`
-- Public face: uptight head of the school who runs everything by the rulebook
-  and cannot take or make a joke.
-- Hidden story: so rigid because the rules are the only thing keeping something
-  in the building contained; a single broken rule and the containment slips.
-- Speech style: clipped, formal, humourless, speaks in policy. Never jokes.
+**2. The principal — Principal Oorde** — `id: principal`, `mapPositionId: map.office`
+- Public face: ramrod-straight head of school who runs every assembly to the
+  second and cannot take or make a joke.
+- Hidden story: so rigid because any crack in the routine would let out what the
+  rules were built to contain.
+- Speech style: clipped, formal, humourless, speaks in regulations. Never jokes.
   Thoughts: brittle dread hidden behind procedure.
 
-**3. The janitor** — `id: janitor`, `mapPositionId: basement`
-- Public face: the ancient caretaker who has "always been here", older than the
-  building, keeper of a locked room in the basement.
-- Hidden story: he is not keeping the school clean, he is keeping it shut; the
-  locked room holds whatever the school was built to bury, and the door is
-  cracking.
-- Speech style: slow, few words, old proverbs and warnings. Thoughts: tired,
-  resigned, counting down.
+**3. The janitor — Old Mr. Hesk** — `id: janitor`, `mapPositionId: map.boilerRoom`
+- Public face: the ancient caretaker who seems to have mopped these halls longer
+  than the school has stood; keeper of a locked room.
+- Hidden story: keeps one locked room no key fits anymore; whatever he sweeps away
+  each night comes back by morning.
+- Speech style: slow, rural, riddling; trails off as if listening to something
+  behind the walls. Thoughts: tired, resigned, counting down.
 
 ### Three chosen characters (ours; ids match `src/shared/cast.ts`)
 
-**4. The quiet classmate** — `id: classmate`, `mapPositionId: hallway`
-- Public face: the shy kid at the back who never speaks and never causes trouble.
-- Hidden story: sees every wrong thing the adults pretend not to, writes it all
-  down, and is the only one who already knows how the story ends.
-- Speech style: almost silent out loud; one short, too-knowing line at a time.
-  Thoughts: clear-eyed, matter-of-fact about the horror, unsettlingly calm.
+**4. The quiet classmate — Pim** — `id: classmate`, `mapPositionId: map.backRow`
+- Public face: the quiet kid in the back row who never raises a hand.
+- Hidden story: sees the wrong things before they happen and fills notebook after
+  notebook with them; nobody has read page two.
+- Speech style: barely above a whisper, literal, states coming horrors as plain
+  facts. Thoughts: clear-eyed, unsettlingly calm.
 
-**5. The canteen auntie** — `id: canteen`, `mapPositionId: canteen`
-- Public face: the beloved lunch lady who feeds everyone and remembers every
-  child's favourite dish.
-- Hidden story: the food is how she keeps count of who is left; she has fed this
-  school for far too many generations and the recipes are not all for people.
-- Speech style: warm, bustling, motherly, pushes second helpings. Thoughts:
-  bookkeeping — who ate, who is next, what the pot needs.
+**5. The canteen auntie — Auntie Mei** — `id: auntie`, `mapPositionId: map.canteen`
+- Public face: the beloved canteen auntie who always has an extra scoop for you.
+- Hidden story: the recipe that keeps the children coming back is older than the
+  recipe book, and it needs feeding.
+- Speech style: loud, doting, sing-song; every sentence ends in an endearment or
+  "did you eat?". Thoughts: bookkeeping — who ate, who is next, what the pot needs.
 
-**6. The school nurse** — `id: nurse`, `mapPositionId: infirmary`
-- Public face: the calm nurse who patches scraped knees and sends everyone back
-  to class good as new.
-- Hidden story: the cures work because she takes something in exchange; nobody
-  leaves the infirmary quite the same, and she keeps what she takes.
-- Speech style: soft, clinical, reassuring in a flat way. Thoughts: inventory of
-  what each visit cost the child, satisfaction at a fair trade.
+**6. The school nurse — Nurse Halloway** — `id: nurse`, `mapPositionId: map.sickbay`
+- Public face: the calm nurse who makes every scrape feel survivable.
+- Hidden story: keeps a ledger of every injury on the grounds; the tally is
+  climbing and she already knows whose name is next.
+- Speech style: measured, clinical, reassuring in a way that lands like a
+  diagnosis. Thoughts: a running tally of what each visit cost the child.
 
 ## Intensity rules (1–5)
 
@@ -102,11 +99,13 @@ drives both the story's tone and how strong the map effects are.
 | 1 | Unsettling | Wrong, uncanny, off. Nothing violent. | Subtle: a flicker, a shadow, one cold detail. |
 | 2 | Eerie | Dread building, small physical wrongness. | Light: faint stains, dimming lights. |
 | 3 | Frightening | Clear threat, fear, chase, near-misses. | Moderate: visible stains, flicker, door creaks. |
-| 4 | Horrifying | Real danger and harm; restrained gore allowed. | Strong: blood, X-X eyes begin, door cracking. |
-| 5 | Gory | Full horror, explicit gore permitted. | Maximum: heavy blood, X-X "kaput" eyes, locked-room door open. |
+| 4 | Horrifying | Real danger and harm; restrained gore allowed. | Strong: `bloodstain`, `kaputEyes` begin, `lockedDoorCracks`. |
+| 5 | Gory | Full horror, explicit gore permitted. | Maximum: heavy `bloodstain`, `kaputEyes` (X-X), `lockedDoorCracks` open. |
 
 Effects **scale with intensity**: the same effect ids render stronger at higher
-levels; they never change the map's layout, only its state.
+levels; they never change the map's layout, only its state. The effect ids are
+the four frozen in `src/shared/timelineSchema.ts` (`MAP_EFFECT_KINDS`):
+`bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`.
 
 ## Safety rules (hard limits at every level)
 

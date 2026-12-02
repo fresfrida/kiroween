@@ -28,17 +28,20 @@ character and respecting the intensity and safety rules.
 ## Requirements
 
 ### R1 — Typed, validated output
-- The response is a story timeline: `{ title, beats: [...] }` where each beat has
-  `{ id, diaryLines: string[], surpriseLine?: string, scenes: [{ characterId,
-  text }], thoughts: [{ characterId, thought }], affectedCharacterIds: string[],
-  mapEffects: [{ characterId, effect }] }`.
-  (The exact shape is defined in `src/shared/timeline.ts`; this spec follows it,
-  and if it differs the shared file wins.)
-- Validated with the Zod schema from `src/shared/timelineSchema.ts`. Unvalidated
-  output is never returned.
-- `characterId` values must be ids that exist in `src/shared/cast.ts`; `effect`
-  values must be known effect ids (`flicker`, `shadow`, `stain`, `kaput-eyes`,
-  `door-crack`). Unknown ids fail validation.
+- The response is the story timeline frozen in `src/shared/timelineSchema.ts`:
+  `{ title, beats: Beat[], affectedCharacterIds: string[] }`, where each `Beat`
+  is `{ id, diaryLines: string[] (>=1), surpriseLine?: string,
+  thoughts: [{ characterId, thought }], mapEffects: [{ characterId, effect }] }`.
+  `affectedCharacterIds` is at the **timeline top level**, not per beat; beats
+  have **no** `scenes` field. The schema is the single source of truth; this
+  spec follows it and does not redefine it.
+- Validated with `parseTimeline` / `timelineSchema` from
+  `src/shared/timelineSchema.ts` (schemas are `.strict()`, so extra keys are
+  rejected). Unvalidated output is never returned.
+- `characterId` values must be ids in `src/shared/cast.ts` (the schema
+  cross-checks `CHARACTER_IDS`); `effect` values must be one of the frozen
+  `MAP_EFFECT_KINDS`: `bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`.
+  Unknown ids fail validation.
 
 ### R2 — Stay in character and use the real entry
 - The prompt instructs the model to begin from the visitor's real entry and keep

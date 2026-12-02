@@ -26,8 +26,9 @@ and env-var rules Kiro should follow when generating code.
 - **Shared contracts live in `src/shared/`** and are imported, never duplicated:
   - `src/shared/cast.ts` — the frozen 6-character cast with stable `id`s and the
     `mapPositionId` helpers (owned by R1-3).
-  - `src/shared/timeline.ts` — the story timeline types (beats, scenes, thoughts,
-    map effects).
+  - `src/shared/timeline.ts` — the story timeline types (`Timeline`, `Beat`,
+    `Thought`, `MapEffect`, `Intensity`) re-exported from the schema, plus
+    `INTENSITY_LABELS`.
   - `src/shared/timelineSchema.ts` — the Zod schema for the timeline, used by the
     server route to validate LLM output and reusable on the client.
 - **One rule, one place.** Cast lookup and effect rules live in one helper each

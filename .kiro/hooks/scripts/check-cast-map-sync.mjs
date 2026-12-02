@@ -31,23 +31,24 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..');
 const castPath = resolve(repoRoot, 'src/shared/cast.ts');
 
-// Known map position ids (one per room) — mirror .kiro/steering/design.md.
+// Known map position ids (one per room) — these are the mapPositionId values
+// frozen in src/shared/cast.ts. Keep this set equal to them.
 const KNOWN_MAP_POSITIONS = new Set([
-  'classroom',
-  'office',
-  'basement',
-  'hallway',
-  'canteen',
-  'infirmary',
+  'map.classroom',
+  'map.office',
+  'map.boilerRoom',
+  'map.backRow',
+  'map.canteen',
+  'map.sickbay',
 ]);
 
-// Known effect ids — mirror .kiro/steering/design.md (reported for reference).
+// Known effect kinds — mirror MAP_EFFECT_KINDS in src/shared/timelineSchema.ts
+// (reported for reference / future cross-check).
 const KNOWN_EFFECTS = new Set([
+  'bloodstain',
+  'kaputEyes',
   'flicker',
-  'shadow',
-  'stain',
-  'kaput-eyes',
-  'door-crack',
+  'lockedDoorCracks',
 ]);
 
 function fail(msg) {
@@ -73,11 +74,12 @@ try {
 }
 
 // Pull every `id: 'x'` and `mapPositionId: 'y'` pair from the cast entries.
-const ids = [...source.matchAll(/\bid\s*:\s*['"]([a-z0-9-]+)['"]/g)].map(
+// mapPositionId uses a dotted form (e.g. map.classroom), so allow '.' there.
+const ids = [...source.matchAll(/\bid\s*:\s*['"]([A-Za-z0-9_-]+)['"]/g)].map(
   (m) => m[1],
 );
 const mapPositionIds = [
-  ...source.matchAll(/\bmapPositionId\s*:\s*['"]([a-z0-9-]+)['"]/g),
+  ...source.matchAll(/\bmapPositionId\s*:\s*['"]([A-Za-z0-9_.-]+)['"]/g),
 ].map((m) => m[1]);
 
 if (ids.length === 0 || mapPositionIds.length === 0) {

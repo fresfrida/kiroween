@@ -10,10 +10,13 @@ read.
 
 ```
 POST /api/story
-Request:  { entry: string, intensity: 1|2|3|4|5 }
-Response (200): StoryTimeline  // from src/shared/timeline.ts
+Request:  { entry: string, intensity: 1|2|3|4|5 }   // timelineRequestSchema
+Response (200): Timeline  // { title, beats, affectedCharacterIds } from src/shared/timeline.ts
 Response (200, in-theme error): { error: true, message: string }
 ```
+
+Validate the request with `timelineRequestSchema` and the LLM response with
+`timelineSchema` / `parseTimeline` from `src/shared/timelineSchema.ts`.
 
 The cast is NOT sent by the client. The route imports it from
 `src/shared/cast.ts` so the browser never ships cast internals and the server is
@@ -29,11 +32,14 @@ the single source of truth for the prompt.
   (`LLM_PROVIDER/LLM_API_KEY/LLM_MODEL/LLM_BASE_URL`) and calls the provider.
   Returns raw text/JSON. The only module that touches the key.
 - Validation: `src/shared/timelineSchema.ts` (Zod). The handler parses the
-  model's JSON then `schema.safeParse`s it.
+  model's JSON, then `timelineSchema.safeParse`s it (or calls `parseTimeline`
+  inside a try/catch). The schema already cross-checks every `characterId`
+  against `CHARACTER_IDS` and every `effect` against `MAP_EFFECT_KINDS`, and is
+  `.strict()`, so unknown ids and extra keys fail here.
 
-Input validation: `intensity` must be an integer 1–5; `entry` non-empty and
-length-capped (reject oversized input). Reject with the in-theme error, not a
-crash.
+Input validation: use `timelineRequestSchema` — `intensity` an integer 1–5,
+`entry` non-empty; also length-cap `entry` (reject oversized input). Reject with
+the in-theme error, not a crash.
 
 ## Flow
 
@@ -57,14 +63,17 @@ crash.
   the exact output JSON shape, "thoughts under 20 words", "begin from the
   visitor's entry", "stay in character".
 - User: the visitor's entry and the chosen intensity.
-- Ask for a timeline of ordered beats (diary lines + optional surprise line +
-  per-character thoughts + affected ids + map effects).
+- Ask for `{ title, beats, affectedCharacterIds }`: ordered beats (diary lines +
+  optional surprise line + per-character thoughts + map effects) and a top-level
+  `affectedCharacterIds`. Effects must be one of `bloodstain`, `kaputEyes`,
+  `flicker`, `lockedDoorCracks`.
 
 ## Secret and timing
 
 - Key only in `llmClient` via `process.env`. Never returned, logged or cached.
-- Keep output bounded (cap beats/scene length) so the call finishes within the
-  Vercel limit; stream if the chosen provider/model is slow.
+- Keep output bounded (cap the number of beats and the length of each diary
+  line) so the call finishes within the Vercel limit; stream if the chosen
+  provider/model is slow.
 
 ## Errors
 

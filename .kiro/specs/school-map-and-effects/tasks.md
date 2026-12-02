@@ -5,8 +5,8 @@
 
 - [ ] **1. Effect rules helper** (`src/shared/effectRules.ts` or
   `src/map/effectRules.ts`): `effectState(effect, intensity)` → `{ visible,
-  strength, label }`, with intensity floors for `kaput-eyes`, heavy `stain`,
-  `door-crack`. _Requirement: R2, R3._
+  strength, label }` keyed by `MapEffectKind`, with intensity floors for
+  `kaputEyes`, heavy `bloodstain`, `lockedDoorCracks`. _Requirement: R2, R3._
 
 - [ ] **2. `SchoolMap` SVG** with a `viewBox` and a fixed position table keyed by
   `mapPositionId`; render all six rooms. _Requirement: R1._
@@ -14,13 +14,14 @@
 - [ ] **3. `MapCharacter`** at each room slot, from the shared cast; shows
   affected highlight. _Requirements: R1, R2._
 
-- [ ] **4. Effect primitives** `Stain`, `FlickerLight`, `Shadow`, `KaputEyes`,
-  `DoorCrack`, each taking `strength` and rendering a text alternative from the
-  helper's `label`. `door-crack` anchored to `basement`. _Requirements: R2, R5._
+- [ ] **4. Effect primitives** `Bloodstain`, `FlickerLight`, `KaputEyes`,
+  `LockedDoorCracks`, each taking `strength` and rendering a text alternative
+  from the helper's `label`. `lockedDoorCracks` anchored to `map.boilerRoom`.
+  _Requirements: R2, R5._
 
-- [ ] **5. Wire props:** `SchoolMap` takes the active beat's `mapEffects` +
-  `affectedCharacterIds`; renders only what the beat names. No story logic in the
-  component. _Requirement: R2._
+- [ ] **5. Wire props:** `SchoolMap` takes the active beat's `mapEffects` and the
+  timeline's top-level `affectedCharacterIds`; renders only what they name. No
+  story logic in the component. _Requirement: R2._
 
 - [ ] **6. Layering:** low z-index map layer, `pointer-events:none` on decorative
   effects so the UI is never blocked. _Requirement: R4._
