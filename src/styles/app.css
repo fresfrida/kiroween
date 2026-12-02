@@ -257,6 +257,155 @@ body {
   flex-direction: column;
 }
 
+/* ====================================================================== */
+/* Vintage diary (D2 chrome + D3 ink). The story card is re-skinned as an   */
+/* aged, blood-soakable diary. Decorative layers (paper, soak, binding)     */
+/* sit BELOW the text/controls and are pointer-events:none, so nothing      */
+/* covers the chapter or the buttons. The soak is driven only by the D1     */
+/* `--soak` custom property (set per level from `diarySoak`), never a        */
+/* hardcoded per-level value here.                                           */
+/* ====================================================================== */
+
+.diary {
+  position: relative;
+  isolation: isolate; /* own stacking context so decorative z-indices stay local */
+  /* Aged-paper surface + layered foxing/vignette via gradients (cheap, phone-safe). */
+  background:
+    radial-gradient(120% 90% at 18% 8%, color-mix(in srgb, var(--diary-paper-edge) 55%, transparent), transparent 42%),
+    radial-gradient(130% 100% at 88% 96%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 46%),
+    radial-gradient(90% 70% at 50% 50%, color-mix(in srgb, #fff 10%, transparent), transparent 70%),
+    var(--diary-paper);
+  color: var(--diary-ink);
+  border: 1px solid var(--diary-paper-edge);
+  border-radius: 6px 14px 14px 6px; /* spine edge squarer than the fore-edge */
+  /* The binding/spine runs down the left as a padded gutter. */
+  padding: clamp(var(--space-4), 2.4vw, var(--space-6));
+  padding-left: clamp(var(--space-6), 4vw, var(--space-8));
+  box-shadow:
+    inset 0 0 60px color-mix(in srgb, var(--diary-paper-edge) 70%, transparent), /* page vignette */
+    inset 0 2px 6px color-mix(in srgb, #fff 35%, transparent), /* top page curl */
+    var(--shadow-raised);
+}
+
+/* Optional static fibre grain (gold-plating). Cached static SVG background;
+   NEVER animated. Kept low-alpha so it never hurts contrast. */
+.diary__grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.08;
+  mix-blend-mode: multiply;
+  background-image: var(--diary-grain, none);
+  background-size: 180px 180px;
+}
+
+/* Worn leather/cloth binding + stitching down the spine (pure CSS). */
+.diary__binding {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: clamp(14px, 2.2vw, 26px);
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 6px 0 0 6px;
+  background:
+    linear-gradient(90deg,
+      #3a2416 0%,
+      #5a3a22 34%,
+      #4a2f1b 62%,
+      color-mix(in srgb, #2a1a10 70%, transparent) 100%);
+  box-shadow: inset -3px 0 7px rgba(0, 0, 0, 0.5), inset 2px 0 3px rgba(255, 255, 255, 0.12);
+}
+.diary__binding::before {
+  /* stitching: a dashed seam just inside the spine */
+  content: '';
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  right: 4px;
+  width: 0;
+  border-right: 2px dashed color-mix(in srgb, var(--diary-paper) 70%, #c9a24a);
+  opacity: 0.6;
+}
+
+/* The blood soak: masked radial blotches blooming from the gutter + edges,
+   scaled by `--soak` (0..1). It sits ABOVE paper/grain but BELOW the text
+   layer, and is masked to the page margins so it stays off the text column —
+   this keeps chapter ink contrast >=4.5:1 at every level (see
+   .artifacts/diary-contrast-report.md). pointer-events:none always. */
+.diary__soak {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--soak, 0);
+  /* Blotches concentrate at the gutter (left) and the outer/bottom edges. */
+  background:
+    radial-gradient(60% 80% at 0% 50%, var(--soak-color, var(--blood)), transparent 70%),
+    radial-gradient(42% 38% at 8% 14%, var(--soak-color, var(--blood)), transparent 66%),
+    radial-gradient(46% 40% at 96% 88%, var(--soak-color, var(--blood)), transparent 68%),
+    radial-gradient(38% 32% at 88% 22%, var(--soak-color, var(--blood)), transparent 64%);
+  /* Keep the soak OUT of the central text column: fade it where the text sits. */
+  -webkit-mask-image:
+    radial-gradient(74% 82% at 50% 50%, transparent 42%, #000 78%);
+          mask-image:
+    radial-gradient(74% 82% at 50% 50%, transparent 42%, #000 78%);
+  mix-blend-mode: multiply;
+  filter: blur(6px);
+  transition: opacity var(--t-slow) ease, background-color var(--t-slow) ease;
+}
+
+/* The magical shimmer sweep layer: a moving `--glow` highlight used only during
+   the one-click reveal. Idle/removed otherwise. Above the soak, still below
+   text, pointer-events:none. */
+.diary__shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--glow) 55%, transparent) 48%,
+    color-mix(in srgb, #fff 40%, transparent) 52%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  background-position: 120% 0;
+}
+
+/* Text + controls ride on the top layer, always above every decorative layer. */
+.diary__page {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The reveal state machine is one data-attribute on .diary, set once on submit:
+   data-reveal="magical" -> "sinister" -> "done". Keyframes live in effects.css
+   and are gated by prefers-reduced-motion there. */
+.diary[data-reveal='magical'] .diary__shimmer { animation: diary-shimmer var(--t-slow) ease-out both; }
+.diary[data-reveal='sinister'] .diary__soak { animation: diary-bloom 900ms ease-out both; }
+
+/* Title + meta inside the diary flip to dark ink on light paper (the app-wide
+   .reading-view__title / badges are tuned for the dark surfaces). */
+.diary .reading-view__title {
+  color: var(--diary-ink);
+  font-family: var(--font-display);
+  text-shadow: none;
+}
+.diary .reading-view__note { color: var(--diary-ink-dim); }
+.diary .playback-controls { border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
+.diary .playback-pos { color: var(--diary-ink-dim); }
+
 /* The diary panel: designed to read as a long, accumulating entry. It scrolls
    within itself (page never jumps, controls never covered) and caps its height
    so several paragraphs stay comfortable on desktop; on phones it grows with
@@ -268,12 +417,12 @@ body {
   padding-right: var(--space-2);
   margin-bottom: var(--space-3);
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--glow) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent) transparent;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
           mask-image: linear-gradient(180deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
 }
 .reading-view__diary::-webkit-scrollbar { width: 8px; }
-.reading-view__diary::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--glow) 45%, transparent); border-radius: 999px; }
+.reading-view__diary::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent); border-radius: 999px; }
 
 .diary-writer {
   font-family: var(--font-diary);
@@ -281,13 +430,16 @@ body {
   line-height: var(--lh-diary);
   min-height: 6rem;
   max-width: 42ch;
-  color: color-mix(in srgb, var(--ink) 94%, var(--glow));
+  /* Dark ink on light aged paper (D1 token). AA contrast proven at every soak
+     level in .artifacts/diary-contrast-report.md (ink 11.9:1 on clean paper). */
+  color: var(--diary-ink);
 }
 .diary-line { margin: 0 0 var(--space-3); }
 .diary-line:first-child { margin-top: var(--space-1); }
 .diary-surprise {
   margin: var(--space-4) 0 var(--space-2);
-  color: var(--danger-text);
+  /* The surprise line lands in blood ink, but dark enough to stay AA on paper. */
+  color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink));
   font-weight: 700;
   letter-spacing: 0.2px;
 }
@@ -364,6 +516,91 @@ body {
   margin-top: var(--space-3);
 }
 .thought-panel .thought-bubble { max-width: none; flex: 1 1 200px; backdrop-filter: none; }
+
+/* ---- Persona bookmark drawer (the 6 personas' current thoughts) ---- */
+/* The tab is a ribbon anchored to the diary's fore-edge; the drawer slides out
+   from the right on an overlay layer that does NOT cover the reading column
+   (it sits past the page edge on desktop/tablet). On phone it becomes a
+   full-width panel below the diary. Nothing here blocks the chapter or buttons. */
+/* The persona wrapper does not take flow space; its tab + drawer anchor to the
+   diary box itself (.diary is position:relative). */
+.persona { position: static; }
+
+.persona-tab {
+  position: absolute;
+  top: var(--space-5);
+  right: calc(-1 * clamp(2px, 0.6vw, 8px));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #ffeaea;
+  background: linear-gradient(180deg, var(--blood-bright), var(--blood));
+  border: 1px solid #5a0c0e;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.persona-tab__ribbon {
+  width: 10px;
+  height: 18px;
+  background: color-mix(in srgb, #fff 70%, var(--blood));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.persona-tab:hover { transform: translateX(2px); }
+.persona-tab:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+.persona-drawer {
+  position: absolute;
+  top: var(--space-4);
+  left: calc(100% + var(--space-3));
+  z-index: 6;
+  width: min(22rem, 78vw);
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-raised);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+}
+.persona-drawer__intro {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  color: var(--glow);
+}
+.persona-drawer__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.persona-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid #332b44;
+  border-radius: var(--radius);
+}
+.persona-card__name { font-family: var(--font-display); font-weight: 700; color: var(--toy-yellow); }
+.persona-card__face { font-size: var(--fs-small); color: var(--ink-dim); }
+.persona-card__thought { margin-top: var(--space-1); color: var(--ink); line-height: 1.4; }
+.persona-card__thought.is-resting { color: var(--ink-dim); font-style: italic; }
+
+/* Phone: the drawer drops to a full-width panel below the diary, never over it. */
+@media (max-width: 759px) {
+  .persona-drawer {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin-top: var(--space-3);
+  }
+}
 
 /* ---- States ---- */
 .state { text-align: center; }
