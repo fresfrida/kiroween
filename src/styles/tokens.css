@@ -20,6 +20,25 @@
   --glow: #b388ff;
   --danger-text: #ff6b6b;
 
+  /*
+   * Vintage-diary surface tokens (consumed by D2 chrome + D3 text; no component
+   * reads them yet). The diary page is LIGHT aged paper — distinct from the dark
+   * app surfaces above — so its ink flips to a dark-on-light pair. Contrast of
+   * `--diary-ink` on `--diary-paper` must pass AA (>=4.5:1); D3 measures it at
+   * every soak level. Blood tint reuses `--blood` / `--blood-bright`.
+   */
+  --diary-paper: #e9dec4; /* aged-paper surface, light */
+  --diary-paper-edge: #d8c79e; /* foxed/worn page edge, for vignette + binding */
+  --diary-ink: #2a2015; /* dark ink on light paper — AA-readable body text */
+  --diary-ink-dim: #5a4a36; /* secondary ink (labels / ruled lines) */
+  /*
+   * `--soak` is the single 0..1 driver the diary chrome binds to (mask-size /
+   * opacity / blotch count). It is SET per level from the shared `diarySoak`
+   * rule in src/shared/diarySoak.ts (never a hardcoded per-level value in CSS);
+   * default 0 = a clean, unsoaked page before any story plays.
+   */
+  --soak: 0;
+
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);
      each falls back to a close system stack if a face fails to load. */
