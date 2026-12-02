@@ -60,10 +60,18 @@ describe('httpStoryProvider', () => {
       kind: 'error',
     });
   });
+
+  it('surfaces a generic error on a reachable JSON fault (500 with JSON)', async () => {
+    // Reachable server, JSON body, no themed shape -> error, NOT a stub fallback.
+    vi.stubGlobal('fetch', mockFetch(500, { oops: true }));
+    const r = await httpStoryProvider.generate({ entry: 'hi', intensity: 1 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.kind).toBe('error');
+  });
 });
 
 describe('generateStory fallback', () => {
-  it('falls back to the stub when the server is unreachable (fetch throws)', async () => {
+  it('falls back to the stub when fetch throws (network down)', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -73,5 +81,34 @@ describe('generateStory fallback', () => {
     const r = await generateStory('I went to class.', 1, httpStoryProvider);
     // Stub returns a valid timeline, so the UI stays playable in dev-no-server.
     expect(r.ok).toBe(true);
+  });
+
+  it('falls back to the stub when /api/story 404s (no serverless fn in dev)', async () => {
+    vi.stubGlobal('fetch', mockFetch(404, { notFound: true }));
+    const r = await generateStory('I went to class.', 1, httpStoryProvider);
+    expect(r.ok).toBe(true);
+  });
+
+  it('falls back to the stub on a non-JSON page from /api/story', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('Unexpected token < in JSON');
+        },
+      })) as unknown as typeof fetch,
+    );
+    const r = await generateStory('I went to class.', 1, httpStoryProvider);
+    expect(r.ok).toBe(true);
+  });
+
+  it('does NOT fall back to the stub on a themed 200 error (surfaces it)', async () => {
+    const message = 'The ink ran dry.';
+    vi.stubGlobal('fetch', mockFetch(200, { error: true, message }));
+    const r = await generateStory('hi', 1, httpStoryProvider);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toBe(message);
   });
 });

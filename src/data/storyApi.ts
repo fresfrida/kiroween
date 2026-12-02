@@ -39,6 +39,16 @@ function isServerErrorPayload(body: unknown): body is ServerErrorPayload {
 
 const GENERIC_ERROR = 'The diary could not write back. Try again in a moment.';
 
+/**
+ * Thrown by the HTTP provider when `/api/story` is not there to answer at all
+ * (no serverless function in a plain `vite`/`vite preview` dev-no-server run):
+ * the request 404/405s or returns a non-JSON page. `generateStory` catches this
+ * (and a raw network throw) and falls back to the stub so the UI stays playable
+ * with no server. A REACHABLE server that returns a themed `{ error: true }`
+ * JSON is NOT this case — that is surfaced to the user as written.
+ */
+class ServerUnreachableError extends Error {}
+
 /** Local stub: deterministic, schema-valid Timeline. No network, no key. */
 export const stubStoryProvider: StoryProvider = {
   async generate({ entry, intensity }) {
@@ -57,10 +67,14 @@ export const stubStoryProvider: StoryProvider = {
  * So a 200 is not proof of success. We must detect `{ error: true }` FIRST and
  * surface the server's own message as an in-theme error — never feed that
  * payload to `parseTimeline` (which would throw a Zod error and discard the
- * server's message). A non-2xx is an unexpected transport/server fault.
+ * server's message).
  *
- * A thrown fetch (no server reachable) is re-thrown so `generateStory` can fall
- * back to the stub in a dev-no-server context.
+ * Reachability vs failure:
+ *   - route absent (404/405) or a non-JSON body -> ServerUnreachableError, so
+ *     `generateStory` falls back to the stub (dev-no-server / Pages preview);
+ *   - reachable server, `{ error: true }` JSON -> in-theme error as written;
+ *   - 2xx with a valid Timeline -> success;
+ *   - any other reachable fault with JSON -> generic in-theme error.
  */
 export const httpStoryProvider: StoryProvider = {
   async generate(req) {
@@ -70,12 +84,17 @@ export const httpStoryProvider: StoryProvider = {
       body: JSON.stringify(req),
     });
 
+    // 404/405 means there is no serverless function answering here.
+    if (res.status === 404 || res.status === 405) {
+      throw new ServerUnreachableError(`no /api/story (status ${res.status})`);
+    }
+
     let body: unknown;
     try {
       body = await res.json();
     } catch {
-      // Non-JSON body (e.g. an HTML error page) — treat as an in-theme error.
-      return { ok: false, kind: 'error', message: GENERIC_ERROR };
+      // A non-JSON body (e.g. an HTML error page) means no real route answered.
+      throw new ServerUnreachableError('non-JSON response from /api/story');
     }
 
     // Themed server error arrives as HTTP 200 { error: true, message }.
@@ -84,7 +103,7 @@ export const httpStoryProvider: StoryProvider = {
     }
 
     if (!res.ok) {
-      // Unexpected transport/server fault with no themed payload.
+      // Reachable server returned a JSON fault without the themed shape.
       return { ok: false, kind: 'error', message: GENERIC_ERROR };
     }
 
@@ -100,10 +119,10 @@ export const activeProvider: StoryProvider = httpStoryProvider;
  * The single entry point the UI calls. Returns a typed result instead of
  * throwing, so the form handler stays simple.
  *
- * Fallback: if the real provider's fetch THROWS (the server is unreachable —
- * the common dev-no-server case where `/api/story` 404s via a thrown connection
- * error, or network down), fall back to the stub so the app is still playable.
- * A themed server error (reachable server, `{ error: true }`) is NOT a fallback
+ * Fallback: if the real provider signals the route is unreachable (a raw fetch
+ * throw with no network, or a ServerUnreachableError for a 404/405/non-JSON —
+ * the dev-no-server case), fall back to the stub so the app stays playable. A
+ * themed server error (reachable server, `{ error: true }`) is NOT a fallback
  * case — it is surfaced to the user as the server wrote it.
  */
 export async function generateStory(
