@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../shared/cast';
+import { INTENSITY_LABELS } from '../shared/timeline';
 import { buildPrompt, INTENSITY_RULES, SAFETY_RULES } from './prompt';
 
 describe('buildPrompt', () => {
@@ -52,5 +53,44 @@ describe('buildPrompt', () => {
     // The old "short story / at most 5 beats / short line" brevity cues are gone.
     expect(sys).not.toContain('at most 5 beats');
     expect(sys).not.toContain('each diary line short');
+  });
+
+  it('uses the film-rating ladder labels (G .. extreme R21) and sends them to the model', () => {
+    expect(INTENSITY_LABELS[1]).toBe('G');
+    expect(INTENSITY_LABELS[2]).toBe('PG-13');
+    expect(INTENSITY_LABELS[3]).toBe('Mature 18+');
+    expect(INTENSITY_LABELS[4]).toBe('R21');
+    expect(INTENSITY_LABELS[5]).toBe('Extreme R21');
+    const msgs = buildPrompt('x', 5, CAST);
+    expect(msgs[0].content).toContain('Extreme R21'); // system
+    expect(msgs[1].content).toContain('Extreme R21'); // user
+  });
+
+  it('frames tier 1 as genuinely gentle (G)', () => {
+    const sys1 = buildPrompt('x', 1, CAST)[0].content;
+    expect(sys1).toMatch(/gentle/i);
+    expect(INTENSITY_RULES[1].goreAllowed).toBe(false);
+  });
+
+  it('escalates tier 5 materially beyond tier 4, not just a different label', () => {
+    const esc4 = INTENSITY_RULES[4].escalation;
+    const esc5 = INTENSITY_RULES[5].escalation;
+    // Tier 5 pushes harder: longer directive, explicit "do not hedge", extreme wording.
+    expect(esc5.length).toBeGreaterThan(esc4.length);
+    expect(esc5).toMatch(/do not hedge/i);
+    expect(esc5).toMatch(/extreme|most intense|gut-punch|visceral/i);
+    // It explicitly tells the model tier 5 is a league above tier 4.
+    expect(esc5).toMatch(/more intense|than r21|tier 4/i);
+    // The escalation directive actually reaches the model for both tiers.
+    expect(buildPrompt('x', 5, CAST)[0].content).toContain(esc5);
+    expect(buildPrompt('x', 4, CAST)[0].content).toContain(esc4);
+  });
+
+  it('keeps gore gated to tiers 4 and 5 under the new ladder (safety unchanged)', () => {
+    expect(INTENSITY_RULES[1].goreAllowed).toBe(false);
+    expect(INTENSITY_RULES[2].goreAllowed).toBe(false);
+    expect(INTENSITY_RULES[3].goreAllowed).toBe(false);
+    expect(INTENSITY_RULES[4].goreAllowed).toBe(true);
+    expect(INTENSITY_RULES[5].goreAllowed).toBe(true);
   });
 });

@@ -31,24 +31,55 @@ export interface PromptMessage {
  * gore only from 4.
  */
 export const INTENSITY_RULES: Readonly<
-  Record<Intensity, { allowedEffects: readonly MapEffectKind[]; goreAllowed: boolean; feel: string }>
+  Record<
+    Intensity,
+    {
+      allowedEffects: readonly MapEffectKind[];
+      goreAllowed: boolean;
+      /** Short tone label for the tier (the film-rating ladder rung). */
+      feel: string;
+      /** How hard to push the horror at this tier, stated to the model. */
+      escalation: string;
+    }
+  >
 > = {
-  1: { allowedEffects: ['flicker', 'storm'], goreAllowed: false, feel: 'Wrong, uncanny, off. Nothing violent.' },
-  2: { allowedEffects: ['flicker', 'storm', 'bloodstain'], goreAllowed: false, feel: 'Dread building, small physical wrongness.' },
+  1: {
+    allowedEffects: ['flicker', 'storm'],
+    goreAllowed: false,
+    feel: 'G — gentle and uncanny. A faint wrongness, suitable for anyone; nothing frightening-graphic.',
+    escalation:
+      'Stay genuinely gentle. A soft, barely-there wrongness — a flicker, a shadow, one cold detail. No scares, no threat, no violence. The reader should feel a light shiver, never fear.',
+  },
+  2: {
+    allowedEffects: ['flicker', 'storm', 'bloodstain'],
+    goreAllowed: false,
+    feel: 'PG-13 — building dread and suspense, mild scares, no graphic gore.',
+    escalation:
+      'Let dread build. Small physical wrongness and mild scares are fine; keep it suspenseful, not graphic. No blood, wounds or body horror.',
+  },
   3: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks'],
     goreAllowed: false,
-    feel: 'Clear threat, fear, chase, near-misses.',
+    feel: 'Mature / 18+ — genuinely frightening: real threat, fear, chase and near-miss tension, still no explicit gore.',
+    escalation:
+      'Be genuinely frightening. Real threat, real fear, chase and near-miss tension. Make the reader tense — but still no explicit gore, no described wounds or blood.',
   },
   4: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
-    feel: 'Real danger and harm; restrained gore allowed.',
+    feel: 'R21 — real danger and harm; graphic fictional horror and gore permitted (school setting).',
+    escalation:
+      'Real danger and harm land on the page. Graphic, fictional horror and gore are permitted here — describe the blood and the wounds. Commit to the fear; do not stay merely suggestive.',
   },
   5: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
-    feel: 'Full horror, explicit gore permitted — still fictional, school setting.',
+    feel: 'Extreme R21 — the most intense the app goes: maximal graphic fictional horror, visceral dread, a real gut-punch.',
+    escalation:
+      'This is the extreme end — noticeably more intense and frightening than R21 (tier 4), not just differently labelled. ' +
+      'Do NOT hedge and do NOT stay suggestive: commit fully to the horror. Make it vivid, visceral and genuinely scary — ' +
+      'explicit fictional gore, bodily harm, dread that lands as a gut-punch inside this toy-block school. ' +
+      'A line like "a scent of something wrong" is FAR too weak here; the horror must be unmistakable and graphic.',
   },
 } as const;
 
@@ -98,6 +129,7 @@ export function buildPrompt(
     describeCast(cast),
     '',
     `Intensity: ${intensity} (${label}). Feel: ${rules.feel}`,
+    `Escalation at this tier: ${rules.escalation}`,
     `Allowed map effects at this intensity: ${allowedEffects}.`,
     `Graphic/gore tone is ${rules.goreAllowed ? 'allowed (restrained, fictional)' : 'NOT allowed'} at this intensity.`,
     '',
