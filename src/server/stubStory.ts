@@ -45,7 +45,12 @@ export function stubStory(entry: string, intensity: Intensity): Timeline {
           { characterId: teacher.id, thought: 'Good morning, little one. Stay a while longer.' },
           { characterId: classmate.id, thought: 'It starts the way it always starts.' },
         ],
-        mapEffects: [{ characterId: teacher.id, effect }],
+        // `effect` is the intensity's first allowed effect; `storm` is neutral
+        // weather allowed at every level (floor 1), so it passes checkSafety.
+        mapEffects: [
+          { characterId: teacher.id, effect },
+          { characterId: classmate.id, effect: 'storm' as const },
+        ],
       },
       {
         id: 'beat-2',

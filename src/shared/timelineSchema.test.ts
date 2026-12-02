@@ -28,6 +28,13 @@ describe('parseTimeline', () => {
     expect(parseTimeline(t)).toEqual(t);
   });
 
+  it('accepts the storm map-effect kind (story-driven weather)', () => {
+    const t = validTimeline();
+    t.beats[0].mapEffects = [{ characterId: knownId, effect: 'storm' }];
+    const parsed = parseTimeline(t);
+    expect(parsed.beats[0].mapEffects[0].effect).toBe('storm');
+  });
+
   it('accepts a beat with no surpriseLine', () => {
     const t = validTimeline();
     delete t.beats[0].surpriseLine;

@@ -104,8 +104,12 @@ drives both the story's tone and how strong the map effects are.
 
 Effects **scale with intensity**: the same effect ids render stronger at higher
 levels; they never change the map's layout, only its state. The effect ids are
-the four frozen in `src/shared/timelineSchema.ts` (`MAP_EFFECT_KINDS`):
-`bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`.
+the five frozen in `src/shared/timelineSchema.ts` (`MAP_EFFECT_KINDS`):
+`bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`, `storm`. `storm` is
+story-driven, tonally-neutral weather (rain/lightning localised over a room);
+it has no gore meaning, so its intensity floor is 1 and it carries no safety
+limit of its own. It is separate from — and layers on top of — the global
+intensity-driven atmosphere layer (`weatherSvgs`).
 
 ## Safety rules (hard limits at every level)
 

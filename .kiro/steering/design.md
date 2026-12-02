@@ -73,14 +73,15 @@ Effects change the map **in place** only. They fade in; no movement across the
 map. Each effect has a stable id that matches the `mapEffects` the story timeline
 returns, and each scales with the chosen intensity (see product.md table).
 
-The effect ids are the four frozen in `src/shared/timelineSchema.ts`
-(`MAP_EFFECT_KINDS`): `bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`.
-The renderer draws only these; it never invents an effect the schema cannot
-validate.
+The effect ids are the five frozen in `src/shared/timelineSchema.ts`
+(`MAP_EFFECT_KINDS`): `bloodstain`, `kaputEyes`, `flicker`, `lockedDoorCracks`,
+`storm`. The renderer draws only these; it never invents an effect the schema
+cannot validate.
 
 | Effect id | What it is | First appears | At intensity 5 |
 |-----------|------------|---------------|----------------|
 | `flicker` | a room light stutters / dims | intensity 1 | rapid, near-dark flicker (reduced-motion: steady dim) |
+| `storm` | story-driven rain/lightning localised over a room (neutral weather, layered on top of the global atmosphere) | intensity 1 | storm breaking, rain + a lightning bolt (reduced-motion: steady rain, non-strobing bolt) |
 | `bloodstain` | a spreading stain, reads as grime low, blood high | intensity 2 (grime) | heavy `--blood` / `--blood-bright` pooling |
 | `kaputEyes` | X-X eyes on an affected character ("kaput") | intensity 4 | bold X-X, drained character |
 | `lockedDoorCracks` | the janitor's locked boiler-room door cracking open | intensity 3 (hairline) | door open, glow leaking out |

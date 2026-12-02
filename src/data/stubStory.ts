@@ -13,6 +13,7 @@ import { INTENSITY_LABELS } from '../shared/timeline';
 /** Effect floors mirror effectRules; used only to pick which effects a beat names. */
 const FLOOR: Record<MapEffectKind, Intensity> = {
   flicker: 1,
+  storm: 1,
   bloodstain: 2,
   lockedDoorCracks: 3,
   kaputEyes: 4,
@@ -23,6 +24,7 @@ const EFFECT_BY_ROOM: Record<string, MapEffectKind> = {
   nurse: 'bloodstain',
   teacher: 'flicker',
   auntie: 'kaputEyes',
+  classmate: 'storm', // story-driven weather over the quiet classmate's back row
 };
 
 function firstWords(entry: string, n: number): string {
@@ -51,7 +53,7 @@ export function makeStubTimeline(entry: string, intensity: Intensity) {
       id: 'beat-1',
       diaryLines: [`Dear diary, today began with ${seed}.`, 'The classroom lights would not sit still.'],
       thoughts: thoughtsAt(['teacher', 'classmate']),
-      mapEffects: effectsFor(['teacher']),
+      mapEffects: effectsFor(['teacher', 'classmate']),
     },
     {
       id: 'beat-2',
