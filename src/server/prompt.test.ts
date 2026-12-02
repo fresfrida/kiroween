@@ -42,4 +42,15 @@ describe('buildPrompt', () => {
     expect(INTENSITY_RULES[4].goreAllowed).toBe(true);
     expect(INTENSITY_RULES[4].allowedEffects).toContain('kaputEyes');
   });
+
+  it('asks for a richer mini-chapter: 4–6 beats and paragraph diaryLines', () => {
+    const sys = buildPrompt('I went to class.', 3, CAST)[0].content;
+    expect(sys).toContain('MINI-CHAPTER');
+    expect(sys).toContain('4 to 6 beats');
+    expect(sys).toContain('narrative arc');
+    expect(sys).toContain('PARAGRAPH');
+    // The old "short story / at most 5 beats / short line" brevity cues are gone.
+    expect(sys).not.toContain('at most 5 beats');
+    expect(sys).not.toContain('each diary line short');
+  });
 });

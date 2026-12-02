@@ -5,6 +5,43 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Richer "mini-chapter" story vs. the serverless time budget
+- **Date:** 2026-12-03
+- **Status:** final (for this build)
+- **Reason:** owner feedback — the generated story was too short. The brevity
+  was prompt wording + token budget, not a schema cap (the timeline schema has
+  minimums only). Fix is prompt + token budget only, no schema/cast/map/UI
+  change:
+  - `src/server/prompt.ts` now asks for a **4–6 beat mini-chapter** with a real
+    arc (open on the real entry → rising wrongness → turn/climax → surprise
+    gut-punch) and **paragraph-length `diaryLines`** (a few full sentences per
+    beat) in first-person diary voice. The old "SHORT story / at most 5 beats so
+    it's fast / each diary line short / thoughts under 20 words" cues were
+    replaced; thoughts are now ~10–30 words.
+  - `src/server/llmClient.ts` sets `max_tokens: 2500` (was unset) for the longer
+    output; the request still uses `response_format: json_object`.
+  - `src/server/stubStory.ts` rewritten to a deterministic 4-beat mini-chapter
+    so the key-less path and tests represent the richer shape; it stays
+    schema-valid and passes `checkSafety` at every intensity.
+- **Timeout guard (the choice):** chose a **prompt-side ceiling** (hard "never
+  more than 6 beats", "depth over length", `max_tokens` cap) over streaming.
+  Rationale: the one serverless route returns a single validated JSON object
+  that the client parses as a whole, and the retry-once + `checkSafety` gate
+  runs on the full object — streaming would complicate that gate for little gain
+  at this length. A bounded 4–6 beat object at `max_tokens=2500` comfortably
+  returns inside a 60s function limit.
+  - **`vercel.json`:** `api/story.ts` is configured with `maxDuration: 60`
+    (60s). A bounded 4–6 beat object at `max_tokens=2500` returns well inside
+    that window. Revisit streaming only if a chosen model proves slow near the
+    limit.
+- **Trade-off:** a richer story costs more tokens/latency per request than the
+  old terse output; the beat/`max_tokens` ceiling bounds both. Safety and
+  intensity scaling are unchanged — richer is not unsafe (no gore below 4,
+  nothing sexual, no self-harm, no real people, stays in the fictional school),
+  enforced in `safety.ts` as before.
+
+---
+
 ### Endpoint hardening: per-IP rate limit, same-origin allowlist, entry cap, injection-resistance, free moderation
 - **Date:** 2026-12-03
 - **Status:** final (for this build; rate-limit store is upgradeable)
