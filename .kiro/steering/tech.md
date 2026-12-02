@@ -63,6 +63,54 @@ All LLM config is **server-side only** and documented in `.env.example`:
 - The provider is **TBD** — the owner chooses provider/model/key before deploy.
   Do not guess or hardcode one.
 
+### Story Bank env vars (also server-side only)
+
+| Var | Purpose |
+|-----|---------|
+| `STORY_STORE_URL` | base URL of the future store service; blank = not configured (v1 falls to the seed JSON) |
+| `STORY_STORE_KEY` | shared secret sent as the `X-Story-Store-Key` header; server-side only |
+| `DB_PATH` | the v2 service's SQLite file path (the service's own env, not the app's) |
+
+The runtime embedder reuses the **existing `LLM_*` family** (same key/provider as
+the story route); there is no separate embed key. Any future `EMBED_*` override
+would also be server-side only. **Never** prefix any of these with `VITE_` — it
+would inline the value into the browser bundle and leak the key.
+
+## Story Bank: the second, no-LLM mode
+
+Story Bank is a second production mode next to Live AI. It replays the *saved*
+story closest in meaning to the entry through the **same timeline player**, with
+**no story-writing model at runtime**. v1 ships and tests entirely against a
+committed `data/seed-stories.json`; the live-growing store is a droppable v2.
+
+- **No story-writing model in Story Bank mode.** On the bank path the ONLY model
+  call that may happen is `/api/embed`. The Live provider (`/api/story`) is never
+  called in bank mode — enforced by a test that spies on `fetch`.
+- **Embedding-model pinning (one constant, model-stamped rows, cross-model
+  refusal).** `EMBEDDING_MODEL` + `EMBEDDING_DIM` live in ONE place
+  (`src/shared/embedding.ts`); the seed JSON, `/api/embed`, the save path and
+  `findClosest` all read them. Nothing hardcodes a model name. Every seed/stored
+  row is stamped with its `embedding_model`, and `findClosest` (and the v2
+  service) **refuse to compare across models**: a differently-stamped row is
+  ineligible, never scored with a meaningless number. Cosine is only meaningful
+  across vectors from the same model at the same dimension, so the model id and
+  dim are a pinned constant — not a free env var — because a silent change would
+  corrupt every stored similarity. Switching models means bump the constant and
+  rebuild the seed JSON; old-model rows self-heal to ineligible. No mixing.
+- **Retrieval + fallback.** `findClosest` filters by intensity, then picks the
+  highest cosine; if embedding is unavailable the client falls to keyword overlap
+  over the seed JSON. There is ALWAYS a seed story — never an empty state.
+- **The store is best-effort, never a hard dependency.** All store access goes
+  through `src/lib/storyStore.ts` against the frozen contract
+  (`src/shared/storeContract.ts`, `docs/story-store-contract.md`): a 3s timeout /
+  connection error / `>=500` / `found:false` all map to "fall to the committed
+  seed JSON". In v1 the store is never configured, so every call falls through.
+- **Build pipeline is owner-run.** `scripts/build-seed-stories.ts` reuses the
+  server generator and the pinned embedder (no duplicated prompt), is resumable,
+  prints a cost + count summary, reads keys from env only, and never spends
+  without an explicit flag. The committed v1 stub bank is authored by
+  `scripts/build-starter-bank.ts` (deterministic, key-free).
+
 ## Storage: `historyRepo` interface (swap-ready)
 
 Diary history is `localStorage` now, behind one named repository interface so the

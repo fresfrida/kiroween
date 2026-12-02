@@ -1,0 +1,41 @@
+[
+  { "journal_entry": "Dear diary, today in class the new teacher learned my name before anyone else's and said it twice.", "intensity": 1 },
+  { "journal_entry": "Dear diary, I handed a late form to the office and the principal stamped it without looking up.", "intensity": 1 },
+  { "journal_entry": "Dear diary, I passed the boiler room and the old janitor was mopping the same clean square of floor again.", "intensity": 1 },
+  { "journal_entry": "Dear diary, the quiet kid in the back row slid me a folded note during maths and did not look over.", "intensity": 1 },
+  { "journal_entry": "Dear diary, the canteen auntie gave me an extra scoop today and asked twice if I had eaten.", "intensity": 1 },
+  { "journal_entry": "Dear diary, I went to the sickbay for a plaster and the nurse wrote my name in her book first.", "intensity": 1 },
+  { "journal_entry": "Dear diary, the classroom light above my desk kept stuttering all through the morning lesson.", "intensity": 1 },
+
+  { "journal_entry": "Dear diary, I was late to assembly and the principal said my full name over the whole hall.", "intensity": 2 },
+  { "journal_entry": "Dear diary, in class the teacher smiled the entire lesson and it slowly stopped feeling warm.", "intensity": 2 },
+  { "journal_entry": "Dear diary, there was a grey smudge spreading under the office door that the cleaners keep missing.", "intensity": 2 },
+  { "journal_entry": "Dear diary, I felt dizzy after P.E. and the nurse already had a bed ready in the sickbay for me.", "intensity": 2 },
+  { "journal_entry": "Dear diary, the canteen lights dimmed a little each time the auntie ladled another bowl.", "intensity": 2 },
+  { "journal_entry": "Dear diary, I stayed in the back row at lunch and the quiet kid filled three notebook pages fast.", "intensity": 2 },
+  { "journal_entry": "Dear diary, the janitor's cart squeaked past the boiler room twice while I was tying my shoe.", "intensity": 2 },
+
+  { "journal_entry": "Dear diary, I heard scratching behind the locked boiler-room door while the janitor swept nearby.", "intensity": 3 },
+  { "journal_entry": "Dear diary, I stayed late and the hallway lights switched off one corridor at a time toward me.", "intensity": 3 },
+  { "journal_entry": "Dear diary, I went to the office and the principal would not look up from his desk the whole time.", "intensity": 3 },
+  { "journal_entry": "Dear diary, in class the teacher kept calling on me even after the bell and the door would not open.", "intensity": 3 },
+  { "journal_entry": "Dear diary, the sickbay smelled of bleach and the nurse said my name was already next on the list.", "intensity": 3 },
+  { "journal_entry": "Dear diary, the canteen emptied out but the auntie kept serving a queue I could not see.", "intensity": 3 },
+  { "journal_entry": "Dear diary, the back-row kid told me, plainly, what would happen at three o'clock, and it did.", "intensity": 3 },
+
+  { "journal_entry": "Dear diary, the teacher's smile would not stop and his eyes looked wrong when he finally turned.", "intensity": 4 },
+  { "journal_entry": "Dear diary, I spilled my tray and the canteen auntie would not let me leave until the pot was fed.", "intensity": 4 },
+  { "journal_entry": "Dear diary, the office intercom read my name on a list and the principal's hands were shaking.", "intensity": 4 },
+  { "journal_entry": "Dear diary, the janitor opened the boiler-room door a crack and the glow leaking out was not warm.", "intensity": 4 },
+  { "journal_entry": "Dear diary, the nurse showed me her ledger in the sickbay and my tally was climbing far too fast.", "intensity": 4 },
+  { "journal_entry": "Dear diary, in class the children at the far desks went still and their eyes had gone to dark marks.", "intensity": 4 },
+  { "journal_entry": "Dear diary, the back-row kid handed me page two of the notebook and told me not to read past it.", "intensity": 4 },
+
+  { "journal_entry": "Dear diary, the locked basement room finally opened and I made the mistake of looking inside.", "intensity": 5 },
+  { "journal_entry": "Dear diary, the whole assembly turned to look at me at exactly the same second and would not blink.", "intensity": 5 },
+  { "journal_entry": "Dear diary, the canteen pot was uncovered at last and I understood why the recipe never changes.", "intensity": 5 },
+  { "journal_entry": "Dear diary, every smiling face on the classroom wall had been crossed out at the eyes overnight.", "intensity": 5 },
+  { "journal_entry": "Dear diary, the sickbay ledger had tomorrow's date already filled in beside my own name.", "intensity": 5 },
+  { "journal_entry": "Dear diary, the janitor stopped sweeping, looked at the boiler-room door, and said it was nearly time.", "intensity": 5 },
+  { "journal_entry": "Dear diary, the office doors sealed during assembly and the principal read my name last of all.", "intensity": 5 }
+]

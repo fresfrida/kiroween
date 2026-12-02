@@ -20,7 +20,7 @@ Which specs did you open in Kiro, what did Kiro generate from them, and how did
 you iterate?_
 
 - Specs present in `.kiro/specs/`: story-generation-function, school-map-and-effects,
-  journal-and-reading-ui, playback-thoughts-and-layout.
+  journal-and-reading-ui, playback-thoughts-and-layout, story-bank.
 - (owner to fill in: which you ran in Kiro, what it produced, what you changed)
 
 ## Steering
@@ -49,6 +49,24 @@ _Did you use any MCP servers/tools with Kiro? Which, and for what?_
 _Did you set up any custom agents or agent configurations in Kiro? What for?_
 
 - (owner to fill in — leave blank if none)
+
+## Story Bank (second, no-LLM mode)
+
+_The Story Bank spec (`.kiro/specs/story-bank/`) adds a second mode that replays a
+saved story closest in meaning to the entry, with no story-writing model at
+runtime. What did you open in Kiro for it, and what did Kiro generate?_
+
+- Spec present: `.kiro/specs/story-bank/{requirements,design,tasks}.md`.
+- Steering updated: `.kiro/steering/tech.md` gained a "Story Bank" section
+  (the mode, embedding-model pinning, the store env vars, "no story-writing
+  model in bank mode").
+- Owner-run build: `scripts/build-seed-stories.ts` (the real pipeline:
+  entries → generator → embeddings → bank) is **owner-run** — it can cost money
+  in REAL mode and reads keys from env only. The committed v1 stub bank is
+  authored key-free by `scripts/build-starter-bank.ts`.
+- (owner to fill in: did you open the story-bank spec in Kiro, what it produced,
+  what you changed, and — if you ran the real build — the provider/model you
+  chose and the actual call count + cost)
 
 ## What I'd do differently
 

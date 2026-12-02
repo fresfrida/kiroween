@@ -43,6 +43,32 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
 Shared contract (owned by task R1-3): `src/shared/cast.ts`,
 `src/shared/timeline.ts`, `src/shared/timelineSchema.ts`.
 
+### Story Bank (second, no-LLM mode)
+
+A second mode replays the *saved* story closest in meaning to the entry through
+the same player, with **no story-writing model at runtime**. Spec:
+`.kiro/specs/story-bank/`. Rules: `.kiro/steering/tech.md` → "Story Bank".
+
+- `src/lib/produceStory.ts` picks the path by mode: Live AI → `/api/story` (save
+  fire-and-forget on success); a live miss falls back to Story Bank; bank mode
+  embeds via `/api/embed` and `findClosest` over the committed
+  `data/seed-stories.json`, keyword-overlap if embedding fails. There is always a
+  seed story — never an empty state. Bank mode never calls `/api/story`.
+- **Embedding is pinned** in `src/shared/embedding.ts` (`EMBEDDING_MODEL`,
+  `EMBEDDING_DIM`); every row is model-stamped and `findClosest` refuses to
+  compare across models. See `docs/DECISIONS.md` (finding 2).
+- **The store (v2) is droppable** behind `src/lib/storyStore.ts` + the frozen
+  contract (`docs/story-store-contract.md`); v1 always falls through to the seed
+  JSON. If v2 ships it persists visitor entries server-side — a privacy change
+  noted in `docs/DECISIONS.md`.
+- **Owner-run build:** `scripts/build-seed-stories.ts` (entries → generator →
+  embeddings → bank; resumable; cost + count summary; keys from env only; REAL
+  mode needs `--write`; writes a gitignored preview by default, `--commit` for the
+  shipped bank). Input: `scripts/seed-entries.json`. Review with
+  `scripts/review-bank.ts`. The committed v1 stub bank is authored key-free by
+  `scripts/build-starter-bank.ts`. **Do not run the real path — it costs money;
+  the owner runs it.**
+
 ## Commands
 
 ```
