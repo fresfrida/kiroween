@@ -64,6 +64,38 @@
   100% { opacity: 1; filter: none; letter-spacing: normal; }
 }
 
+/* ---- Vintage-diary reveal (magical -> sinister) + persona drawer ---- */
+
+/* Phase 1, magical: a `--glow` shimmer sweeps across the page once. */
+.diary-shimmer-on,
+.diary[data-reveal='magical'] .diary__shimmer { }
+@keyframes diary-shimmer {
+  0% { opacity: 0; background-position: 120% 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; background-position: -40% 0; }
+}
+
+/* Phase 2, sinister: blood blotches bloom from the gutter/edges to --soak. The
+   static end-state is just opacity:var(--soak); this only animates INTO it. */
+@keyframes diary-bloom {
+  0% { opacity: 0; transform: scale(0.82); }
+  100% { opacity: var(--soak); transform: scale(1); }
+}
+
+/* Persona bookmark drawer sliding out from the page edge. */
+.persona-drawer--open { animation: persona-slide var(--t-med) ease-out both; }
+@keyframes persona-slide {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 759px) {
+  .persona-drawer--open { animation: persona-slide-up var(--t-med) ease-out both; }
+  @keyframes persona-slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
 /* ---- Bad-weather atmosphere (intensity-driven, behind the map) ---- */
 
 /* Rain falls: the streak field slides down and repeats seamlessly. */
@@ -101,9 +133,16 @@
   .diary-line--in,
   .diary-surprise--inky,
   .weather__rain,
-  .weather__lightning {
+  .weather__lightning,
+  .diary[data-reveal='magical'] .diary__shimmer,
+  .diary[data-reveal='sinister'] .diary__soak,
+  .persona-drawer--open {
     animation: none !important;
   }
+  /* Diary reveal: no shimmer pulse, no bloom — jump straight to the soaked
+     end-state. The shimmer layer stays invisible; the soak holds at --soak. */
+  .diary__shimmer { opacity: 0 !important; }
+  .diary__soak { opacity: var(--soak) !important; transform: none !important; }
   /* Flicker becomes a steady dim rather than a stutter. */
   .fx-flicker { opacity: 0.7 !important; }
   /* Storm bolt holds steady and visible (no strobe) rather than flashing. */

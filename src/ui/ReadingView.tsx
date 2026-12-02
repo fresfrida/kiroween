@@ -12,12 +12,13 @@
 import { useEffect, useRef } from 'react';
 import type { Intensity, Timeline } from '../shared/timeline';
 import { useStoryPlayback } from '../playback/useStoryPlayback';
+import { useDiaryReveal } from '../playback/useDiaryReveal';
 import { DiaryWriter } from '../playback/DiaryWriter';
+import { PersonaDrawer } from '../playback/PersonaDrawer';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { ThoughtLayer } from '../playback/ThoughtLayer';
 import { SchoolMap } from '../map/SchoolMap';
 import { getWeatherVisual } from '../assets/assetSource';
-import { Card } from './Card';
 import { Badge } from './Badge';
 import type { StorySource } from '../data/storyApi';
 
@@ -37,6 +38,7 @@ const SOURCE_LABEL: Record<StorySource, string> = {
 
 export function ReadingView({ timeline, intensity, source, note }: ReadingViewProps) {
   const pb = useStoryPlayback(timeline);
+  const reveal = useDiaryReveal(intensity, pb.reducedMotion);
   const Weather = getWeatherVisual();
   const activeEffects = pb.beat?.mapEffects ?? [];
   const activeThoughts = pb.isSurprise || pb.revealedLines >= (pb.beat?.diaryLines.length ?? 0)
@@ -56,34 +58,55 @@ export function ReadingView({ timeline, intensity, source, note }: ReadingViewPr
 
   return (
     <div className="reading-view" data-intensity={intensity}>
-      <Card raised className="reading-view__story">
-        {source && (
-          <p className="reading-view__meta">
-            <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
-            {note && <span className="reading-view__note">{note}</span>}
-          </p>
-        )}
-        <h2 className="reading-view__title">{timeline.title}</h2>
-        <div className="reading-view__diary">
-          <DiaryWriter
-            beats={timeline.beats}
-            activeIndex={pb.index}
-            revealedLines={pb.revealedLines}
-            isSurprise={pb.isSurprise}
-            reducedMotion={pb.reducedMotion}
+      {/* The story card, re-skinned as a blood-soakable vintage diary. The
+          paper / soak / shimmer / binding are decorative layers BELOW the text;
+          the chapter and controls ride the top layer so nothing covers them. */}
+      <section
+        className="reading-view__story diary"
+        data-reveal={reveal.phase}
+        style={reveal.style}
+      >
+        <div className="diary__grain" aria-hidden="true" />
+        <div className="diary__binding" aria-hidden="true" />
+        <div className="diary__soak" aria-hidden="true" />
+        <div className="diary__shimmer" aria-hidden="true" />
+
+        {/* Text alternative for the soak level — never colour alone. */}
+        <p className="visually-hidden" aria-live="polite">
+          {`The diary is ${reveal.soak.label} (level ${intensity}).`}
+        </p>
+
+        <div className="diary__page">
+          {source && (
+            <p className="reading-view__meta">
+              <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
+              {note && <span className="reading-view__note">{note}</span>}
+            </p>
+          )}
+          <h2 className="reading-view__title">{timeline.title}</h2>
+          <div className="reading-view__diary">
+            <DiaryWriter
+              beats={timeline.beats}
+              activeIndex={pb.index}
+              revealedLines={pb.revealedLines}
+              isSurprise={pb.isSurprise}
+              reducedMotion={pb.reducedMotion}
+            />
+            <div ref={diaryEndRef} aria-hidden="true" />
+          </div>
+          <PlaybackControls
+            isPlaying={pb.isPlaying}
+            atEnd={pb.atEnd}
+            index={pb.index}
+            total={pb.total}
+            onPlay={pb.play}
+            onPause={pb.pause}
+            onSkip={pb.skip}
           />
-          <div ref={diaryEndRef} aria-hidden="true" />
         </div>
-        <PlaybackControls
-          isPlaying={pb.isPlaying}
-          atEnd={pb.atEnd}
-          index={pb.index}
-          total={pb.total}
-          onPlay={pb.play}
-          onPause={pb.pause}
-          onSkip={pb.skip}
-        />
-      </Card>
+
+        <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
+      </section>
 
       <div className="reading-view__map">
         <div className="map-stage">
