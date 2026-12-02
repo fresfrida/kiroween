@@ -1,0 +1,72 @@
+/*
+ * Motion for the map effects and diary writing. EVERY animation here is a hard
+ * a11y invariant: it must stop under prefers-reduced-motion. The default block
+ * defines motion; the reduced-motion block at the bottom disables ALL of it
+ * (steady state, instant reveal, no strobe). This media-query gate is the
+ * documented reduced-motion path (CI cannot prove it, so it is kept in ONE
+ * place and demonstrated with a screenshot + the DiaryWriter test).
+ *
+ * The JS belt (useReducedMotion) stops scheduling animated reveals; this CSS
+ * belt guarantees nothing animates even if a class is applied.
+ */
+
+/* Fade-in for effects and the door/stain appearing. */
+.fx-fade { animation: fx-fade-in var(--t-slow, 600ms) ease-out both; }
+@keyframes fx-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Flickering light: opacity stutter at a rate set per effect (--fx-rate). */
+.fx-flicker { animation: fx-flicker var(--fx-rate, 0.9s) steps(2, jump-none) infinite; }
+@keyframes fx-flicker {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+  70% { opacity: 0.2; }
+}
+
+/* Blood drip trickling downward. */
+.fx-drip { animation: fx-drip 2.4s ease-in-out infinite; transform-origin: top; }
+@keyframes fx-drip {
+  0% { transform: scaleY(0.2); opacity: 0.4; }
+  60% { transform: scaleY(1); opacity: 0.9; }
+  100% { transform: scaleY(1); opacity: 0.5; }
+}
+
+/* Diary line sliding/fading in as it is "written". */
+.diary-line--in { animation: diary-in var(--t-med, 320ms) ease-out both; }
+@keyframes diary-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Surprise line: inky, slightly unstable bleed-in. Stays legible. */
+.diary-surprise--inky { animation: diary-inky 700ms ease-out both; }
+@keyframes diary-inky {
+  0% { opacity: 0; filter: blur(3px); letter-spacing: 1px; }
+  100% { opacity: 1; filter: none; letter-spacing: normal; }
+}
+
+/*
+ * REDUCED MOTION — the invariant. Nothing animates, nothing strobes; effects
+ * render in their final steady state and text appears instantly.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .fx-fade,
+  .fx-flicker,
+  .fx-drip,
+  .diary-line--in,
+  .diary-surprise--inky {
+    animation: none !important;
+  }
+  /* Flicker becomes a steady dim rather than a stutter. */
+  .fx-flicker { opacity: 0.7 !important; }
+  /* Any transition-based motion is neutralised too. */
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
