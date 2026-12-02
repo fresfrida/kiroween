@@ -9,8 +9,8 @@
  * object; the content limits live in SAFETY_RULES there and are scanned here.
  */
 
-import type { Timeline, Intensity } from '../shared/timeline';
-import { INTENSITY_RULES } from './prompt';
+import type { Timeline, Intensity } from '../shared/timeline.js';
+import { INTENSITY_RULES } from './prompt.js';
 
 export interface SafetyResult {
   ok: boolean;

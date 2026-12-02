@@ -11,16 +11,16 @@
  * Requirements: R1, R3, R4, R5.
  */
 
-import { CAST } from '../shared/cast';
+import { CAST } from '../shared/cast.js';
 import {
   parseTimeline,
   timelineRequestSchema,
   type Timeline,
   type TimelineRequest,
-} from '../shared/timeline';
-import { buildPrompt, type PromptMessage } from './prompt';
-import { callLlm } from './llmClient';
-import { checkSafety } from './safety';
+} from '../shared/timeline.js';
+import { buildPrompt, type PromptMessage } from './prompt.js';
+import { callLlm } from './llmClient.js';
+import { checkSafety } from './safety.js';
 
 /** In-theme error the client renders; carries no internal detail. */
 export interface StoryError {

@@ -11,7 +11,7 @@
  * Requirements: R1, R4, R5.
  */
 
-import { generateStory, isStoryError } from '../src/server/generateStory';
+import { generateStory, isStoryError } from '../src/server/generateStory.js';
 
 // Minimal shapes so we need no @vercel/node dependency. Vercel passes Node's
 // IncomingMessage/ServerResponse augmented with these helpers.

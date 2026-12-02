@@ -19,7 +19,7 @@
  * cosine that rises with shared vocabulary, which is all v1 needs offline.
  */
 
-import { EMBEDDING_DIM } from '../shared/embedding';
+import { EMBEDDING_DIM } from '../shared/embedding.js';
 
 /** FNV-1a 32-bit hash — deterministic across runs and platforms. */
 function fnv1a(str: string): number {

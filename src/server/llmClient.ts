@@ -12,9 +12,9 @@
  * Requirement R4.
  */
 
-import type { PromptMessage } from './prompt';
-import type { Intensity } from '../shared/timeline';
-import { stubStory } from './stubStory';
+import type { PromptMessage } from './prompt.js';
+import type { Intensity } from '../shared/timeline.js';
+import { stubStory } from './stubStory.js';
 
 /** Read once per call so tests can set/unset env between calls. */
 interface LlmEnv {

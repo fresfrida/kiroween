@@ -12,9 +12,9 @@
  * safety). Env/secret handling lives in `llmClient.ts`, never here.
  */
 
-import type { Character } from '../shared/cast';
-import type { Intensity, MapEffectKind } from '../shared/timeline';
-import { INTENSITY_LABELS } from '../shared/timeline';
+import type { Character } from '../shared/cast.js';
+import type { Intensity, MapEffectKind } from '../shared/timeline.js';
+import { INTENSITY_LABELS } from '../shared/timeline.js';
 
 /** One chat message in the provider-neutral shape the llmClient sends. */
 export interface PromptMessage {
