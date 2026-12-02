@@ -21,6 +21,7 @@ import {
 import { buildPrompt, type PromptMessage } from './prompt.js';
 import { callLlm } from './llmClient.js';
 import { checkSafety } from './safety.js';
+import { isFlagged } from './moderation.js';
 
 /** In-theme error the client renders; carries no internal detail. */
 export interface StoryError {
@@ -34,8 +35,12 @@ export function isStoryError(r: StoryResult): r is StoryError {
   return (r as StoryError).error === true;
 }
 
-/** Cap entry length so oversized input is rejected before any LLM call (R5). */
-const MAX_ENTRY_CHARS = 4000;
+/**
+ * Cap entry length so oversized input is rejected before any LLM call (R5-2,
+ * cost guard). A diary entry is short prose; 2000 chars is generous for one
+ * and bounds the per-call token cost. (/api/embed caps at 4000 separately.)
+ */
+const MAX_ENTRY_CHARS = 2000;
 
 const IN_THEME_ERROR =
   'The diary tried to write back, but the ink ran dry. Try again in a moment.';
@@ -72,6 +77,11 @@ export async function generateStory(
 
   const { entry, intensity } = parsed.data;
   if (entry.length > MAX_ENTRY_CHARS) return inThemeError();
+
+  // Free moderation pass on the raw entry BEFORE spending a story call. No-ops
+  // (fails open) when key-less/stub; the code-enforced safety gate on OUTPUT
+  // below is the always-on backstop. Refuse flagged input in-theme.
+  if (await isFlagged(entry, { signal: opts.signal })) return inThemeError();
 
   const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST);
 

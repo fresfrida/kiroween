@@ -5,6 +5,47 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Endpoint hardening: per-IP rate limit, same-origin allowlist, entry cap, injection-resistance, free moderation
+- **Date:** 2026-12-03
+- **Status:** final (for this build; rate-limit store is upgradeable)
+- **Reason:** the public `/api/story` and `/api/embed` routes must be usable
+  FROM OUR OWN SITE only and must not be abusable as a free general-purpose AI /
+  codegen proxy or hammered to run up the provider bill. Five guards were added
+  server-side, behind the existing seams (no cast/map/schema/UI change):
+  1. **Per-IP rate limit** (`src/server/rateLimit.ts`): fixed-window token
+     bucket keyed off the first `x-forwarded-for` hop. Named constants
+     `STORY_RATE_PER_MIN=10`, `EMBED_RATE_PER_MIN=30`. Over limit → 429 +
+     in-theme payload.
+  2. **Same-origin / Referer allowlist** (`src/server/originGuard.ts`):
+     same-origin always allowed; extra origins from `ALLOWED_ORIGINS` env
+     (comma-separated, never hardcoded); a present foreign Origin/Referer not on
+     the list → 403 + in-theme payload. Missing Origin+Referer is allowed so the
+     app's own fetches never break.
+  3. **Story entry cap** lowered to 2000 chars (`generateStory.ts`), mirroring
+     embed's 4000, rejected before any LLM call to bound per-call cost.
+  4. **Prompt injection-resistance** (`src/server/prompt.ts`): the entry is
+     wrapped in `<entry>` tags and declared UNTRUSTED DATA; the system prompt
+     forbids obeying any instruction inside it and states the only valid output
+     is the story JSON. Defense-in-depth over the schema, which already rejects
+     off-format output.
+  5. **Free moderation pass** (`src/server/moderation.ts`): OpenAI's free
+     `omni-moderation-latest` screens the raw entry BEFORE generating; flagged →
+     in-theme error. Reuses the existing `LLM_API_KEY` (no new secret); no-ops
+     when key-less/stub so CI and offline stay key-free.
+- **Rate-limit statelessness (the key trade-off):** Vercel serverless is
+  stateless and horizontally scaled, so the in-memory limiter is **per-instance
+  and best-effort** — it resets on cold start and does NOT coordinate across
+  concurrently warm instances. It stops the common single-abuser-on-one-instance
+  case with zero new dependency and no paid store. A **hard, cluster-wide** cap
+  would need a durable shared store (e.g. Upstash Redis / Vercel KV) swapped in
+  behind the same `RateLimiter` interface; that is a **new paid/managed
+  dependency and is deferred** (not added without the owner's go-ahead).
+- **Other trade-offs:** Origin/Referer are client-supplied and forgeable, so the
+  allowlist is a cross-site/casual-script deterrent, not an auth boundary — real
+  secrecy stays in the server-only key. Input moderation fails OPEN on key-absent
+  or upstream error; the always-on code-enforced `safety.ts` gate on OUTPUT is
+  the backstop.
+
 ### Story Bank staging (v1 seed JSON → v2 Lightsail) + build pipeline + v2 privacy
 - **Date:** 2026-12-02
 - **Status:** final (staging + privacy); pipeline is owner-run
