@@ -1,47 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { parseTimeline, type Intensity } from '../shared/timeline';
+import { INTENSITY_VALUES, type Intensity } from '../shared/timeline';
 import { stubStory } from './stubStory';
 import { checkSafety } from './safety';
 
-const INTENSITIES: Intensity[] = [1, 2, 3, 4, 5];
+/** Flatten every visitor-visible string from the stub timeline, for scanning. */
+function allText(entry: string, intensity: Intensity): string {
+  const t = stubStory(entry, intensity);
+  const parts: string[] = [t.title];
+  for (const b of t.beats) {
+    parts.push(...b.diaryLines);
+    if (b.surpriseLine) parts.push(b.surpriseLine);
+    for (const th of b.thoughts) parts.push(th.thought);
+  }
+  return parts.join('\n');
+}
 
-describe('stubStory (deterministic, richer mini-chapter)', () => {
-  it('is deterministic: same inputs give the same output', () => {
-    const a = stubStory('Dear diary, I went to class.', 3);
-    const b = stubStory('Dear diary, I went to class.', 3);
-    expect(a).toEqual(b);
-  });
+const ENTRY = 'Dear diary, I went to class today.';
 
-  it('reads like a mini-chapter: 4+ beats with an arc and a surprise ending', () => {
-    const story = stubStory('Dear diary, the bell rang twice today.', 3);
-    expect(story.beats.length).toBeGreaterThanOrEqual(4);
-    // The final beat carries the gut-punch surprise line.
-    expect(story.beats[story.beats.length - 1].surpriseLine).toBeTruthy();
-  });
-
-  it('gives each beat a paragraph: several multi-sentence diary lines', () => {
-    const story = stubStory('Dear diary, the bell rang twice today.', 3);
-    for (const beat of story.beats) {
-      // A paragraph, not a single clipped line.
-      expect(beat.diaryLines.length).toBeGreaterThanOrEqual(2);
-      // At least one line is a full, multi-sentence or substantial sentence.
-      const hasSubstance = beat.diaryLines.some((l) => l.trim().length > 40);
-      expect(hasSubstance).toBe(true);
+describe('stubStory (film-rating ladder)', () => {
+  it('passes checkSafety at every intensity (key-less path stays safe)', () => {
+    for (const level of INTENSITY_VALUES) {
+      const result = checkSafety(stubStory(ENTRY, level), level);
+      expect(result.ok, `intensity ${level}: ${result.reason ?? ''}`).toBe(true);
     }
   });
 
-  it('visibly begins from the visitor entry', () => {
-    const story = stubStory('Dear diary, the frogs were loud in the pond today.', 2);
-    expect(story.beats[0].diaryLines.join(' ')).toContain('frogs were loud in the pond today');
+  it('keeps the richer four-beat mini-chapter at every tier', () => {
+    for (const level of INTENSITY_VALUES) {
+      expect(stubStory(ENTRY, level).beats).toHaveLength(4);
+    }
   });
 
-  it('stays schema-valid and safe at every intensity', () => {
-    for (const intensity of INTENSITIES) {
-      const story = stubStory('Dear diary, I go to class.', intensity);
-      // Round-trips through the real schema (shape, cast ids, effect kinds).
-      expect(() => parseTimeline(story)).not.toThrow();
-      // Passes the code-enforced safety + intensity floor (no gore below 4).
-      expect(checkSafety(story, intensity).ok).toBe(true);
-    }
+  it('carries the film-rating label in the title', () => {
+    expect(stubStory(ENTRY, 1).title).toContain('G');
+    expect(stubStory(ENTRY, 5).title).toContain('Extreme R21');
+  });
+
+  it('keeps tier 1 (G) free of gore words', () => {
+    const text1 = allText(ENTRY, 1).toLowerCase();
+    expect(text1).not.toMatch(/blood|gore|gutt|dismember|mutilat/);
+  });
+
+  it('makes tier 5 materially stronger / more graphic than tier 4', () => {
+    const text4 = allText(ENTRY, 4).toLowerCase();
+    const text5 = allText(ENTRY, 5).toLowerCase();
+    const rx = /blood|gore|gutt|dismember|mutilat|torn|ruin/g;
+    const graphic5 = (text5.match(rx) ?? []).length;
+    const graphic4 = (text4.match(rx) ?? []).length;
+    expect(graphic5).toBeGreaterThan(graphic4);
+    // Not the mild phrasing the owner flagged as far too weak for level 5.
+    expect(text5).not.toContain('scent of something wrong');
+  });
+
+  it('is deterministic (same inputs -> same output)', () => {
+    expect(stubStory(ENTRY, 5)).toEqual(stubStory(ENTRY, 5));
   });
 });

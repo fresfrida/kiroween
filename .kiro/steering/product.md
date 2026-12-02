@@ -91,16 +91,26 @@ helpers so the map and the story view never duplicate the lookup.
 
 ## Intensity rules (1–5)
 
-The visitor picks one level; the chosen level's **label** is shown. Intensity
-drives both the story's tone and how strong the map effects are.
+The visitor picks one level; the chosen level's **label** is shown. The five
+levels are a **film-rating ladder** that escalates the horror ceiling: each rung
+up is noticeably scarier and more graphic than the one below it. Intensity
+drives both the story's tone and how strong the map effects are. The ladder
+raises how intense/graphic the horror may get — it **never** loosens the hard
+safety limits below (nothing sexual, no real people, no self-harm/suicide, gore
+still only from level 4). "R21" here means intense fictional horror, not adult
+or sexual content.
+
+The labels and the per-tier `feel`/escalation are owned by the code
+(`INTENSITY_LABELS` in `src/shared/timeline.ts`, `INTENSITY_RULES` in
+`src/server/prompt.ts`); this table is reconciled to those values.
 
 | Level | Label | Feel | Map effects |
 |-------|-------|------|-------------|
-| 1 | Unsettling | Wrong, uncanny, off. Nothing violent. | Subtle: a flicker, a shadow, one cold detail. |
-| 2 | Eerie | Dread building, small physical wrongness. | Light: faint stains, dimming lights. |
-| 3 | Frightening | Clear threat, fear, chase, near-misses. | Moderate: visible stains, flicker, door creaks. |
-| 4 | Horrifying | Real danger and harm; restrained gore allowed. | Strong: `bloodstain`, `kaputEyes` begin, `lockedDoorCracks`. |
-| 5 | Gory | Full horror, explicit gore permitted. | Maximum: heavy `bloodstain`, `kaputEyes` (X-X), `lockedDoorCracks` open. |
+| 1 | G | Gentle and uncanny — a faint wrongness, suitable for anyone; nothing frightening-graphic. | Subtle: a flicker, a shadow, one cold detail. |
+| 2 | PG-13 | Building dread and suspense, mild scares; no graphic gore. | Light: faint stains, dimming lights. |
+| 3 | Mature 18+ | Genuinely frightening: real threat, fear, chase and near-miss tension; still no explicit gore. | Moderate: visible stains, flicker, door creaks. |
+| 4 | R21 | Real danger and harm; graphic fictional horror and gore permitted (school setting). | Strong: `bloodstain`, `kaputEyes` begin, `lockedDoorCracks`. |
+| 5 | Extreme R21 | The most intense the app goes: maximal graphic fictional horror, visceral dread, a real gut-punch — clearly a league above tier 4. | Maximum: heavy `bloodstain`, `kaputEyes` (X-X), `lockedDoorCracks` open. |
 
 Effects **scale with intensity**: the same effect ids render stronger at higher
 levels; they never change the map's layout, only its state. The effect ids are
