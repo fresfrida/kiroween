@@ -30,11 +30,9 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   runs on the full object — streaming would complicate that gate for little gain
   at this length. A bounded 4–6 beat object at `max_tokens=2500` comfortably
   returns inside a 60s function limit.
-  - **Note on `vercel.json`:** there is currently **no `vercel.json`** in the
-    repo, so no explicit `maxDuration` is set; the function runs under the
-    platform default. The ceiling above keeps generation well short of any plan
-    limit. If a `vercel.json` with `maxDuration` is added later, this ceiling
-    still holds; revisit streaming only if a chosen model proves slow near the
+  - **`vercel.json`:** `api/story.ts` is configured with `maxDuration: 60`
+    (60s). A bounded 4–6 beat object at `max_tokens=2500` returns well inside
+    that window. Revisit streaming only if a chosen model proves slow near the
     limit.
 - **Trade-off:** a richer story costs more tokens/latency per request than the
   old terse output; the beat/`max_tokens` ceiling bounds both. Safety and
