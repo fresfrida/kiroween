@@ -7,10 +7,10 @@
  * never emits gore or banned content.
  */
 
-import { CAST } from '../shared/cast';
-import type { Timeline, Intensity, MapEffectKind } from '../shared/timeline';
-import { INTENSITY_LABELS } from '../shared/timeline';
-import { INTENSITY_RULES } from './prompt';
+import { CAST } from '../shared/cast.js';
+import type { Timeline, Intensity, MapEffectKind } from '../shared/timeline.js';
+import { INTENSITY_LABELS } from '../shared/timeline.js';
+import { INTENSITY_RULES } from './prompt.js';
 
 /** First line of the entry, trimmed to keep the derived title short. */
 function entryGist(entry: string): string {

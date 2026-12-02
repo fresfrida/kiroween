@@ -8,7 +8,7 @@
  */
 
 import { z } from 'zod';
-import { CHARACTER_IDS } from './cast';
+import { CHARACTER_IDS } from './cast.js';
 
 /** Intensity levels 1 (unsettling) .. 5 (gory). */
 export const INTENSITY_VALUES = [1, 2, 3, 4, 5] as const;

@@ -18,8 +18,8 @@
  * (never an empty state).
  */
 
-import { EMBEDDING_MODEL, EMBEDDING_DIM } from '../src/shared/embedding';
-import { stubEmbed } from '../src/lib/stubEmbed';
+import { EMBEDDING_MODEL, EMBEDDING_DIM } from '../src/shared/embedding.js';
+import { stubEmbed } from '../src/lib/stubEmbed.js';
 
 interface ApiRequest {
   method?: string;

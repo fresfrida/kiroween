@@ -17,7 +17,7 @@ export type {
   Beat,
   Timeline,
   TimelineRequest,
-} from './timelineSchema';
+} from './timelineSchema.js';
 
 export {
   INTENSITY_VALUES,
@@ -27,9 +27,9 @@ export {
   timelineRequestSchema,
   intensitySchema,
   mapEffectKindSchema,
-} from './timelineSchema';
+} from './timelineSchema.js';
 
-import type { Intensity } from './timelineSchema';
+import type { Intensity } from './timelineSchema.js';
 
 /**
  * The single source for intensity labels (1 unsettling .. 5 gory). The UI reads
