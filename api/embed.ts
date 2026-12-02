@@ -20,10 +20,13 @@
 
 import { EMBEDDING_MODEL, EMBEDDING_DIM } from '../src/shared/embedding.js';
 import { stubEmbed } from '../src/lib/stubEmbed.js';
+import { createRateLimiter, clientIp, EMBED_RATE_PER_MIN } from '../src/server/rateLimit.js';
+import { checkRequestOrigin } from '../src/server/originGuard.js';
 
 interface ApiRequest {
   method?: string;
   body?: unknown;
+  headers?: Record<string, string | string[] | undefined>;
 }
 interface ApiResponse {
   status(code: number): ApiResponse;
@@ -37,6 +40,10 @@ const IN_THEME_ERROR = {
 } as const;
 
 const MAX_ENTRY_CHARS = 4000;
+
+// Per-instance rate limiter (stateless caveat in rateLimit.ts). Module scope so
+// it persists across warm invocations.
+const limiter = createRateLimiter(EMBED_RATE_PER_MIN);
 
 function readBody(body: unknown): unknown {
   if (typeof body === 'string') {
@@ -81,6 +88,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method !== 'POST') {
     res.status(405).json(IN_THEME_ERROR);
+    return;
+  }
+
+  const headers = req.headers ?? {};
+
+  // Same-origin / allowlist guard: serve the app's own site only.
+  if (!checkRequestOrigin(headers, process.env.ALLOWED_ORIGINS)) {
+    res.status(403).json(IN_THEME_ERROR);
+    return;
+  }
+
+  // Per-IP rate limit.
+  if (!limiter.allow(clientIp(headers))) {
+    res.status(429).json(IN_THEME_ERROR);
     return;
   }
 

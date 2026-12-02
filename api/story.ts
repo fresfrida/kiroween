@@ -12,12 +12,15 @@
  */
 
 import { generateStory, isStoryError } from '../src/server/generateStory.js';
+import { createRateLimiter, clientIp, STORY_RATE_PER_MIN } from '../src/server/rateLimit.js';
+import { checkRequestOrigin } from '../src/server/originGuard.js';
 
 // Minimal shapes so we need no @vercel/node dependency. Vercel passes Node's
 // IncomingMessage/ServerResponse augmented with these helpers.
 interface ApiRequest {
   method?: string;
   body?: unknown;
+  headers?: Record<string, string | string[] | undefined>;
 }
 interface ApiResponse {
   status(code: number): ApiResponse;
@@ -29,6 +32,10 @@ const IN_THEME_ERROR = {
   error: true as const,
   message: 'The diary tried to write back, but the ink ran dry. Try again in a moment.',
 };
+
+// Per-instance rate limiter (see rateLimit.ts for the stateless caveat). Lives
+// at module scope so it persists across warm invocations of this function.
+const limiter = createRateLimiter(STORY_RATE_PER_MIN);
 
 /** Parse the body whether Vercel pre-parsed it (object) or handed raw text. */
 function readBody(body: unknown): unknown {
@@ -48,6 +55,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method !== 'POST') {
     res.status(405).json(IN_THEME_ERROR);
+    return;
+  }
+
+  const headers = req.headers ?? {};
+
+  // Same-origin / allowlist guard: only serve the app's own site. A foreign
+  // Origin/Referer (cross-site page, script, curl with a forged site) is 403.
+  if (!checkRequestOrigin(headers, process.env.ALLOWED_ORIGINS)) {
+    res.status(403).json(IN_THEME_ERROR);
+    return;
+  }
+
+  // Per-IP rate limit: cap how fast one client can run up the LLM bill.
+  if (!limiter.allow(clientIp(headers))) {
+    res.status(429).json(IN_THEME_ERROR);
     return;
   }
 

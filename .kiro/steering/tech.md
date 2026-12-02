@@ -52,6 +52,7 @@ All LLM config is **server-side only** and documented in `.env.example`:
 | `LLM_API_KEY` | secret API key — never leaves the server |
 | `LLM_MODEL` | model name to request |
 | `LLM_BASE_URL` | provider base URL / self-hosted gateway; blank uses the default |
+| `ALLOWED_ORIGINS` | comma-separated extra origins allowed to call the API (on top of same-origin); blank = single-origin deploy |
 
 **Hard rules:**
 
@@ -148,3 +149,29 @@ CI (GitHub Actions) runs lint, typecheck, test and build on Node 22.
 A Vercel serverless function has a bounded execution time. The story route must
 finish inside it; if the model is slow, shorten the requested output or stream
 the response rather than letting the request time out.
+
+## Endpoint hardening (abuse / cost / access)
+
+The public `/api/story` and `/api/embed` routes serve **our own site only** and
+must not be usable as a free general-purpose AI/codegen proxy or hammered to run
+up the provider bill. The guards are server-side and sit behind the existing
+seams (never in client code):
+
+- **Per-IP rate limit** (`src/server/rateLimit.ts`): a per-instance in-memory
+  token bucket keyed off the first `x-forwarded-for` hop. Limits are named
+  constants (`STORY_RATE_PER_MIN`, `EMBED_RATE_PER_MIN`); over limit → **429** +
+  in-theme payload. It is best-effort (stateless/per-instance); a cluster-wide
+  cap needs a durable store behind the same interface (see `docs/DECISIONS.md`).
+- **Same-origin allowlist** (`src/server/originGuard.ts`): same-origin is always
+  allowed; extra origins come from `ALLOWED_ORIGINS` (env, never hardcoded); a
+  foreign Origin/Referer not on the list → **403** + in-theme payload.
+- **Entry cap**: `/api/story` rejects entries over 2000 chars (embed over 4000)
+  before any LLM call, bounding per-call cost.
+- **Prompt injection-resistance**: the visitor entry is wrapped in `<entry>`
+  tags and declared untrusted DATA; the only valid output is the story JSON.
+- **Free moderation pass** (`src/server/moderation.ts`): screens the entry with
+  OpenAI's free moderation endpoint before generating, reusing `LLM_API_KEY`
+  (no new secret); no-ops when key-less so CI/offline stay key-free.
+
+Never leak internals on refusal: every rejection returns the in-theme payload
+shape, not a stack or reason.
