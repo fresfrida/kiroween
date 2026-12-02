@@ -9,6 +9,7 @@
  * atmosphere palette tokens.
  */
 
+import { useEffect, useRef } from 'react';
 import type { Intensity, Timeline } from '../shared/timeline';
 import { useStoryPlayback } from '../playback/useStoryPlayback';
 import { DiaryWriter } from '../playback/DiaryWriter';
@@ -42,6 +43,17 @@ export function ReadingView({ timeline, intensity, source, note }: ReadingViewPr
     ? pb.beat?.thoughts ?? []
     : [];
 
+  // Keep the newest diary line in view as the entry accumulates. The scroll is
+  // confined to the diary panel (overflow in CSS), so the page itself never
+  // jumps and nothing covers the controls. Honour reduced motion: jump, no smooth.
+  const diaryEndRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    diaryEndRef.current?.scrollIntoView({
+      behavior: pb.reducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+  }, [pb.index, pb.revealedLines, pb.isSurprise, pb.reducedMotion]);
+
   return (
     <div className="reading-view" data-intensity={intensity}>
       <Card raised className="reading-view__story">
@@ -52,12 +64,16 @@ export function ReadingView({ timeline, intensity, source, note }: ReadingViewPr
           </p>
         )}
         <h2 className="reading-view__title">{timeline.title}</h2>
-        <DiaryWriter
-          beat={pb.beat}
-          revealedLines={pb.revealedLines}
-          isSurprise={pb.isSurprise}
-          reducedMotion={pb.reducedMotion}
-        />
+        <div className="reading-view__diary">
+          <DiaryWriter
+            beats={timeline.beats}
+            activeIndex={pb.index}
+            revealedLines={pb.revealedLines}
+            isSurprise={pb.isSurprise}
+            reducedMotion={pb.reducedMotion}
+          />
+          <div ref={diaryEndRef} aria-hidden="true" />
+        </div>
         <PlaybackControls
           isPlaying={pb.isPlaying}
           atEnd={pb.atEnd}

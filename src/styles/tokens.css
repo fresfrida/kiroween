@@ -20,19 +20,31 @@
   --glow: #b388ff;
   --danger-text: #ff6b6b;
 
-  /* Typography — heavy display, humanist body, handwritten diary, clean UI. */
-  --font-display: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  /* Typography — heavy display, humanist body, handwritten diary, clean UI.
+     Display + diary are self-hosted variable faces (imported in index.css);
+     each falls back to a close system stack if a face fails to load. */
+  --font-display: 'Fredoka Variable', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   --font-body: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  --font-diary: 'Bradley Hand', 'Segoe Script', 'Comic Sans MS', cursive;
+  --font-diary: 'Caveat Variable', 'Bradley Hand', 'Segoe Script', cursive;
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Fluid type scale (clamp: fits phone, dramatic on desktop). */
-  --fs-hero: clamp(2rem, 6vw, 4rem);
-  --fs-h2: clamp(1.3rem, 3vw, 2rem);
-  --fs-body: clamp(1rem, 1.4vw, 1.125rem);
+  /* Fluid type scale (clamp: fits phone, dramatic on desktop). A consistent
+     modular scale from small -> hero; headings are dramatic on desktop and
+     still fit 360px-wide phones. */
+  --fs-hero: clamp(2.5rem, 7vw, 5rem);
+  --fs-h2: clamp(1.4rem, 3vw, 2.25rem);
+  --fs-body: clamp(1rem, 1.3vw, 1.125rem);
   --fs-small: clamp(0.8rem, 1.1vw, 0.9rem);
+  /* The handwritten diary face runs small at its nominal size; bump it so the
+     accumulating entry reads like a real diary page and holds a good measure. */
+  --fs-diary: clamp(1.25rem, 1.9vw, 1.6rem);
 
-  /* Spacing scale. */
+  /* Line-height tokens for good rhythm across roles. */
+  --lh-tight: 1.15;
+  --lh-body: 1.6;
+  --lh-diary: 1.55;
+
+  /* Spacing scale (consistent rhythm; no arbitrary gaps). */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -45,7 +57,10 @@
   --radius: 10px;
   --radius-lg: 16px;
   --border: 2px solid #2c2638;
+  --border-glow: 2px solid color-mix(in srgb, var(--glow) 45%, transparent);
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-raised: 0 14px 44px rgba(0, 0, 0, 0.55);
+  --glow-ring: 0 0 0 1px color-mix(in srgb, var(--glow) 50%, transparent), 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent);
 
   /* Z layers: weather lowest, then map/bubbles, text/controls above (steering). */
   --z-weather: 0;

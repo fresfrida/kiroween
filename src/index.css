@@ -4,6 +4,12 @@
  * prefers-reduced-motion gate). Order matters: tokens first so the rest can
  * reference the custom properties.
  */
+/* Self-hosted variable fonts (bundled; no runtime network, offline-safe,
+   cacheable by the PWA app shell). Display = Fredoka (heavy, rounded, "toy"
+   voice); diary = Caveat (legible handwriting). Imported before tokens so the
+   font-family tokens below resolve to loaded faces. */
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/caveat';
 @import './styles/tokens.css';
 @import './styles/app.css';
 @import './styles/effects.css';
