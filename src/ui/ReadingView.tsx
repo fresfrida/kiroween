@@ -15,6 +15,7 @@ import { DiaryWriter } from '../playback/DiaryWriter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { ThoughtLayer } from '../playback/ThoughtLayer';
 import { SchoolMap } from '../map/SchoolMap';
+import { getWeatherVisual } from '../assets/assetSource';
 import { Card } from './Card';
 
 interface ReadingViewProps {
@@ -24,6 +25,7 @@ interface ReadingViewProps {
 
 export function ReadingView({ timeline, intensity }: ReadingViewProps) {
   const pb = useStoryPlayback(timeline);
+  const Weather = getWeatherVisual();
   const activeEffects = pb.beat?.mapEffects ?? [];
   const activeThoughts = pb.isSurprise || pb.revealedLines >= (pb.beat?.diaryLines.length ?? 0)
     ? pb.beat?.thoughts ?? []
@@ -52,6 +54,11 @@ export function ReadingView({ timeline, intensity }: ReadingViewProps) {
 
       <div className="reading-view__map">
         <div className="map-stage">
+          {/* Weather: the lowest, intensity-driven atmosphere layer, behind the
+              school map. Decorative only (pointer-events none in CSS). */}
+          <div className="weather-layer" aria-hidden="false">
+            <Weather intensity={intensity} />
+          </div>
           <SchoolMap
             intensity={intensity}
             mapEffects={activeEffects}

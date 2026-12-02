@@ -11,6 +11,7 @@
  * Swap points (the whole seam):
  *   - getCharacterVisual(id) -> component for one cast member
  *   - getMapVisual()         -> component for the base school map
+ *   - getWeatherVisual()     -> component for the intensity-driven weather layer
  *   - activeAssetSource      -> the implementation selected at build time
  */
 
@@ -19,14 +20,17 @@ import type { CharacterId } from '../shared/cast';
 import { CHARACTER_IDS } from '../shared/cast';
 import { makeCharacterSvg, type CharacterVisualProps } from './characterSvgs';
 import { MapSvg } from './MapSvg';
+import { WeatherSvg, type WeatherVisualProps } from './weatherSvgs';
 
 export type CharacterVisual = ComponentType<CharacterVisualProps>;
 export type MapVisual = ComponentType<{ children?: React.ReactNode }>;
+export type WeatherVisual = ComponentType<WeatherVisualProps>;
 
 /** The contract an asset source fulfils. An image-file variant implements this. */
 export interface AssetSource {
   getCharacterVisual(id: CharacterId): CharacterVisual;
   getMapVisual(): MapVisual;
+  getWeatherVisual(): WeatherVisual;
 }
 
 /** Default source: code-drawn SVG. Built once per id so the map renders fast. */
@@ -37,6 +41,7 @@ const svgCharacters: Record<CharacterId, CharacterVisual> = Object.fromEntries(
 export const svgAssetSource: AssetSource = {
   getCharacterVisual: (id) => svgCharacters[id],
   getMapVisual: () => MapSvg,
+  getWeatherVisual: () => WeatherSvg,
 };
 
 /**
@@ -53,4 +58,9 @@ export function getCharacterVisual(id: CharacterId): CharacterVisual {
 /** Resolve the base map visual component. */
 export function getMapVisual(): MapVisual {
   return activeAssetSource.getMapVisual();
+}
+
+/** Resolve the intensity-driven weather-layer visual component. */
+export function getWeatherVisual(): WeatherVisual {
+  return activeAssetSource.getWeatherVisual();
 }

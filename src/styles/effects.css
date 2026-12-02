@@ -48,20 +48,48 @@
   100% { opacity: 1; filter: none; letter-spacing: normal; }
 }
 
+/* ---- Bad-weather atmosphere (intensity-driven, behind the map) ---- */
+
+/* Rain falls: the streak field slides down and repeats seamlessly. */
+.weather__rain { animation: weather-rain 0.9s linear infinite; }
+@keyframes weather-rain {
+  from { transform: translateY(-12%); }
+  to { transform: translateY(12%); }
+}
+
+/*
+ * Lightning flashes on the storm cadence. The rate is --storm-rate, shaped to
+ * match the map flicker (.fx-flicker uses --fx-rate) so a flash can coincide
+ * with a flickering light and read as linked.
+ */
+.weather__lightning { opacity: 0; animation: weather-flash var(--storm-rate, 3.2s) steps(1, end) infinite; }
+@keyframes weather-flash {
+  0%, 92%, 100% { opacity: 0; }
+  93% { opacity: 0.9; }
+  94% { opacity: 0.1; }
+  95% { opacity: 0.7; }
+  97% { opacity: 0; }
+}
+
 /*
  * REDUCED MOTION — the invariant. Nothing animates, nothing strobes; effects
- * render in their final steady state and text appears instantly.
+ * render in their final steady state and text appears instantly. The weather
+ * becomes a static overcast: rain holds still, lightning holds OFF (no strobe).
  */
 @media (prefers-reduced-motion: reduce) {
   .fx-fade,
   .fx-flicker,
   .fx-drip,
   .diary-line--in,
-  .diary-surprise--inky {
+  .diary-surprise--inky,
+  .weather__rain,
+  .weather__lightning {
     animation: none !important;
   }
   /* Flicker becomes a steady dim rather than a stutter. */
   .fx-flicker { opacity: 0.7 !important; }
+  /* Weather settles to a static overcast: no falling rain, no flash. */
+  .weather__lightning { opacity: 0 !important; }
   /* Any transition-based motion is neutralised too. */
   *,
   *::before,

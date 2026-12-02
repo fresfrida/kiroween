@@ -47,7 +47,8 @@
   --border: 2px solid #2c2638;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 
-  /* Z layers: map/bubbles sit low, text/controls sit above (design steering). */
+  /* Z layers: weather lowest, then map/bubbles, text/controls above (steering). */
+  --z-weather: 0;
   --z-map: 1;
   --z-effects: 2;
   --z-ui: 10;
