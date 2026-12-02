@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Cast and map id sync",
+      "description": "When the shared cast file or any map/effect code is saved, verify that the character ids and mapPositionIds in src/shared/cast.ts stay in sync with the map's known room positions (and report the known effect ids). Blocks a rename that would silently break the map or the story timeline. Skips cleanly if src/shared/cast.ts does not exist yet (owned by task R1-3).",
+      "trigger": "PostFileSave",
+      "matcher": "(src/shared/cast\\.ts|src/.*(map|effect).*\\.(ts|tsx))$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/check-cast-map-sync.mjs"
+      },
+      "timeout": 60,
+      "enabled": true
+    }
+  ]
+}

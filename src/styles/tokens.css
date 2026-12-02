@@ -1,0 +1,71 @@
+/*
+ * Design tokens — the ONE place colours, spacing, type and intensity palette
+ * live. Components read these custom properties; no component hardcodes a
+ * colour, size or font. Values mirror .kiro/steering/design.md.
+ */
+
+:root {
+  /* Palette */
+  --bg: #0c0a12;
+  --surface: #17141f;
+  --surface-raised: #211c2e;
+  --ink: #ece8f5;
+  --ink-dim: #a49fb5;
+  --toy-red: #e5453b;
+  --toy-yellow: #f2c14e;
+  --toy-blue: #4a8fe7;
+  --toy-green: #5fb87a;
+  --blood: #8a0f12;
+  --blood-bright: #c01417;
+  --glow: #b388ff;
+  --danger-text: #ff6b6b;
+
+  /* Typography — heavy display, humanist body, handwritten diary, clean UI. */
+  --font-display: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --font-body: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  --font-diary: 'Bradley Hand', 'Segoe Script', 'Comic Sans MS', cursive;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Fluid type scale (clamp: fits phone, dramatic on desktop). */
+  --fs-hero: clamp(2rem, 6vw, 4rem);
+  --fs-h2: clamp(1.3rem, 3vw, 2rem);
+  --fs-body: clamp(1rem, 1.4vw, 1.125rem);
+  --fs-small: clamp(0.8rem, 1.1vw, 0.9rem);
+
+  /* Spacing scale. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  /* Radii / borders / shadow — the blocky toy look. */
+  --radius: 10px;
+  --radius-lg: 16px;
+  --border: 2px solid #2c2638;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+
+  /* Z layers: weather lowest, then map/bubbles, text/controls above (steering). */
+  --z-weather: 0;
+  --z-map: 1;
+  --z-effects: 2;
+  --z-ui: 10;
+
+  /* Motion timings (used only when motion is allowed). */
+  --t-fast: 160ms;
+  --t-med: 320ms;
+  --t-slow: 600ms;
+}
+
+/*
+ * Intensity palette tokens. Each level sets an atmosphere colour and an effect
+ * strength multiplier the map reads. One place; the ReadingView sets
+ * data-intensity on a container and these cascade in.
+ */
+[data-intensity='1'] { --atmos: #2a2740; --atmos-edge: rgba(179, 136, 255, 0.10); }
+[data-intensity='2'] { --atmos: #2b2338; --atmos-edge: rgba(179, 136, 255, 0.16); }
+[data-intensity='3'] { --atmos: #2e1f30; --atmos-edge: rgba(192, 20, 23, 0.14); }
+[data-intensity='4'] { --atmos: #2f1822; --atmos-edge: rgba(192, 20, 23, 0.22); }
+[data-intensity='5'] { --atmos: #33121a; --atmos-edge: rgba(192, 20, 23, 0.34); }

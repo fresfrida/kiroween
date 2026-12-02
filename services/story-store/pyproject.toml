@@ -1,0 +1,9 @@
+[project]
+name = "story-store"
+version = "0.1.0"
+description = "DROPPABLE v2 story cache for My Horror Diary (FastAPI + SQLite)."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

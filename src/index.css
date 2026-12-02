@@ -1,0 +1,13 @@
+/*
+ * CSS entry. Pulls in the design tokens (the one source of colour/size/type),
+ * the app layout/component styles, and the motion/effects (with the hard
+ * prefers-reduced-motion gate). Order matters: tokens first so the rest can
+ * reference the custom properties.
+ */
+@import './styles/tokens.css';
+@import './styles/app.css';
+@import './styles/effects.css';
+
+:root {
+  color-scheme: dark;
+}
