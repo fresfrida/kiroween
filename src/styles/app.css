@@ -89,67 +89,98 @@ body {
  * a secondary strip under it. One max-width + centre line; no horizontal scroll.
  * Desktop >=1280 gets the two-column grid; narrower viewports reflow below.
  * ====================================================================== */
+/* The whole composition sits inside ONE bounded, barely-there framed surround
+   so the regions read as a single website laid on a grid — not separate cards
+   marooned on an infinite black page. The surround is a faint top-lit wash +
+   one hairline edge (no loud card), with generous internal padding that turns
+   leftover space into INTENTIONAL whitespace inside the frame instead of void.
+   This is the one grid that holds the hero, controls, map and shelf together. */
 .app-main {
-  max-width: 1400px;
+  max-width: 1320px;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(22rem, 1fr);
+  /* Diary hero DOMINATES the left; a single right rail carries the action
+     (controls on top) over its support (the map below). Equal rail keeps the
+     two columns close in height, so neither leaves a black gulf. */
+  grid-template-columns: minmax(0, 1.6fr) minmax(21rem, 0.95fr);
   grid-template-areas:
-    'stage aside'
-    'write aside'
+    'stage  write'
+    'stage  aside'
     'history history';
-  gap: clamp(var(--space-5), 2.5vw, var(--space-8));
+  gap: clamp(var(--space-4), 2vw, var(--space-6));
   align-items: start;
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+  border-radius: calc(var(--radius-lg) + 8px);
+  border: 1px solid color-mix(in srgb, var(--glow) 12%, #231d30);
+  background:
+    radial-gradient(130% 70% at 50% -8%, color-mix(in srgb, var(--glow) 7%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 55%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent), var(--shadow);
 }
-.app-stage { grid-area: stage; }
+/* The diary stage spans both rail rows, so it stretches to the rail's full
+   height; centre its content vertically so a short landing hero sits in the
+   middle of its column instead of stranding at the top over a black gap. */
+.app-stage {
+  grid-area: stage;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .app-aside { grid-area: aside; }
 .app-write { grid-area: write; }
 .app-history { grid-area: history; }
 
-/* The map rail stays with the diary as a sticky companion on tall desktop
-   viewports so the scene is always in view beside the reading column. */
-.app-aside {
+/* The right rail (controls over map) flows in its column beside the diary. On
+   tall desktop viewports the whole rail sticks as one unit so the action + the
+   scene stay in view while the long story scrolls — the controls lead (they
+   are the one thing you act on), the map supports beneath. */
+.app-write {
   position: sticky;
-  top: clamp(var(--space-4), 3vw, var(--space-8));
+  top: clamp(var(--space-4), 3vw, var(--space-6));
   align-self: start;
 }
 
-/* ---- The entry band: a quieter working strip UNDER the diary, capped BELOW
-   the book's floor (34rem < the 26rem..40rem book) so the diary stays the hero
-   and the form never competes. Left-aligned under the stage, not centred. */
-.app-write {
-  width: 100%;
-  max-width: 34rem;
+/* The entry controls fill the right rail (they ARE the action column), so no
+   narrow cap here — the rail width governs. */
+.app-write { width: 100%; }
+
+/* ---- The "past entries" shelf, spaced off the working tier with a hairline
+   divider so it reads as a quiet secondary shelf under one composition. */
+.app-history {
+  margin-top: clamp(var(--space-3), 1.5vw, var(--space-5));
+  padding-top: clamp(var(--space-4), 2vw, var(--space-6));
+  border-top: 1px solid color-mix(in srgb, var(--glow) 10%, #241f30);
 }
 
-/* ---- The "past entries" shelf, spaced off the working tier ---- */
-.app-history { margin-top: clamp(var(--space-4), 2vw, var(--space-6)); }
-
 /*
- * TABLET (760..1279): the map rail would crush under the narrower stage, so
- * drop it to a single column and stack stage -> map -> write -> history. The
- * in-diary reading view keeps its own @container split where it has the room.
+ * TABLET (760..1279): the right rail would crush under the narrower stage, so
+ * drop to ONE column and stack stage -> controls -> map -> shelf. Controls stay
+ * directly under the hero (the action), the map supports below.
  */
 @media (max-width: 1279px) {
   .app-main {
     grid-template-columns: 1fr;
     grid-template-areas:
       'stage'
-      'aside'
       'write'
+      'aside'
       'history';
   }
-  .app-aside { position: static; }
-  .app-write { max-width: 48rem; }
+  .app-write { position: static; max-width: 48rem; margin-inline: auto; }
 }
 
 /*
- * PHONE (<=759px): one column, map BELOW the diary (design.md phone table),
- * no horizontal scroll. Same stack order as tablet; the map viewBox keeps it
- * crisp as it shrinks. The write band fills the column.
+ * PHONE (<=759px): one column, same stack order (hero -> controls -> map ->
+ * shelf), no horizontal scroll. The map viewBox keeps it crisp as it shrinks;
+ * the controls and shelf fill the column.
  */
 @media (max-width: 759px) {
-  .app-main { gap: clamp(var(--space-5), 6vw, var(--space-6)); }
+  .app-main {
+    gap: clamp(var(--space-5), 6vw, var(--space-6));
+    padding: clamp(var(--space-4), 5vw, var(--space-6));
+    border-radius: var(--radius-lg);
+  }
   .app-write { max-width: none; }
 }
 
@@ -835,9 +866,15 @@ body {
  * a shelf rather than a loud column. The list flows as a responsive grid of
  * compact cards (auto-fill) so many entries wrap into rows instead of stacking
  * into one tall rail that competes with the diary. */
+/* The shelf sits FLUSH on the page frame — no hard card border or box shadow,
+   so it is a quiet open shelf under the composition, not a box inside a box.
+   (The hairline divider above it, on .app-history, is the only separation.) */
 .history {
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  border-color: color-mix(in srgb, var(--border-glow) 0%, #241f30); /* quieter than the stage */
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding-inline: 0;
+  padding-block: 0;
 }
 .history__title {
   font-family: var(--font-display);
@@ -849,36 +886,92 @@ body {
   margin: 0 0 var(--space-4);
 }
 .history__empty { color: var(--ink-dim); }
+
+/* ONE card, uniform hairline-separated rows — not N cards. Each row is one
+   shared height; a hairline divides rows so the list reads as even stripes.
+   The row itself is the open target (one tap to open); a fixed Hide slot sits
+   in the SAME position on every row. */
 .history__list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-}
-.history__item { display: flex; gap: var(--space-2); align-items: stretch; }
-.history__item.is-active .history__open { border-color: var(--glow); box-shadow: var(--glow-ring); }
-.history__open {
-  flex: 1;
-  text-align: left;
-  background: var(--surface-raised);
   border: var(--border);
   border-radius: var(--radius);
-  padding: var(--space-3);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+}
+.history__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.5rem; /* one shared row height */
+  padding-inline: var(--space-3);
+}
+.history__row + .history__row {
+  border-top: 1px solid color-mix(in srgb, var(--ink-dim) 18%, transparent);
+}
+.history__row.is-active { background: color-mix(in srgb, var(--glow) 12%, transparent); }
+.history__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding-block: var(--space-2);
   color: var(--ink);
   cursor: pointer;
-  transition: border-color var(--t-fast), transform var(--t-fast);
+  border-radius: var(--radius);
+  transition: color var(--t-fast);
 }
-.history__open:hover {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--gilt) 50%, #2c2638);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--gilt) 18%, transparent);
-}
-.history__open:active { transform: translateY(0); }
+.history__open:hover .history__name { color: var(--gilt-hi); }
 .history__open:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
-.history__name { display: block; font-weight: 600; }
-.history__meta { font-size: var(--fs-small); color: var(--ink-dim); }
+.history__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--t-fast);
+}
+.history__facts { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
+.history__date { font-size: var(--fs-small); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+/* The rating as a consistent tinted pill (same shape everywhere). */
+.history__pill {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  color: var(--glow);
+  background: color-mix(in srgb, var(--glow) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glow) 45%, transparent);
+  white-space: nowrap;
+}
+/* The one fixed action slot — same width + position on every row. */
+.history__action { flex-shrink: 0; display: flex; justify-content: flex-end; }
+.history__hide { min-height: 36px; padding-inline: var(--space-3); color: var(--ink-dim); }
+.history__hide:hover:not(:disabled) { color: var(--ink); }
+
+/* PHONE: when the row cramps, STACK — name on line 1 (full width), the
+   pill+date and the action share line 2. Never shrink the font or truncate. */
+@media (max-width: 759px) {
+  .history__row {
+    flex-wrap: wrap;
+    align-items: stretch;
+    padding-block: var(--space-2);
+  }
+  .history__open {
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  .history__name { white-space: normal; }
+  .history__action { flex: 1 1 100%; justify-content: flex-start; }
+}
 
 /* PHONE (<=759px): the spread MUST collapse to a SINGLE page — no 2-up, no
    horizontal scroll. One column stacks the entry ABOVE the story (the photo
