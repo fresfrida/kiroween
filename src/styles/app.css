@@ -819,6 +819,10 @@ body {
      vertically because the corner flourishes reach further down than across. */
   --page-inset-x: 3%;
   --page-inset-y: 8%;
+  /* The same text box as a share of ONE page area (inset / frame size:
+     3/35.5 and 8/92.8). Mirrored in TEXT_BOX, src/shared/bloodSplatter.ts. */
+  --page-text-x: 8.5%;
+  --page-text-y: 8.6%;
   /* The crop: picture-x -> box-x is (x - shift) * scale. Full spread = 1 / 0. */
   --pic-scale: 1;
   --pic-shift: 0%;
@@ -925,6 +929,20 @@ body {
 .diary__book--photo .blood-splatter--right {
   left: calc((var(--pic-r-x0) - var(--pic-shift)) * var(--pic-scale));
   width: calc((var(--pic-r-x1) - var(--pic-r-x0)) * var(--pic-scale));
+}
+/* Per page, the soak's corner blotches would sit right on the label, date and
+   title, so on the photo book it lives in the page MARGIN only: two bands
+   (sides, top/bottom) that fade to nothing at the text box. Ink keeps AA at
+   every level. */
+.diary__book--photo .diary__soak {
+  -webkit-mask-image:
+    linear-gradient(to right, #000, transparent var(--page-text-x), transparent calc(100% - var(--page-text-x)), #000),
+    linear-gradient(to bottom, #000, transparent var(--page-text-y), transparent calc(100% - var(--page-text-y)), #000);
+  -webkit-mask-composite: source-over;
+          mask-image:
+    linear-gradient(to right, #000, transparent var(--page-text-x), transparent calc(100% - var(--page-text-x)), #000),
+    linear-gradient(to bottom, #000, transparent var(--page-text-y), transparent calc(100% - var(--page-text-y)), #000);
+          mask-composite: add;
 }
 /* The splatter SVG: above the soak, below the text, never interactive. */
 .blood-splatter {
