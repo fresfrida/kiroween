@@ -10,6 +10,11 @@
    font-family tokens below resolve to loaded faces. */
 @import '@fontsource-variable/fredoka';
 @import '@fontsource-variable/caveat';
+/* Cinzel = the gilt, engraved storybook display face. Scoped to the hero <h1>
+   and the closed-book title plate ONLY (see --font-title); Fredoka stays the
+   toy/UI voice and Caveat the diary ink. Self-hosted like the two faces above,
+   so the PWA precaches it (no runtime network, no VITE_ concern). */
+@import '@fontsource-variable/cinzel';
 @import './styles/tokens.css';
 @import './styles/app.css';
 @import './styles/effects.css';

@@ -1,24 +1,34 @@
 /**
  * My Horror Diary — the real app. Wires the flow:
- *   JournalForm -> generateStory (provider seam) -> loading/offline/error
- *   -> save to historyRepo -> ReadingView playback over the school map.
+ *   JournalForm -> produceStory (provider seam) -> loading/offline/error
+ *   -> save to historyRepo -> ReadingView (diary stage) + MapStage (map rail).
  *
  * Side effects live in the data layer (storyApi, historyRepo); this component
  * only orchestrates state and chooses which view to show. The story provider is
- * injected via storyApi's seam, so swapping the stub for the real /api/story
- * function is one line there, not here.
+ * injected via the produceStory seam, so swapping the stub for the real
+ * /api/story function is one line there, not here.
+ *
+ * Composition: the DIARY is the hero (AppShell `stage`), the school MAP is a
+ * PERSISTENT rail visible in every phase (AppShell `aside`), the entry controls
+ * are a quiet band under the diary (`write`), and past entries are a shelf
+ * (`history`). The map rail reacts to the selected intensity BEFORE submit (the
+ * dial->scene live preview) and to the playing story's active beat after it, so
+ * there is exactly ONE map on the page and it is never a dead frame.
  */
 
-import { useEffect, useMemo, useState } from 'react';
-import type { Intensity, Timeline } from './shared/timeline';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Intensity, MapEffect, Thought, Timeline } from './shared/timeline';
+import { diarySoak } from './shared/diarySoak';
 import { produceStory, type Mode } from './lib/produceStory';
 import type { StorySource } from './data/storyApi';
 import { useMode } from './lib/useMode';
+import { useStoryPlayback } from './playback/useStoryPlayback';
 import { localStorageHistoryRepo, type DiaryEntry, type HistoryRepo } from './data/historyRepo';
 import { AppShell } from './ui/AppShell';
 import { JournalForm } from './ui/JournalForm';
 import { ModeToggle } from './ui/ModeToggle';
 import { ReadingView } from './ui/ReadingView';
+import { MapStage } from './ui/MapStage';
 import { HistoryDrawer } from './ui/HistoryDrawer';
 import { BankLoadingState, EmptyState, ErrorState, LoadingState, OfflineState } from './ui/states';
 
@@ -40,17 +50,34 @@ interface AppProps {
   repo?: HistoryRepo;
 }
 
+const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[] } = { mapEffects: [], thoughts: [] };
+
 export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
   const [mode, setMode] = useMode();
+  // The intensity the dial is set to BEFORE submit — it drives the live preview
+  // (the quiet landing map curdles as the dial turns). Once a story plays, the
+  // playing phase carries its own intensity.
+  const [draftIntensity, setDraftIntensity] = useState<Intensity>(2);
+  // The active beat's map effects + thoughts, lifted out of ReadingView so the
+  // persistent map rail can render them. Reset whenever a new story starts.
+  const [active, setActive] = useState(EMPTY_ACTIVE);
 
   useEffect(() => {
     setEntries(repo.list());
   }, [repo]);
 
+  const playingTimeline = phase.kind === 'playing' ? phase.timeline : null;
+  const playback = useStoryPlayback(playingTimeline);
+  const onBeatChange = useCallback(
+    (next: { mapEffects: MapEffect[]; thoughts: Thought[] }) => setActive(next),
+    [],
+  );
+
   async function handleSubmit({ entry, intensity }: { entry: string; intensity: Intensity }) {
+    setActive(EMPTY_ACTIVE);
     setPhase({ kind: 'loading', mode });
     const result = await produceStory(mode, entry, intensity);
     if (!result.ok) {
@@ -79,6 +106,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   }
 
   function openEntry(e: DiaryEntry) {
+    setActive(EMPTY_ACTIVE);
     setActiveId(e.id);
     setPhase({ kind: 'playing', timeline: e.timeline, intensity: e.intensity, source: e.source, note: e.note });
   }
@@ -93,6 +121,11 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   }
 
   const pending = phase.kind === 'loading';
+
+  // The intensity the map rail shows: the playing story's level, else the dial.
+  const railIntensity = phase.kind === 'playing' ? phase.intensity : draftIntensity;
+  // Soak the preview map (and the landing book cover) react to BEFORE submit.
+  const railSoak = diarySoak(railIntensity).strength;
 
   const stage = useMemo(() => {
     switch (phase.kind) {
@@ -109,12 +142,14 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           <ReadingView
             timeline={phase.timeline}
             intensity={phase.intensity}
+            playback={playback}
             source={phase.source}
             note={phase.note}
+            onBeatChange={onBeatChange}
           />
         );
     }
-  }, [phase]);
+  }, [phase, playback, onBeatChange]);
 
   return (
     <AppShell
@@ -127,13 +162,26 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       write={
         <>
           <ModeToggle value={mode} onChange={setMode} disabled={pending} />
-          <JournalForm pending={pending} onSubmit={handleSubmit} />
+          <JournalForm
+            pending={pending}
+            intensity={draftIntensity}
+            onIntensityChange={setDraftIntensity}
+            onSubmit={handleSubmit}
+          />
         </>
       }
       stage={stage}
-      history={
-        <HistoryDrawer entries={entries} activeId={activeId} onOpen={openEntry} onHide={hideEntry} />
+      aside={
+        <MapStage
+          intensity={railIntensity}
+          mapEffects={active.mapEffects}
+          affectedCharacterIds={phase.kind === 'playing' ? phase.timeline.affectedCharacterIds : []}
+          thoughts={active.thoughts}
+        />
       }
+      history={<HistoryDrawer entries={entries} activeId={activeId} onOpen={openEntry} onHide={hideEntry} />}
+      intensity={railIntensity}
+      soak={railSoak}
     />
   );
 }
