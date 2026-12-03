@@ -43,15 +43,30 @@ body {
   max-width: 48rem;
   margin-inline: auto;
 }
+/* The hero title, gilded. The engraved Cinzel face + a warm gilt gradient fill
+   (--gilt-hi -> --gilt -> --gilt-deep) read as embossed gold, replacing the old
+   purple neon glow. A dark 1px engraved edge (drop-shadow) keeps the letters
+   legible on the dark page even where the gradient runs light. The gradient is
+   static (no motion), so reduced motion needs nothing here. */
 .app-hero__title {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-weight: 700;
   font-size: var(--fs-hero);
   line-height: var(--lh-tight);
   margin: 0;
-  letter-spacing: 0.5px;
-  color: var(--ink);
-  text-shadow: 0 0 26px color-mix(in srgb, var(--glow) 45%, transparent), 0 2px 0 rgba(0, 0, 0, 0.4);
+  letter-spacing: 1.5px;
+  /* Fallback colour for engines without background-clip:text (shows solid gilt
+     highlight, still legible); the clip below paints the gradient over it. */
+  color: var(--gilt-hi);
+  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 52%, var(--gilt-deep) 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* Dark engraved edge for legibility (the gradient is decoration, the edge is
+     what carries contrast on the dark page) + a faint warm gilt halo. */
+  filter:
+    drop-shadow(0 1px 0 rgba(0, 0, 0, 0.75))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--gilt) 28%, transparent));
 }
 .app-hero__tag {
   color: var(--ink-dim);
@@ -61,41 +76,82 @@ body {
 }
 
 /* ======================================================================
- * Page composition — the diary storybook is the HERO; the entry is a band
- * beneath it; past entries are a quiet shelf under that.
+ * Page composition — a WIDTH-FILLING grid the diary DOMINATES, with the school
+ * map as a persistent rail beside it in EVERY phase.
  *
- *   Tier 1 (.app-stage):  STAGE — the diary (hero) + the school map beside it.
- *   Tier 2 (.app-write):  the entry controls, a secondary BAND under the diary.
- *   Tier 3 (.app-history): a quieter "past entries" shelf under everything.
+ *   stage  aside     <- the diary/book HERO (left) + the school map (right rail)
+ *   write  aside     <- the entry controls, a quiet BAND under the diary
+ *   history history  <- "Past entries" as a full-width shelf under everything
  *
- * The stage spans the full working width so the diary carries the page. The
- * write band is centred and width-capped so it reads as a secondary strip, not
- * a co-equal column. All tiers share one max-width + centre line so the page
- * reads as a single composition and never scrolls horizontally.
+ * The stage column owns ~63% of the working width (1.7fr vs the map's 1fr) and
+ * the book floor (clamp(26rem,42vw,40rem)) is set LARGER than the form cap
+ * (34rem), so the diary is physically the biggest object and the form reads as
+ * a secondary strip under it. One max-width + centre line; no horizontal scroll.
+ * Desktop >=1280 gets the two-column grid; narrower viewports reflow below.
  * ====================================================================== */
-.app-main,
-.app-history {
+.app-main {
   max-width: 1400px;
   margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(22rem, 1fr);
+  grid-template-areas:
+    'stage aside'
+    'write aside'
+    'history history';
+  gap: clamp(var(--space-5), 2.5vw, var(--space-8));
+  align-items: start;
+}
+.app-stage { grid-area: stage; }
+.app-aside { grid-area: aside; }
+.app-write { grid-area: write; }
+.app-history { grid-area: history; }
+
+/* The map rail stays with the diary as a sticky companion on tall desktop
+   viewports so the scene is always in view beside the reading column. */
+.app-aside {
+  position: sticky;
+  top: clamp(var(--space-4), 3vw, var(--space-8));
+  align-self: start;
 }
 
-.app-main {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(var(--space-5), 3vw, var(--space-8));
-}
-
-/* ---- Tier 2: the entry band. A quieter working strip under the diary,
-   centred and width-capped so the diary stays the hero and the form reads as
-   support. On phones it fills the column. (Panel chrome is set below.) */
+/* ---- The entry band: a quieter working strip UNDER the diary, capped BELOW
+   the book's floor (34rem < the 26rem..40rem book) so the diary stays the hero
+   and the form never competes. Left-aligned under the stage, not centred. */
 .app-write {
   width: 100%;
-  max-width: 48rem;
-  margin-inline: auto;
+  max-width: 34rem;
 }
 
-/* ---- Tier 3: the "past entries" shelf, spaced off the working tier ---- */
+/* ---- The "past entries" shelf, spaced off the working tier ---- */
 .app-history { margin-top: clamp(var(--space-4), 2vw, var(--space-6)); }
+
+/*
+ * TABLET (760..1279): the map rail would crush under the narrower stage, so
+ * drop it to a single column and stack stage -> map -> write -> history. The
+ * in-diary reading view keeps its own @container split where it has the room.
+ */
+@media (max-width: 1279px) {
+  .app-main {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'stage'
+      'aside'
+      'write'
+      'history';
+  }
+  .app-aside { position: static; }
+  .app-write { max-width: 48rem; }
+}
+
+/*
+ * PHONE (<=759px): one column, map BELOW the diary (design.md phone table),
+ * no horizontal scroll. Same stack order as tablet; the map viewBox keeps it
+ * crisp as it shrinks. The write band fills the column.
+ */
+@media (max-width: 759px) {
+  .app-main { gap: clamp(var(--space-5), 6vw, var(--space-6)); }
+  .app-write { max-width: none; }
+}
 
 /* ---- Cards / primitives ---- */
 .card {
@@ -229,7 +285,14 @@ body {
   background: var(--surface);
   transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
 }
-.intensity__option:hover:not(.is-selected) { transform: translateY(-1px); border-color: color-mix(in srgb, var(--glow) 35%, #2c2638); }
+/* Hover: lift + a warm gilt edge and glow so the dial feels alive. */
+.intensity__option:hover:not(.is-selected) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--gilt) 55%, #2c2638);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--gilt) 22%, transparent);
+}
+/* Press: a brief scale-down so the click reads as a physical press. */
+.intensity__option:active { transform: scale(0.96); }
 .intensity__option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .intensity__num { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
 .intensity__option.is-selected { background: var(--toy-red); border-color: var(--blood-bright); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--toy-red) 40%, transparent); }
@@ -244,23 +307,11 @@ body {
  * squeezed when the rail is present. */
 .app-stage { container-type: inline-size; container-name: stage; }
 
+/* The reading view is now the DIARY only — the school map moved to the
+   persistent `.app-aside` rail (one map on the page, visible in every phase).
+   So the stage is a single flowing column that the diary fills. */
 .reading-view {
-  display: grid;
-  gap: clamp(var(--space-4), 2vw, var(--space-5));
-  grid-template-columns: 1fr;
-}
-@container stage (min-width: 720px) {
-  .reading-view {
-    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
-    align-items: start;
-  }
-}
-/* Fallback for engines without container queries: match on viewport so the
-   side-by-side split still appears on desktop. */
-@supports not (container-type: inline-size) {
-  @media (min-width: 1100px) {
-    .reading-view { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); align-items: start; }
-  }
+  display: block;
 }
 .reading-view__title {
   font-family: var(--font-display);
@@ -706,12 +757,20 @@ body {
   padding-block: clamp(var(--space-4), 3vw, var(--space-6));
 }
 
-/* The book volume: a width-capped portrait block with depth. The gilt here
-   curdles with the SAME --soak driver as the open diary; at rest (--soak:0 on
-   the empty page) it reads as fresh fairy-tale gold. */
+/* The book volume: the DOMINANT object on the page. Its width floor
+   (clamp(26rem,42vw,40rem)) is set LARGER than the form cap (34rem) so the book
+   always dwarfs the write band at desktop widths (hard requirement). At 4:5
+   aspect that is a ~650px-tall book. The gilt curdles with the SAME --soak
+   driver as the open diary (inherited from .app-main), so turning the dial on
+   the landing page visibly tarnishes the cover BEFORE submit. */
 .closed-book__volume {
   position: relative;
-  width: min(26rem, 72%);
+  /* 44vw (one tuning step up from the review's 42vw): at exactly 1280px the
+     book computes to ~563px, clearing the 34rem (544px) form cap so the book is
+     wider AND taller at every width >=1280 (the hard size-hierarchy floor).
+     40rem cap + 22rem map + gap all fit the 1400px line. */
+  width: clamp(26rem, 44vw, 40rem);
+  max-width: 100%;
   aspect-ratio: 4 / 5;
   --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 62%), var(--gilt));
   filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.55));
@@ -817,11 +876,11 @@ body {
   border-radius: 2px;
 }
 .closed-book__title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(1.15rem, 3.4cqw, 1.9rem);
-  line-height: 1.1;
-  letter-spacing: 0.4px;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 3.6cqw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: 1px;
   /* Gilt lettering with a dark engraved edge for legibility on the paper. */
   color: var(--gilt-deep);
   text-shadow: 0 1px 0 color-mix(in srgb, var(--gilt-hi) 70%, transparent), 0 -1px 0 rgba(0, 0, 0, 0.25);
@@ -901,7 +960,12 @@ body {
   cursor: pointer;
   transition: border-color var(--t-fast), transform var(--t-fast);
 }
-.history__open:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--glow) 35%, #2c2638); }
+.history__open:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--gilt) 50%, #2c2638);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--gilt) 18%, transparent);
+}
+.history__open:active { transform: translateY(0); }
 .history__open:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
 .history__name { display: block; font-weight: 600; }
 .history__meta { font-size: var(--fs-small); color: var(--ink-dim); }
