@@ -89,8 +89,20 @@ export function ReadingView({
           paper / soak / shimmer / binding are decorative layers BELOW the text;
           the chapter and controls ride the top layer so nothing covers them. */}
       <section className="reading-view__story diary" data-reveal={reveal.phase} style={reveal.style}>
+        {/* The owner's own recreated open-spread photograph as the reading
+            backdrop (public/journal-spread.png, web path). It is a decorative
+            surface BELOW the text (pointer-events:none, z-index 0); the two text
+            columns get a paper scrim so ink stays AA over the warm paper. */}
+        <img
+          className="diary__backdrop"
+          src="/journal-spread.png"
+          alt="An open journal spread: two warm aged-paper pages bordered in gold, bound by a gilt coil down the centre — the page your story is written onto."
+          aria-hidden="true"
+          width={1200}
+          height={675}
+          decoding="async"
+        />
         <div className="diary__grain" aria-hidden="true" />
-        <div className="diary__damask" aria-hidden="true" />
         <div className="diary__soak" aria-hidden="true" />
         <div className="diary__shimmer" aria-hidden="true" />
 
