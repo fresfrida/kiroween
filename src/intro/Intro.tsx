@@ -10,7 +10,7 @@
  *
  * Click: the creep eases back to warm (~400 ms), the button goes, and the muted
  * video (/intro-open.mp4) plays full-screen over the poster, with a small
- * "Skip". When it ends (or Skip), `onEnter` mounts the app UNDER this screen
+ * "Skip". When it ends (or Skip lands on the last frame), `onEnter` mounts the app UNDER this screen
  * and the video's last frame — the open spread, the same picture as the book —
  * shrinks from full screen onto the book's picture while it fades out
  * (`handoff`), so it reads as one shot. Then `onDone` removes this screen.
@@ -32,8 +32,9 @@ export const HARD_CAP_MS = 15000;
 const HANDOFF_MS = 700;
 /** The plain cross-fade into the app (fail-safe path, or no book to land on). */
 export const FADE_MS = 500;
-/** Skip: wait at most this long for the seek to the last frame. */
-const SEEK_WAIT_MS = 300;
+/** Skip: if the last frame has not painted by then (not buffered yet), Skip
+ *  does not wait on the network — it goes in with the plain cross-fade. */
+export const SKIP_SEEK_MS = 800;
 
 /** How many dust specks float in the idle state. Small, decorative. */
 const SPECK_COUNT = 14;
@@ -48,6 +49,11 @@ interface IntroProps {
   onEnter: () => void;
   /** The intro is finished: remove it. */
   onDone: () => void;
+}
+
+/** Run `fn` once the frame now on screen has been painted. */
+function afterPaint(fn: () => void) {
+  requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
 function prefersReducedMotion(): boolean {
@@ -151,18 +157,19 @@ export function Intro({ onEnter, onDone }: IntroProps) {
     later(() => enter(true), HARD_CAP_MS);
   }
 
-  /** Skip: jump to the last frame (the open book), then hand off. */
+  /**
+   * Skip: jump to the last frame (the open book) and hand off from it. If that
+   * frame is not on screen within SKIP_SEEK_MS (the end is not buffered), go in
+   * with the plain cross-fade instead: Skip never waits on the network.
+   */
   function skip() {
     const v = videoRef.current;
     if (!v || entered.current) return;
     v.pause();
-    if (Number.isFinite(v.duration) && v.duration > 0) {
-      v.addEventListener('seeked', () => enter(true), { once: true });
-      v.currentTime = Math.max(0, v.duration - 0.05);
-      later(() => enter(true), SEEK_WAIT_MS);
-    } else {
-      enter(true);
-    }
+    if (!(Number.isFinite(v.duration) && v.duration > 0)) return enter(false);
+    v.addEventListener('seeked', () => afterPaint(() => enter(true)), { once: true });
+    v.currentTime = Math.max(0, v.duration - 0.05);
+    later(() => enter(false), SKIP_SEEK_MS);
   }
 
   // The handoff and the fade, once the app is mounted underneath.

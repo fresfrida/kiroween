@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroGate } from './IntroGate';
-import { START_TIMEOUT_MS } from './Intro';
+import { SKIP_SEEK_MS, START_TIMEOUT_MS } from './Intro';
 
 // App is heavy (story engine, map, fonts). The gate's job is only to swap Intro
 // -> App, so we stub App with a sentinel and assert the swap, not App's innards.
@@ -83,15 +83,60 @@ describe('IntroGate', () => {
     await waitFor(() => expect(intro()).toBeNull());
   });
 
-  it('Skip goes into the app', async () => {
+/** Give the jsdom video a known length (jsdom has no media pipeline). */
+function setDuration(v: HTMLVideoElement, seconds: number) {
+  Object.defineProperty(v, 'duration', { configurable: true, value: seconds });
+}
+
+describe('IntroGate — Skip', () => {
+  it('seeks to the last frame and hands off from it once it has painted', async () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    enter();
+    const v = video();
+    fireEvent.playing(v);
+    setDuration(v, 8.96);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(v.currentTime).toBeCloseTo(8.91, 2);
+    expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
+    fireEvent.seeked(v);
+    await waitFor(() => expect(screen.getByTestId('app-root')).toBeInTheDocument());
+    // The frame handoff (no Web Animations in jsdom -> it then fades out).
+    expect(intro()?.getAttribute('data-phase')).toBe('handoff');
+    await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('never waits on the network: no last frame within the wait -> plain cross-fade', () => {
+    stubReducedMotion(false);
+    vi.useFakeTimers();
+    render(<IntroGate />);
+    enter();
+    const v = video();
+    fireEvent.playing(v);
+    setDuration(v, 8.96);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    act(() => {
+      vi.advanceTimersByTime(SKIP_SEEK_MS);
+    });
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    expect(intro()?.getAttribute('data-phase')).toBe('leaving');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(intro()).toBeNull();
+  });
+
+  it('with no known length, goes straight in with the cross-fade', async () => {
     stubReducedMotion(false);
     render(<IntroGate />);
     enter();
     fireEvent.playing(video());
     fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    expect(intro()?.getAttribute('data-phase')).toBe('leaving');
     await waitFor(() => expect(intro()).toBeNull());
   });
+});
 
   it('if the video cannot play, the visitor still gets in', async () => {
     stubReducedMotion(false);
