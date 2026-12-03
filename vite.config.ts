@@ -41,6 +41,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered from the app with the plugin's own API (src/pwa/
+      // registerUpdates.ts), which reloads the page once when a new version
+      // takes over; so no separate registerSW.js script is injected.
+      injectRegister: false,
       // Precache the built app SHELL only (JS/CSS/HTML/icons). The story API is
       // explicitly NOT cached here and gets NO runtime caching rule below, so
       // the service worker never holds /api/story or any value it returns.
@@ -51,6 +55,11 @@ export default defineConfig({
         // whole offline. The story API is still NEVER cached (denylist below +
         // no runtime rule), so no key or story response is ever held.
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2,webmanifest}'],
+        // A new version takes over at once (01j): the waiting worker activates
+        // and claims open pages; registerUpdates.ts then reloads them once.
+        // (Set here because injectRegister is false, so the plugin does not.)
+        skipWaiting: true,
+        clientsClaim: true,
         // Belt-and-braces: never let a navigation fallback or any route serve
         // /api/* from the cache. Story generation stays strictly online-only.
         navigateFallbackDenylist: [/^\/api\//],
