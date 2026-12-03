@@ -29,11 +29,21 @@
  *           PANEL (`thoughts`); on one column the region shows only the panel's
  *           "Write another entry" button and moves below the map. The write card
  *           stays MOUNTED (hidden), so the form keeps what the visitor typed.
+ *
+ * THE STAGE (brief 01i): on a desktop-sized window the header + main are laid
+ * out on ONE fixed 1440 x 810 design canvas (`.stage`, fixed design px) that is
+ * scaled as a whole to fit the window (useStageScale.ts, the one place), so the
+ * composition is the same on every desktop. `data-layout="stage"` switches the
+ * wide rules on; too small to read -> `data-layout="flow"`, the one-column
+ * flow above. The design units ride the stage as --vw/--vh (1% of the canvas),
+ * so every token sized in vw/vh resolves to fixed design px inside it. The
+ * backdrop stays outside the stage and fills the window.
  */
 
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
 import type { LayoutMode } from './layoutMode';
+import { STAGE, useStageScale } from './useStageScale';
 
 interface AppShellProps {
   write: ReactNode;
@@ -55,8 +65,30 @@ interface AppShellProps {
 
 export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, aside, history, intensity, soak }: AppShellProps) {
   const shellStyle = { '--soak': String(soak) } as CSSProperties;
+  const fit = useStageScale();
+  // Same element in both layouts (only its class/style change), so nothing
+  // inside remounts when the window crosses the threshold.
+  const stageStyle = (
+    fit.on
+      ? {
+          width: STAGE.width,
+          height: STAGE.height,
+          '--stage-scale': String(fit.scale),
+          '--vw': `${STAGE.width / 100}px`,
+          '--vh': `${STAGE.height / 100}px`,
+          '--dvh': `${STAGE.height / 100}px`,
+        }
+      : undefined
+  ) as CSSProperties | undefined;
   return (
-    <div className="app-shell" data-intensity={intensity} data-mode={mode} style={shellStyle} id="top">
+    <div
+      className="app-shell"
+      data-intensity={intensity}
+      data-mode={mode}
+      data-layout={fit.on ? 'stage' : 'flow'}
+      style={shellStyle}
+      id="top"
+    >
       {/* Decoration only: a soft full-bleed backdrop on the lowest layer. It is
           `position:fixed; z-index:-1; pointer-events:none`, so it is OUTSIDE the
           document flow and covers no content. If the art fails to load the CSS
@@ -67,6 +99,7 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
         <span className="page-bg__soak" />
       </div>
 
+      <div className={fit.on ? 'stage' : 'stage-flow'} style={stageStyle}>
       {/* The wordmark is the page's one h1; the book below is the hero. */}
       <header className="page-header">
         <h1 className="page-header__title">
@@ -106,6 +139,7 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
           {history}
         </section>
       </main>
+      </div>
     </div>
   );
 }

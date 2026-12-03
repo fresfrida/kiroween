@@ -51,22 +51,45 @@ body {
  * `.page-main`   the grid of regions; nothing is absolutely placed, so nothing
  *                covers anything at any size.
  * ====================================================================== */
-:root {
-  --page-gutter: clamp(var(--space-4), 3vw, var(--space-8));
+:root,
+.stage {
+  --page-gutter: clamp(var(--space-4), calc(3 * var(--vw)), var(--space-8));
   --page-max: 72rem;
   /* Wide layout: the side columns (map | write: the form needs a usable
      textarea, so its column is a little wider) and the room the page keeps
      around the book vertically (header + meta + playback controls), so the
      open book fits the viewport height without the page scrolling. */
-  --side-col: clamp(18rem, 24vw, 26rem);
-  --write-col: clamp(17rem, 21vw, 23rem);
+  --side-col: clamp(18rem, calc(24 * var(--vw)), 26rem);
+  --write-col: clamp(17rem, calc(21 * var(--vw)), 23rem);
   --book-chrome: 13.5rem;
   --book-max: 120rem;
 }
 
 .app-shell {
-  min-height: 100dvh;
+  min-height: calc(100 * var(--dvh));
   overflow-x: clip; /* belt-and-braces: never a horizontal scrollbar */
+}
+/* THE STAGE (brief 01i): one fixed 1440 x 810 canvas, centred in the window and
+   scaled to fit as a whole (AppShell sets its size, design units and
+   --stage-scale from useStageScale.ts). The window itself never scrolls; the
+   backdrop (.page-bg, outside the stage) fills it. */
+.app-shell[data-layout='stage'] {
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+.stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transform-origin: 50% 50%;
+}
+/* The stage's fixed composition (design px): side cards 340 wide, 32 from the
+   stage's edges; the book takes the centre column. */
+.app-shell[data-layout='stage'] .stage {
+  --side-col: 340px;
+  --write-col: 340px;
 }
 /* The gilt gold curdles toward blood with the shared --soak driver (1 ladder).
    ONE rule, resolved on two elements: the shell (the desk cards follow the
@@ -126,13 +149,13 @@ body {
   z-index: 0;
   max-width: var(--page-max);
   margin-inline: auto;
-  padding: clamp(var(--space-3), 2vw, var(--space-5)) var(--page-gutter) 0;
+  padding: clamp(var(--space-3), calc(2 * var(--vw)), var(--space-5)) var(--page-gutter) 0;
 }
 .page-header__title { margin: 0; font-size: inherit; line-height: var(--lh-tight); }
 .page-header__brand {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1rem, 1.5vw, 1.4rem);
+  font-size: clamp(1rem, calc(1.5 * var(--vw)), 1.4rem);
   letter-spacing: 1px;
   color: var(--gilt-hi);
   text-decoration: none;
@@ -160,7 +183,7 @@ body {
     'write'
     'map'
     'bank';
-  gap: clamp(var(--space-5), 3vw, var(--space-8));
+  gap: clamp(var(--space-5), calc(3 * var(--vw)), var(--space-8));
   align-items: start;
 }
 /* No school map: one column is book -> write -> bank (the wide override sits
@@ -174,18 +197,18 @@ body {
 /* PLAY mode, one column (anything not wide): book -> map -> the "Write another
    entry" button -> bank. The thoughts live in the book's own tab + drawer here,
    so the panel shows only its button. */
-@media not all and (min-width: 1100px), not all and (min-height: 640px) {
-  .app-shell[data-mode='play'] .page-main:not(.page-main--no-map) {
+/* flow layout (was: not wide) */
+  .app-shell:not([data-layout='stage'])[data-mode='play'] .page-main:not(.page-main--no-map) {
     grid-template-areas:
       'story'
       'map'
       'write'
       'bank';
   }
-  .persona-panel__title,
-  .persona-panel__status,
-  .persona-panel__scroll { display: none; }
-}
+  .app-shell:not([data-layout='stage']) .persona-panel__title,
+  .app-shell:not([data-layout='stage']) .persona-panel__status,
+  .app-shell:not([data-layout='stage']) .persona-panel__scroll { display: none; }
+
 .region { min-width: 0; }
 /* The write card's content keeps the region's own flex layout (the wrapper is
    only there so play mode can hide the form without unmounting it). */
@@ -226,11 +249,11 @@ body {
    left, the BOOK in the centre column (the hero, it takes the rest), the form on
    the right, the shelf across the bottom. The book is sized to the viewport
    height so both leaves show without scrolling the page. */
-@media (min-width: 1100px) and (min-height: 640px) {
-  .page-header { max-width: none; padding-inline: var(--space-4); }
-  .page-main {
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .page-header { max-width: none; padding-inline: var(--space-6); }
+  .app-shell[data-layout='stage'] .page-main {
     max-width: none;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-6);
     gap: var(--space-4);
     grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
     grid-template-areas:
@@ -240,60 +263,60 @@ body {
   /* No school map (VITE_SHOW_SCHOOL_MAP off): BOOK | write, the book centred
      (an empty column the width of the write card balances it on the left). The
      book still bleeds under the write card to its right cover edge. */
-  .page-main--no-map {
+  .app-shell[data-layout='stage'] .page-main--no-map {
     grid-template-columns: var(--write-col) minmax(0, 1fr) var(--write-col);
     grid-template-areas:
       '.    story write'
       'bank bank  bank';
   }
-  .region-map { align-self: start; max-width: none; }
-  .region-write { align-self: start; max-width: none; }
-  .region-story { align-self: start; }
+  .app-shell[data-layout='stage'] .region-map { align-self: start; max-width: none; }
+  .app-shell[data-layout='stage'] .region-write { align-self: start; max-width: none; }
+  .app-shell[data-layout='stage'] .region-story { align-self: start; }
   /* The book: as wide as the column allows, but never taller than the height
      can carry, and capped. The photo is 16:9 and bleeds out by its desk margins
      (below), so a column of width C shows a book (C + 2 gaps) / (1 - covers)
      wide and 9/16 of that tall: C <= (100dvh - chrome) x 16/9 x 0.828 ~ x1.45. */
-  .region-story .diary {
-    max-width: min(100%, calc((100dvh - var(--book-chrome)) * 1.45), var(--book-max));
+  .app-shell[data-layout='stage'] .region-story .diary {
+    max-width: min(100%, calc((calc(100 * var(--dvh)) - var(--book-chrome)) * 1.45), var(--book-max));
   }
   /* The photo book reaches OUT under the side cards by exactly its desk margin
      on each side (+ the grid gap), so each card's inner edge meets the book's
      cover edge and never reaches the gold page frame: the cards look laid ON the
      book. With column C and gap g the book is (C + 2g) / (1 - left - right). */
-  .region-story .diary__book--photo {
+  .app-shell[data-layout='stage'] .region-story .diary__book--photo {
     --pic-bleed-base: calc((100% + 2 * var(--space-4)) / (1 - var(--pic-cover-l) - var(--pic-cover-r)));
     margin-left: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-l) + var(--space-4)));
     margin-right: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-r) + var(--space-4)));
   }
-  .region-map,
-  .region-write {
+  .app-shell[data-layout='stage'] .region-map,
+  .app-shell[data-layout='stage'] .region-write {
     position: relative;
     z-index: calc(var(--z-ui) + 1);
     box-shadow:
       0 10px 28px rgba(0, 0, 0, 0.55),
       0 2px 10px color-mix(in srgb, var(--gilt-deep) 35%, transparent);
   }
-  .region-map { border-radius: var(--radius-lg); }
+  .app-shell[data-layout='stage'] .region-map { border-radius: var(--radius-lg); }
   /* A COMPACT write card beside the book, so the submit button sits above the
      fold: tighter plate and option padding, and a 4-line entry box (the same
      height `rows=4` gives). Copy and behaviour are unchanged. */
-  .region-write { gap: var(--space-3); padding: var(--space-4); }
-  .region-write .journal-form { gap: var(--space-3); }
-  .region-write .mode-toggle__row { margin-block: var(--space-1); }
-  .region-write .mode-toggle__option { padding: var(--space-2); }
-  .region-write .journal-form__text {
+  .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); padding: var(--space-4); }
+  .app-shell[data-layout='stage'] .region-write .journal-form { gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
+  .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
+  .app-shell[data-layout='stage'] .region-write .journal-form__text {
     min-height: 0;
     height: calc(4lh + 2 * var(--space-3) + 4px);
     padding: var(--space-3);
   }
-}
+
 
 /* ---- Cards / primitives ---- */
 .card {
   background: var(--surface);
   border: var(--border);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow);
 }
 .card--raised { background: var(--surface-raised); box-shadow: var(--shadow-raised); }
@@ -349,7 +372,7 @@ body {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2.2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2.2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow-raised);
   backdrop-filter: blur(4px);
 }
@@ -526,10 +549,10 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
+  padding: clamp(var(--space-4), calc(2.2 * var(--vw)), var(--space-6));
   /* Fixed, readable leaf height drives pagination; it scales with the font but
      never below a legible size. */
-  min-height: clamp(22rem, 52vh, 34rem);
+  min-height: clamp(22rem, calc(52 * var(--vh)), 34rem);
   color: var(--diary-ink);
   /* Parchment: a warm paper base + faint foxing blooms, all in CSS. Lightens a
      touch with soak so ink keeps its AA pair while the surround darkens. */
@@ -573,8 +596,8 @@ body {
    drawn with borders (no asset, no baked text). Decorative, below the text. */
 .diary__corner {
   position: absolute;
-  width: clamp(1.3rem, 3vw, 2.2rem);
-  height: clamp(1.3rem, 3vw, 2.2rem);
+  width: clamp(1.3rem, calc(3 * var(--vw)), 2.2rem);
+  height: clamp(1.3rem, calc(3 * var(--vw)), 2.2rem);
   border: 3px double var(--gilt-live);
   pointer-events: none;
   z-index: 1;
@@ -1047,11 +1070,11 @@ body {
 .school-map { position: relative; width: 100%; z-index: var(--z-map); overflow: hidden; }
 /* One column: the portrait painting would be taller than the screen, so it is
    held to ~55vh tall (its width follows its own shape), centred in the card. */
-.school-map { max-width: calc(55vh * var(--map-w) / var(--map-h)); margin-inline: auto; }
+.school-map { max-width: calc(calc(55 * var(--vh)) * var(--map-w) / var(--map-h)); margin-inline: auto; }
 /* Wide: the card is the left column, the map fills its width and grows down. */
-@media (min-width: 1100px) and (min-height: 640px) {
-  .school-map { max-width: none; }
-}
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .school-map { max-width: none; }
+
 /* The map camera (SchoolMap + mapFocus.ts): the whole map in its own shape
    (aspect-ratio set inline from MAP_VIEWBOX), moved and scaled to frame the
    active beat's rooms. The frame above clips it, so nothing spills over the
@@ -1121,7 +1144,7 @@ body {
 .persona-tab {
   position: absolute;
   top: var(--space-5);
-  right: calc(-1 * clamp(2px, 0.6vw, 8px));
+  right: calc(-1 * clamp(2px, calc(0.6 * var(--vw)), 8px));
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -1152,7 +1175,7 @@ body {
   top: var(--space-4);
   left: calc(100% + var(--space-3));
   z-index: 6;
-  width: min(22rem, 78vw);
+  width: min(22rem, calc(78 * var(--vw)));
   max-height: calc(100% - 2 * var(--space-4));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1186,19 +1209,19 @@ body {
 
 /* Below the wide layout (phone AND 760-1099px) the drawer drops to a
    full-width panel below the diary, never beside or over it. */
-@media not all and (min-width: 1100px), not all and (min-height: 640px) {
-  .persona-drawer {
+/* flow layout (was: not wide) */
+  .app-shell:not([data-layout='stage']) .persona-drawer {
     position: static;
     width: 100%;
     max-height: none;
     margin-top: var(--space-3);
   }
-}
+
 /* Wide: no tab on the book; the thoughts are the right column's panel in play
    mode (brief 01h). */
-@media (min-width: 1100px) and (min-height: 640px) {
-  .persona { display: none; }
-}
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .persona { display: none; }
+
 
 /* ---- Thoughts panel (wide, PLAY mode): the write column's place ---- */
 .persona-panel {
@@ -1228,15 +1251,15 @@ body {
   box-shadow: inset 3px 0 0 var(--glow);
   background: var(--surface-raised);
 }
-@media (min-width: 1100px) and (min-height: 640px) {
+/* stage layout (was the wide media query) */
   /* The panel holds to the book's height and scrolls inside itself. */
-  .app-shell[data-mode='play'] .region-write {
-    max-height: calc(100dvh - var(--book-chrome));
+  .app-shell[data-layout='stage'][data-mode='play'] .region-write {
+    max-height: calc(calc(100 * var(--dvh)) - var(--book-chrome));
     background: var(--surface);
     backdrop-filter: none;
   }
-  .app-shell[data-mode='play'] .persona-panel { flex: 1 1 auto; overflow: hidden; }
-}
+  .app-shell[data-layout='stage'][data-mode='play'] .persona-panel { flex: 1 1 auto; overflow: hidden; }
+
 
 /* ---- States ---- */
 .state { text-align: center; }
@@ -1271,9 +1294,9 @@ body {
   align-items: flex-start;
   gap: var(--space-4);
   width: 100%;
-  min-height: clamp(16rem, 36vh, 24rem);
+  min-height: clamp(16rem, calc(36 * var(--vh)), 24rem);
   overflow: hidden;
-  padding: clamp(var(--space-5), 3vw, var(--space-6));
+  padding: clamp(var(--space-5), calc(3 * var(--vw)), var(--space-6));
   border-radius: var(--radius-lg);
   border: 1px solid color-mix(in srgb, var(--gilt) 16%, #241f30);
   background:
@@ -1325,7 +1348,7 @@ body {
 
 /* The invitation copy sits above the tint. */
 .journal-hero__invite { position: relative; z-index: 1; max-width: 42ch; }
-.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.8rem, 3.4vw, 2.8rem); color: var(--ink); margin: 0 0 var(--space-2); }
+.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.8rem, calc(3.4 * var(--vw)), 2.8rem); color: var(--ink); margin: 0 0 var(--space-2); }
 .journal-hero .state__body { color: var(--ink-dim); margin: 0; line-height: var(--lh-body); }
 
 /* ======================================================================
@@ -1390,20 +1413,29 @@ body {
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  width: min(30rem, 86vw);
-  max-height: min(66vh, 40rem);
+  width: min(30rem, calc(86 * var(--vw)));
+  max-height: min(calc(66 * var(--vh)), 40rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, var(--gilt) 20%, #2c2638);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow-raised);
+}
+/* On the stage the Story Bank pill sits at the bottom-left of the scene, so the
+   list opens UP from it and aligns to its left edge (it would otherwise run off
+   the window, which never scrolls on the stage). */
+.app-shell[data-layout='stage'] .bank__panel {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: auto;
 }
 .bank__title {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-size: clamp(1.2rem, calc(2 * var(--vw)), 1.6rem);
   letter-spacing: 0.5px;
   color: var(--gilt-hi);
   background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
@@ -1418,7 +1450,7 @@ body {
 .history__title {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-size: clamp(1.4rem, calc(2.4 * var(--vw)), 2rem);
   letter-spacing: 0.5px;
   color: var(--gilt-hi);
   background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
@@ -1435,7 +1467,7 @@ body {
   font-style: italic;
   font-size: var(--fs-body);
   margin: 0;
-  padding: clamp(var(--space-5), 4vw, var(--space-6));
+  padding: clamp(var(--space-5), calc(4 * var(--vw)), var(--space-6));
   border: 1px dashed color-mix(in srgb, var(--gilt) 30%, #2c2638);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface) 50%, transparent);
@@ -1448,7 +1480,7 @@ body {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: clamp(var(--space-4), 2vw, var(--space-5));
+  gap: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
 }
 /* One card: a tidy same-size tile. The whole card is the open target; a Hide
    control pins to the top-right of every card (same slot every time). */
