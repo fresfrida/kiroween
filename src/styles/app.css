@@ -137,12 +137,18 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  /* Near-solid over the left half where the headline measure sits (>=0.9 out to
+     50%), then fades. This keeps the gilt headline's darkest gradient stop above
+     the 3:1 large-text floor across its whole width, even over the brightest art
+     pixel — the guarantee is the opaque band, never text-shadow. Verified in
+     .artifacts/editorial-hero-contrast.md. */
   background: linear-gradient(
     90deg,
-    rgba(12, 10, 18, 0.88) 0%,
-    rgba(12, 10, 18, 0.82) 26%,
-    rgba(12, 10, 18, 0.55) 48%,
-    rgba(12, 10, 18, 0.12) 74%,
+    rgba(12, 10, 18, 0.94) 0%,
+    rgba(12, 10, 18, 0.92) 38%,
+    rgba(12, 10, 18, 0.9) 50%,
+    rgba(12, 10, 18, 0.55) 70%,
+    rgba(12, 10, 18, 0.12) 88%,
     rgba(12, 10, 18, 0) 100%
   );
 }
@@ -193,7 +199,10 @@ body {
   line-height: var(--lh-tight);
   letter-spacing: 1px;
   color: var(--gilt-hi); /* fallback where background-clip:text is unsupported */
-  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 54%, var(--gilt-deep) 100%);
+  /* Dark stop floors at --gilt (not --gilt-deep): over the >=0.9 scrim the gilt
+     fill stays >=3:1 (large text) at every stop. --gilt-deep (#8a6b22) is too
+     dark to clear AA over the art, so it is NOT used in readable hero text. */
+  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt-hi) 40%, var(--gilt) 100%);
   -webkit-background-clip: text;
           background-clip: text;
   -webkit-text-fill-color: transparent;
