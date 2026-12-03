@@ -188,10 +188,8 @@ export function ReadingView({
         data-reveal={reveal.phase}
         style={reveal.style}
       >
-        {/* Decorative layers BELOW the text: soak blotches + one-time shimmer.
-            The parchment, spiral and gold corners are drawn in CSS on the book
-            and its pages (see app.css), never as an <img> with baked-in text. */}
-        <div className="diary__soak" aria-hidden="true" />
+        {/* Decorative layer BELOW the text: the one-time reveal shimmer. (The
+            soak tint lives inside the book, clipped to the two page areas.) */}
         <div className="diary__shimmer" aria-hidden="true" />
 
         {/* Text alternative for the soak level — never colour alone. */}
@@ -231,13 +229,30 @@ export function ReadingView({
           </button>
         </div>
 
-        {/* THE OPEN BOOK: two parchment leaves + a gold spiral spine between. */}
+        {/* THE OPEN BOOK (R17): the Owner's blank journal picture IS the book —
+            parchment, gold frames, corners and coil are in the photo (it has no
+            baked-in text). The two leaves are text areas laid over its pages;
+            the soak tints only the page areas. Decorative layers are hidden from
+            assistive tech; the CSS spiral/corners stay in the markup but are
+            hidden on the photo book. */}
         <div
-          className="diary__book"
+          className="diary__book diary__book--photo"
           data-left-page={leftPage}
           data-right-page={rightPage}
           data-visible-leaf={visibleLeaf}
         >
+          <img
+            className="diary__photo"
+            src="/journal-open.webp"
+            alt=""
+            aria-hidden="true"
+            width={1920}
+            height={1080}
+            decoding="async"
+            draggable={false}
+          />
+          <span className="diary__soak diary__soak--left" aria-hidden="true" />
+          <span className="diary__soak diary__soak--right" aria-hidden="true" />
           {/* LEFT leaf — the date + the visitor's own plain entry. */}
           <div className="diary__leaf diary__leaf--left">
             <span className="diary__corner diary__corner--tl" aria-hidden="true" />

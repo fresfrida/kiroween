@@ -73,7 +73,7 @@ describe('ReadingView — open spiral book (R16)', () => {
     expect(within(left).queryByText(/dear diary, today began\./i)).not.toBeInTheDocument();
   });
 
-  it('renders the CSS spiral + gold corners (recreated look, not a baked photo)', () => {
+  it('keeps the CSS spiral + gold corner markup (shown only on a non-photo book)', () => {
     stubReducedMotion(true);
     const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={1} />);
     // No photographic backdrop <img> ships (the old journal-spread.png is gone).
@@ -242,5 +242,27 @@ describe('ReadingView — the open book in every status (R17)', () => {
     expect(screen.getByText(/dear diary, today began\./i)).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /story playback/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /their thoughts/i })).toBeInTheDocument();
+  });
+});
+
+describe('ReadingView — the photo book (brief 01c)', () => {
+  it("uses the Owner's blank journal picture as a decorative base under two text areas", () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="I went to class." />,
+    );
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    expect(book).toHaveClass('diary__book--photo');
+    const photo = book.querySelector('img.diary__photo') as HTMLImageElement;
+    expect(photo).not.toBeNull();
+    expect(photo.getAttribute('src')).toBe('/journal-open.webp');
+    // Decoration only: empty alt and hidden from assistive tech (the text is real text).
+    expect(photo).toHaveAttribute('alt', '');
+    expect(photo).toHaveAttribute('aria-hidden', 'true');
+    // The soak tints the two page areas only, one span per page, inside the book.
+    expect(book.querySelectorAll('.diary__soak')).toHaveLength(2);
+    // The text still lives in the two leaves laid over the picture.
+    expect(within(book.querySelector('.diary__leaf--left') as HTMLElement).getByText('I went to class.')).toBeInTheDocument();
+    expect(within(book.querySelector('.diary__leaf--right') as HTMLElement).getByText(/dear diary, today began\./i)).toBeInTheDocument();
   });
 });
