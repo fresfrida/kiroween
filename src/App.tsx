@@ -8,15 +8,15 @@
  * injected via the produceStory seam, so swapping the stub for the real
  * /api/story function is one line there, not here.
  *
- * Composition: the DIARY is the hero (AppShell `stage`), the school MAP is a
- * PERSISTENT rail visible in every phase (AppShell `aside`), the entry controls
- * are a quiet band under the diary (`write`), and past entries are a shelf
- * (`history`). The map rail reacts to the selected intensity BEFORE submit (the
+ * Composition (R17): the OPEN DIARY is the hero in EVERY phase (AppShell
+ * `stage` is always a ReadingView whose `status` follows the phase), the school
+ * MAP is a PERSISTENT rail beside it (AppShell `aside`), the entry form sits on
+ * the other side (`write`), and past entries are a shelf (`history`). The map rail reacts to the selected intensity BEFORE submit (the
  * dial->scene live preview) and to the playing story's active beat after it, so
  * there is exactly ONE map on the page and it is never a dead frame.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Intensity, MapEffect, Thought, Timeline } from './shared/timeline';
 import { diarySoak } from './shared/diarySoak';
 import { produceStory, type Mode } from './lib/produceStory';
@@ -30,14 +30,14 @@ import { ModeToggle } from './ui/ModeToggle';
 import { ReadingView } from './ui/ReadingView';
 import { MapStage } from './ui/MapStage';
 import { HistoryDrawer } from './ui/HistoryDrawer';
-import { HeroBook } from './ui/HeroBook';
-import { BankLoadingState, ErrorState, LoadingState, OfflineState } from './ui/states';
+import { useReducedMotion } from './playback/useReducedMotion';
 
+/** The visitor's raw entry rides every post-submit phase so the LEFT page keeps it. */
 type Phase =
   | { kind: 'empty' }
-  | { kind: 'loading'; mode: Mode }
-  | { kind: 'offline' }
-  | { kind: 'error'; message: string }
+  | { kind: 'loading'; mode: Mode; entry: string }
+  | { kind: 'offline'; entry: string }
+  | { kind: 'error'; message: string; entry: string }
   | {
       kind: 'playing';
       timeline: Timeline;
@@ -67,6 +67,9 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   // The active beat's map effects + thoughts, lifted out of ReadingView so the
   // persistent map rail can render them. Reset whenever a new story starts.
   const [active, setActive] = useState(EMPTY_ACTIVE);
+  const reducedMotion = useReducedMotion();
+  // The book's region (rendered by AppShell), scrolled into view after submit.
+  const bookRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setEntries(repo.list());
@@ -81,10 +84,15 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
 
   async function handleSubmit({ entry, intensity }: { entry: string; intensity: Intensity }) {
     setActive(EMPTY_ACTIVE);
-    setPhase({ kind: 'loading', mode });
+    setPhase({ kind: 'loading', mode, entry });
+    revealBook();
     const result = await produceStory(mode, entry, intensity);
     if (!result.ok) {
-      setPhase(result.kind === 'offline' ? { kind: 'offline' } : { kind: 'error', message: result.message });
+      setPhase(
+        result.kind === 'offline'
+          ? { kind: 'offline', entry }
+          : { kind: 'error', message: result.message, entry },
+      );
       return;
     }
     const saved: DiaryEntry = {
@@ -131,6 +139,20 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     }
   }
 
+  /**
+   * On the one-column layouts the form sits BELOW the book, so after submit the
+   * visitor would be looking at the form while the diary writes back above.
+   * Bring the book into view (smooth, or instant under reduced motion). On the
+   * wide layout the book is already on screen, so nothing moves.
+   */
+  function revealBook() {
+    const book = bookRef.current;
+    if (!book) return;
+    const rect = book.getBoundingClientRect();
+    if (rect.top >= 0 && rect.top < window.innerHeight / 3) return;
+    book.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
   const pending = phase.kind === 'loading';
 
   // The intensity the map rail shows: the playing story's level, else the dial.
@@ -139,67 +161,40 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const railSoak = diarySoak(railIntensity).strength;
 
   const stage = useMemo(() => {
-    switch (phase.kind) {
-      case 'empty':
-        // HeroBook picks the 2D hero (default/safe) or the flag-gated 3D book.
-        return <HeroBook />;
-      case 'loading':
-        return phase.mode === 'bank' ? <BankLoadingState /> : <LoadingState />;
-      case 'offline':
-        return <OfflineState />;
-      case 'error':
-        return <ErrorState message={phase.message} onRetry={() => setPhase({ kind: 'empty' })} />;
-      case 'playing':
-        return (
-          <ReadingView
-            timeline={phase.timeline}
-            intensity={phase.intensity}
-            entry={phase.entry}
-            playback={playback}
-            source={phase.source}
-            note={phase.note}
-            onBeatChange={onBeatChange}
-          />
-        );
+    if (phase.kind === 'playing') {
+      return (
+        <ReadingView
+          key="playing"
+          status="playing"
+          timeline={phase.timeline}
+          intensity={phase.intensity}
+          entry={phase.entry}
+          playback={playback}
+          source={phase.source}
+          note={phase.note}
+          onBeatChange={onBeatChange}
+        />
+      );
     }
-  }, [phase, playback, onBeatChange]);
+    // Every other phase is the SAME open book, waiting: the left page holds the
+    // entry (or "Dear diary…"), the right page the state copy. Keyed apart from
+    // 'playing' so a story arriving mounts a fresh book (fresh reveal + pages).
+    const status =
+      phase.kind === 'loading' ? (phase.mode === 'bank' ? 'bank-loading' : 'loading') : phase.kind;
+    return (
+      <ReadingView
+        key="idle"
+        status={status}
+        intensity={draftIntensity}
+        entry={phase.kind === 'empty' ? undefined : phase.entry}
+        message={phase.kind === 'error' ? phase.message : undefined}
+        onRetry={phase.kind === 'error' ? () => setPhase({ kind: 'empty' }) : undefined}
+      />
+    );
+  }, [phase, playback, onBeatChange, draftIntensity]);
 
   return (
     <AppShell
-      hero={
-        <>
-          {/* Full-bleed cinematic hero: the cover art is the lowest layer, a
-              scrim guarantees AA for the text above it, and the editorial copy
-              anchors low-left (reference grammar). The art has a real alt; if it
-              fails to load, the CSS --bg->--surface fallback band shows through
-              behind it (no broken <img> box). */}
-          <img
-            className="app-hero__art"
-            src="/journal-cover.png"
-            alt="A spiral-bound diary with a blue-and-gold damask cover, shut on a sunlit desk — waiting to be opened."
-            width={1200}
-            height={675}
-            decoding="async"
-            fetchPriority="high"
-          />
-          <span className="app-hero__scrim" aria-hidden="true" />
-          <div className="app-hero__content">
-            <p className="app-hero__eyebrow">A Kiroween Diary</p>
-            {/* Editorial headline (Cinzel, --font-title) with ONE italicised
-                word — the diary-ish line, not a repeat of the wordmark (that
-                lives in the top bar). */}
-            <h1 className="app-hero__title">
-              Dear diary, it <em>turns</em>
-            </h1>
-            <p className="app-hero__subtitle">
-              Write an ordinary school day. Choose how dark it turns.
-            </p>
-            <a className="btn btn--primary app-hero__cta" href="#write">
-              Open the diary
-            </a>
-          </div>
-        </>
-      }
       write={
         <>
           <ModeToggle value={mode} onChange={setMode} disabled={pending} />
@@ -212,6 +207,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         </>
       }
       stage={stage}
+      stageRef={bookRef}
       aside={
         <MapStage
           intensity={railIntensity}

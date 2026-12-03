@@ -32,12 +32,40 @@ function fakeRepo(): HistoryRepo {
 describe('App', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('renders the editorial hero headline and the wordmark', () => {
-    render(<App repo={fakeRepo()} />);
-    // The editorial re-skin: the H1 is the diary-ish headline; the wordmark
-    // "My Horror Diary" is the top-bar brand link (not the headline).
-    expect(screen.getByRole('heading', { name: /dear diary, it turns/i })).toBeInTheDocument();
+  it('renders the wordmark as the one h1 and the open book waiting (no header title card)', () => {
+    const { container } = render(<App repo={fakeRepo()} />);
+    // R17: the header holds ONLY the wordmark, and it is the page's one h1.
+    const h1s = screen.getAllByRole('heading', { level: 1 });
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0]).toHaveTextContent(/my horror diary/i);
     expect(screen.getByRole('link', { name: /my horror diary/i })).toBeInTheDocument();
+    // The old title card (second "Open the diary" + headline) is gone.
+    expect(screen.queryByRole('link', { name: /open the diary/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /dear diary, it turns/i })).not.toBeInTheDocument();
+    // The open two-leaf book is on screen before any story, waiting.
+    const book = container.querySelector('.reading-view') as HTMLElement;
+    expect(book).toHaveAttribute('data-status', 'empty');
+    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('Dear diary…');
+    expect(container.querySelector('.diary__leaf--right')).not.toBeNull();
+  });
+
+  it('keeps the open book on screen with the entry and the error on the page when the story fails', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockResolvedValueOnce({ ok: false, kind: 'error', message: 'The ink ran dry.' });
+    const { container } = render(<App repo={fakeRepo()} />);
+
+    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The diary refused to write.');
+    expect(alert).toHaveTextContent('The ink ran dry.');
+    expect(container.querySelector('.reading-view')).toHaveAttribute('data-status', 'error');
+    // The visitor's entry stays on the LEFT page.
+    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('I went to class.');
+    // "Try again" returns the waiting book.
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(container.querySelector('.reading-view')).toHaveAttribute('data-status', 'empty');
   });
 
   it('submits the journal form and plays the returned story', async () => {

@@ -35,29 +35,43 @@ body {
 }
 
 /* ======================================================================
- * THE PAGE (R16). NORMAL DOCUMENT FLOW — no fixed/floating stage, no overlap.
- * A <header> holds the title card; <main> is a plain grid. Reading order is
- * MAP (large, centred) -> STORY (the diary) -> WRITE (the form, right column on
- * desktop) -> BANK (history). On phone it is one column in that same order.
+ * THE PAGE (R17). NORMAL DOCUMENT FLOW — no fixed/floating stage, no overlap.
+ * The OPEN BOOK is the hero: a <header> holds only the small wordmark (the h1);
+ * <main> is a grid with NAMED AREAS whose DOM/reading order is
+ *   BOOK (the diary) -> WRITE (the form) -> MAP -> BANK (history).
+ * Wide (>=1024 wide AND >=640 tall) the cards SURROUND the book:
+ *   [ map ][   BOOK   ][ write ]
+ *   [ bank across the full width ]
+ * Narrower or shorter it is one column in the DOM order.
  *
  * `.page-bg`     decoration only: `position:fixed; inset:0; z-index:-1;
  *                pointer-events:none`, so it sits BEHIND everything and covers
  *                no content.
- * `.page-header` the title card, in flow.
- * `.page-main`   the normal-flow grid of regions; nothing is absolutely placed.
- *
- * The hard invariant is "no horizontal scroll, no text-over-text" at 1440 /
- * 1024 / 768 / 390 (portrait + landscape): normal flow guarantees it because no
- * region is removed from the layout to float over another.
+ * `.page-header` the wordmark, in flow.
+ * `.page-main`   the grid of regions; nothing is absolutely placed, so nothing
+ *                covers anything at any size.
  * ====================================================================== */
 :root {
   --page-gutter: clamp(var(--space-4), 3vw, var(--space-8));
   --page-max: 72rem;
+  /* Wide layout: the side columns (map | write) and the room the page keeps
+     around the book vertically (header + meta + playback controls), so the
+     open book fits the viewport height without the page scrolling. */
+  --side-col: clamp(13rem, 16vw, 20rem);
+  --book-chrome: 12rem;
+  --book-max: 120rem;
 }
 
 .app-shell {
   min-height: 100dvh;
   overflow-x: clip; /* belt-and-braces: never a horizontal scrollbar */
+}
+/* The gilt gold curdles toward blood with the shared --soak driver (1 ladder).
+   ONE rule, resolved on two elements: the shell (the desk cards follow the
+   page's soak) and the diary (the book follows its own story's soak). */
+.app-shell,
+.diary {
+  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 55%), var(--gilt));
 }
 
 /* ----------------------------------------------------------------------
@@ -104,26 +118,15 @@ body {
   transition: opacity var(--t-slow) ease;
 }
 
-/* ----------------------------------------------------------------------
- * NORMAL-FLOW PAGE (R16). No fixed/floating stage, no overlap. A header holds
- * the title card; <main> is a plain grid whose reading order is:
- *   MAP (large, centred, >=60% of content width) -> STORY (the diary) ->
- *   WRITE (the compose form, right column on desktop) -> BANK (history).
- * On phone it collapses to one column in that same order. Every region is a
- * block in flow; nothing is absolutely positioned, so nothing covers anything.
- * -------------------------------------------------------------------- */
-
-/* HEADER — the title card lives here, in flow (not floating). */
+/* HEADER — only the wordmark, in flow (not floating). It is the page's h1. */
 .page-header {
   position: relative;
   z-index: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   max-width: var(--page-max);
   margin-inline: auto;
-  padding: clamp(var(--space-4), 3vw, var(--space-6)) var(--page-gutter) 0;
+  padding: clamp(var(--space-3), 2vw, var(--space-5)) var(--page-gutter) 0;
 }
+.page-header__title { margin: 0; font-size: inherit; line-height: var(--lh-tight); }
 .page-header__brand {
   font-family: var(--font-title);
   font-weight: 700;
@@ -136,15 +139,12 @@ body {
           background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
-  align-self: start;
 }
 .page-header__brand:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; border-radius: 2px; }
-.page-header__card { width: 100%; max-width: 44rem; }
 
-/* MAIN — a normal grid. Desktop (>=980): two columns, the left one wider; the
-   MAP and STORY span the full width (centred), the FORM sits in the right
-   column beside the story, the BANK after. Reading order in the DOM is map ->
-   story -> write -> bank, so a screen reader and phone both get map first. */
+/* MAIN — ONE COLUMN by default (phone, tablet, short landscape): the DOM order
+   book -> write -> map -> bank. The form sits directly under the book so the
+   next action is obvious; the map and the shelf follow. */
 .page-main {
   position: relative;
   z-index: 0;
@@ -153,128 +153,54 @@ body {
   padding: var(--page-gutter);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'story'
+    'write'
+    'map'
+    'bank';
   gap: clamp(var(--space-5), 3vw, var(--space-8));
   align-items: start;
 }
 .region { min-width: 0; }
+.region-story { grid-area: story; justify-self: center; width: 100%; }
+.region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
+.region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }
+.region-bank { grid-area: bank; justify-self: center; width: 100%; display: block; }
 
-/* MAP — reads first, LARGE and centred. On desktop it spans the full content
-   width (well over the required 60%); capped so it never sprawls absurdly. */
-.region-map {
-  justify-self: center;
-  width: 100%;
-  max-width: min(60rem, 100%);
+/* The desk cards around the book: the existing card surface with a thin gilt
+   edge that tarnishes with the soak, so they read as things ON the desk. */
+.region-map .map-stage {
+  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
 }
-/* STORY (the diary) — centred below the map. */
-.region-story {
-  justify-self: center;
-  width: 100%;
-}
-/* WRITE (the form) — full width on phone; on desktop it moves to a right column
-   (see the >=980 block). BANK — the history shelf, after the form. */
-.region-write { justify-self: center; width: 100%; max-width: 48rem; }
-.region-bank { justify-self: center; width: 100%; }
 
-/* DESKTOP / wide tablet (>=980): two columns. Map + story span both columns and
-   centre; the form takes the right column alongside the story's row; the bank
-   follows full width. This keeps "map first (big, centred) -> story below ->
-   form in the right column" with NO overlap. */
-@media (min-width: 980px) {
+/* WIDE (>=1024 wide AND >=640 tall): the cards SURROUND the book. Map on the
+   left, the BOOK in the centre column (the hero, it takes the rest), the form on
+   the right, the shelf across the bottom. The book is sized to the viewport
+   height so both leaves show without scrolling the page. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .page-header { max-width: none; padding-inline: var(--space-4); }
   .page-main {
-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    max-width: none;
+    padding: var(--space-4);
+    gap: var(--space-4);
+    grid-template-columns: var(--side-col) minmax(0, 1fr) var(--side-col);
     grid-template-areas:
-      'map   map'
-      'story write'
-      'bank  bank';
+      'map  story write'
+      'bank bank  bank';
   }
-  .region-map { grid-area: map; max-width: min(64rem, 100%); }
-  .region-story { grid-area: story; justify-self: stretch; }
-  .region-write { grid-area: write; justify-self: stretch; align-self: start; max-width: none; position: sticky; top: var(--page-gutter); }
-  .region-bank { grid-area: bank; }
+  .region-map { align-self: start; max-width: none; }
+  .region-write { align-self: start; max-width: none; }
+  .region-story { align-self: start; }
+  /* The book: as wide as the column allows, but never wider than the height
+     can carry (a two-leaf spread is ~1.5x as wide as it is tall), and capped. */
+  .region-story .diary {
+    max-width: min(100%, calc((100dvh - var(--book-chrome)) * 1.5), var(--book-max));
+  }
+  /* Taller leaves on a wide desk so the spread fills the stage height. */
+  .region-story .diary__leaf {
+    min-height: clamp(22rem, calc(100dvh - var(--book-chrome)), 44rem);
+  }
 }
-
-/* (Legacy .stage-title styles kept below only to style the hero CARD content
-   inside .page-header__card; the floating layout they belonged to is gone.) */
-/* ---- The TITLE CARD content inside .page-header__card (hero slot from
-   App.tsx: cover <img> + scrim + eyebrow + headline + subtitle + CTA). The
-   page backdrop already carries the cover art, so the duplicate full-bleed
-   <img> + edge scrim are suppressed and the copy is presented as a titled
-   cluster on its own readable plate (AA guaranteed by the plate). App.tsx is
-   untouched; only presentation changes here. ---- */
-.page-header__card .app-hero,
-.page-header__card .app-hero__art,
-.page-header__card .app-hero__scrim {
-  all: unset;
-}
-.page-header__card .app-hero__art,
-.page-header__card .app-hero__scrim { display: none; }
-.page-header__card .app-hero {
-  display: block;
-  position: static;
-  width: 100%;
-  min-height: 0;
-  overflow: visible;
-  background: none;
-}
-.page-header__card .app-hero__content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  width: 100%;
-  margin: 0;
-  padding: clamp(var(--space-3), 1.6vw, var(--space-5));
-  /* Opaque plate so the title copy is never bare over the backdrop (>=0.9). */
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt) 18%, #241f30);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(4px);
-}
-.page-header__card .app-hero__eyebrow {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--toy-yellow);
-}
-.page-header__card .app-hero__title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-weight: 700;
-  font-size: clamp(1.6rem, 3vw, 2.6rem);
-  line-height: var(--lh-tight);
-  letter-spacing: 0.5px;
-  color: var(--gilt-hi);
-  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt-hi) 40%, var(--gilt) 100%);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
-}
-.page-header__card .app-hero__title em { font-style: italic; }
-.page-header__card .app-hero__subtitle {
-  margin: 0;
-  max-width: 48ch;
-  font-family: var(--font-body);
-  font-style: italic;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  color: var(--ink);
-}
-.page-header__card .app-hero__cta {
-  margin-top: var(--space-1);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* STORY BANK shelf (history) — a block in flow after the form, full width. */
-.region-bank { display: block; }
 
 /* ---- Cards / primitives ---- */
 .card {
@@ -335,7 +261,7 @@ body {
   flex-direction: column;
   gap: var(--space-4);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt) 16%, #241f30);
+  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
   border-radius: var(--radius-lg);
   padding: clamp(var(--space-4), 2.2vw, var(--space-5));
   box-shadow: var(--shadow-raised);
@@ -475,8 +401,7 @@ body {
   flex-direction: column;
   gap: var(--space-4);
   isolation: isolate;
-  /* The gilt gold curdles toward blood with the shared --soak driver (1 ladder). */
-  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 55%), var(--gilt));
+  /* --gilt-live: see `.app-shell, .diary` at the top (one rule). */
 }
 
 /* THE BOOK — the two-leaf spread. A soft drop shadow lifts it off the page; the
@@ -490,6 +415,19 @@ body {
   align-items: stretch;
   /* Soft shadow under the whole open book. */
   filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.5));
+}
+
+/* PAPER TEXTURE (R17), all by code, no image file: a fine fibre GRAIN from an
+   SVG feTurbulence noise (brown, low alpha) and a few FOXING spots (small warm
+   radial blooms). Both are background layers, so they always paint UNDER the
+   ink. Worst-case grain pixel keeps ink at >= 6:1; the average stays ~11:1. */
+.diary {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0.55 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --paper-foxing:
+    radial-gradient(1.4rem 1.1rem at 14% 78%, color-mix(in srgb, var(--diary-paper-edge) 70%, transparent), transparent 70%),
+    radial-gradient(0.9rem 0.8rem at 82% 18%, color-mix(in srgb, var(--diary-paper-edge) 65%, transparent), transparent 70%),
+    radial-gradient(2.2rem 1.6rem at 68% 92%, color-mix(in srgb, var(--diary-paper-edge) 55%, transparent), transparent 72%),
+    radial-gradient(0.7rem 0.6rem at 30% 8%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%);
 }
 
 /* A PARCHMENT LEAF. Aged-paper fill built in CSS (warm base + subtle foxing
@@ -522,6 +460,8 @@ body {
   border-radius: 14px 4px 4px 14px;
   /* Page shading deepens toward the spine (right edge). */
   background-image:
+    var(--paper-grain),
+    var(--paper-foxing),
     linear-gradient(90deg, transparent 80%, rgba(0, 0, 0, 0.1)),
     radial-gradient(120% 80% at 20% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
     radial-gradient(90% 70% at 85% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
@@ -532,6 +472,8 @@ body {
 .diary__leaf--right {
   border-radius: 4px 14px 14px 4px;
   background-image:
+    var(--paper-grain),
+    var(--paper-foxing),
     linear-gradient(270deg, transparent 80%, rgba(0, 0, 0, 0.1)),
     radial-gradient(120% 80% at 80% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
     radial-gradient(90% 70% at 15% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
@@ -544,13 +486,27 @@ body {
    drawn with borders (no asset, no baked text). Decorative, below the text. */
 .diary__corner {
   position: absolute;
-  width: clamp(1rem, 2.4vw, 1.6rem);
-  height: clamp(1rem, 2.4vw, 1.6rem);
-  border: 2px solid var(--gilt-live);
+  width: clamp(1.3rem, 3vw, 2.2rem);
+  height: clamp(1.3rem, 3vw, 2.2rem);
+  border: 3px double var(--gilt-live);
   pointer-events: none;
   z-index: 1;
-  opacity: 0.85;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--gilt-deep) 70%, transparent));
 }
+/* A small gilt bead tucked in each flourish's curl. */
+.diary__corner::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--gilt-hi), var(--gilt-live) 70%);
+}
+.diary__corner--tl::after { top: 4px; left: 4px; }
+.diary__corner--bl::after { bottom: 4px; left: 4px; }
+.diary__corner--tr::after { top: 4px; right: 4px; }
+.diary__corner--br::after { bottom: 4px; right: 4px; }
 .diary__corner--tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
 .diary__corner--bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
 .diary__corner--tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
@@ -733,7 +689,7 @@ body {
   color: var(--diary-ink);
   font-family: var(--font-display);
   font-size: var(--fs-h2);
-  text-shadow: none;
+  text-shadow: var(--ink-halo);
   margin: 0 0 var(--space-3);
 }
 /* Keep the meta (badge + approximate-match note) clear of the persona tab that
@@ -750,7 +706,14 @@ body {
 .diary .playback-controls .btn:disabled { opacity: 0.45; }
 
 /* Diary ink. Dark ink on light parchment — AA proven (see
-   .artifacts/diary-contrast-report.md). The paginated page body IS the writer. */
+   .artifacts/diary-contrast-report.md). The paginated page body IS the writer.
+   The text sits on NO box (transparent): a soft paper-coloured HALO behind the
+   glyphs only keeps the ink readable over the soak (and, later, the blood). */
+.diary { --ink-halo: 0 0 6px color-mix(in srgb, var(--diary-paper) 85%, transparent); }
+.diary-line,
+.diary-surprise,
+.diary__date,
+.page-state { text-shadow: var(--ink-halo); }
 .diary-line { margin: 0 0 var(--space-3); }
 .diary-line:first-child { margin-top: var(--space-1); }
 .diary-surprise {
@@ -760,6 +723,27 @@ body {
   font-weight: 700;
   letter-spacing: 0.2px;
 }
+
+/* THE STATE ON THE PAPER (R17): loading / offline / error copy written straight
+   on the right leaf in the diary hand — no Card, no background. The error
+   title takes the surprise line's blood ink (AA on parchment). */
+.page-state { padding-top: var(--space-2); }
+.page-state__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-diary);
+  font-size: calc(var(--fs-diary) * 1.15);
+  line-height: var(--lh-tight);
+  color: var(--diary-ink);
+}
+.page-state__body {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-diary);
+  font-size: var(--fs-diary);
+  line-height: var(--lh-diary);
+  color: var(--diary-ink-dim);
+}
+.page-state--error .page-state__title { color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink)); }
+.page-state .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
 
 .playback-controls {
   display: flex;
