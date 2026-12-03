@@ -237,6 +237,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         </>
       }
       mode={layoutMode}
+      phase={phase.kind}
       onWriteAgain={() => setWriteAgain(true)}
       writeAgainDisabled={pending}
       thoughts={

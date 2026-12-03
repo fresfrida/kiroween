@@ -48,7 +48,7 @@
 
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
-import { drawersFor, type Drawers, type LayoutMode, type LeftDrawer } from './layoutMode';
+import { drawerKey, drawersFor, type Drawers, type LayoutMode, type LeftDrawer, type PhaseKind } from './layoutMode';
 import { DIARY_DESIGN_PX, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
@@ -64,6 +64,8 @@ interface AppShellProps {
   thoughts?: ReactNode;
   /** write: the write card is up; play: the story plays (drawersFor, the flow). */
   mode?: LayoutMode;
+  /** The app's phase: error and offline start with both drawers closed. */
+  phase?: PhaseKind;
   stage: ReactNode;
   /** The book region, so the app can scroll it into view after a submit. */
   stageRef?: RefObject<HTMLElement>;
@@ -94,6 +96,7 @@ export function AppShell({
   write,
   thoughts,
   mode = 'write',
+  phase,
   stage,
   stageRef,
   aside,
@@ -105,15 +108,16 @@ export function AppShell({
 }: AppShellProps) {
   const shellStyle = { '--soak': String(soak) } as CSSProperties;
   const fit = useStageScale();
-  // THE DRAWERS (stage only): the mode's default (drawersFor, the one rule)
-  // until the visitor opens or closes one; their choice holds until the mode
-  // next changes.
-  const [choice, setChoice] = useState<{ mode: LayoutMode; drawers: Drawers } | null>(null);
-  // A mode change drops the choice, so an old one never comes back when the
+  // THE DRAWERS (stage only): the default (drawersFor, the one rule) until the
+  // visitor opens or closes one; their choice holds until the default's key
+  // (mode, and whether the phase is error/offline) next changes.
+  const key = drawerKey(mode, phase);
+  const [choice, setChoice] = useState<{ key: string; drawers: Drawers } | null>(null);
+  // A key change drops the choice, so an old one never comes back when the
   // same mode returns later (React's reset-state-on-prop-change pattern).
-  if (choice && choice.mode !== mode) setChoice(null);
-  const drawers = choice && choice.mode === mode ? choice.drawers : drawersFor(mode);
-  const setDrawers = (next: Drawers) => setChoice({ mode, drawers: next });
+  if (choice && choice.key !== key) setChoice(null);
+  const drawers = choice && choice.key === key ? choice.drawers : drawersFor(mode, phase);
+  const setDrawers = (next: Drawers) => setChoice({ key, drawers: next });
   const toggleLeft = (panel: Exclude<LeftDrawer, null>) =>
     setDrawers({ ...drawers, left: drawers.left === panel ? null : panel });
   const toggleWrite = () => setDrawers({ ...drawers, right: drawers.right ? null : 'write' });

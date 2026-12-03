@@ -179,6 +179,27 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
   });
 
+  it('error and offline: both drawers start closed; the write handle opens the write card; Try again reopens it', () => {
+    withWindow(1440, 810);
+    const props = { write: <textarea aria-label="entry" />, stage: <div>book</div>, aside: <div>map</div>,
+      history: <div>bank</div>, intensity: 2 as const, soak: 0 };
+    for (const phase of ['error', 'offline'] as const) {
+      const { container, rerender, unmount } = render(<AppShell mode="write" phase={phase} {...props} />);
+      expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
+      expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
+      expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
+      const handle = screen.getByRole('button', { name: "Write tonight's entry" });
+      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(handle);
+      expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
+      fireEvent.click(handle);
+      // "Try again" (error -> empty): the write default applies again.
+      rerender(<AppShell mode="write" phase="empty" {...props} />);
+      expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
+      unmount();
+    }
+  });
+
   it('Esc closes the drawer that has focus and returns focus to its handle', () => {
     withWindow(1440, 810);
     const { container } = shell('write');
