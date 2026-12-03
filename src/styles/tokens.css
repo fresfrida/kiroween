@@ -39,6 +39,19 @@
    */
   --soak: 0;
 
+  /*
+   * Storybook ornament tokens — the gilt/gold of the fairy-tale frame and the
+   * closed-book cover. These are DECORATION only (never readable text), so they
+   * carry no AA duty of their own; the chapter ink keeps its own AA-checked
+   * pair. The ornament CURDLES with the one existing ladder: its live colour is
+   * mixed toward `--soak-color` by the `--soak` 0..1 driver at paint time (see
+   * `--gilt-live` in app.css), so the gold tarnishes 1->5 off the SAME value the
+   * blood soak uses — no second intensity ramp is introduced.
+   */
+  --gilt: #c9a24a; /* warm fairy-tale gold (fresh / unsoaked) */
+  --gilt-deep: #8a6b22; /* shadowed gold, for depth on the frame + flourishes */
+  --gilt-hi: #f3d98a; /* bright gilt highlight / bevel */
+
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);
      each falls back to a close system stack if a face fails to load. */
