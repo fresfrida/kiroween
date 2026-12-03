@@ -244,6 +244,27 @@ describe('ReadingView — the open book in every status (R17)', () => {
     expect(screen.getByRole('group', { name: /story playback/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /their thoughts/i })).toBeInTheDocument();
   });
+
+  it('puts the source badge (+ note) and the playback controls in one dock, after the book (brief 02)', () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="hi" source="bank" note="the closest saved story (approximate match)." />,
+    );
+    const dock = container.querySelector('.reading-view__dock') as HTMLElement;
+    expect(dock).not.toBeNull();
+    expect(within(dock).getByText('Story Bank')).toBeInTheDocument();
+    expect(within(dock).getByText('the closest saved story (approximate match).')).toBeInTheDocument();
+    expect(within(dock).getByRole('group', { name: /story playback/i })).toBeInTheDocument();
+    // The per-leaf pagers stay on their pages, never in the dock.
+    expect(dock.querySelector('.diary__pager')).toBeNull();
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    expect(book.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('has no dock while the book waits for a story', () => {
+    const { container } = render(<ReadingView status="empty" intensity={2} />);
+    expect(container.querySelector('.reading-view__dock')).toBeNull();
+  });
 });
 
 describe('ReadingView — the photo book (brief 01c)', () => {

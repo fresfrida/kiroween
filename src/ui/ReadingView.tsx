@@ -206,13 +206,6 @@ export function ReadingView({
           {`The diary is ${reveal.soak.label} (level ${intensity}).`}
         </p>
 
-        {story && source && (
-          <p className="reading-view__meta">
-            <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
-            {note && <span className="reading-view__note">{note}</span>}
-          </p>
-        )}
-
         {/* On a NARROW book (phone portrait) only ONE leaf shows at a time; this
             control flips between the entry leaf and the story leaf. On a wide
             book both leaves show and this control is hidden by CSS. The story
@@ -318,15 +311,27 @@ export function ReadingView({
 
         {story && (
           <>
-            <PlaybackControls
-              isPlaying={pb.isPlaying}
-              atEnd={pb.atEnd}
-              index={pb.index}
-              total={pb.total}
-              onPlay={pb.play}
-              onPause={pb.pause}
-              onSkip={pb.skip}
-            />
+            {/* THE DOCK (brief 02): on the stage one card under the pages holding
+                the source badge (+ note) and the playback controls. In the flow
+                the wrapper is layout-free (display: contents) and the badge
+                still shows above the book (CSS order), as before. */}
+            <div className="reading-view__dock">
+              {source && (
+                <p className="reading-view__meta">
+                  <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
+                  {note && <span className="reading-view__note">{note}</span>}
+                </p>
+              )}
+              <PlaybackControls
+                isPlaying={pb.isPlaying}
+                atEnd={pb.atEnd}
+                index={pb.index}
+                total={pb.total}
+                onPlay={pb.play}
+                onPause={pb.pause}
+                onSkip={pb.skip}
+              />
+            </div>
             <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
           </>
         )}

@@ -251,7 +251,8 @@ body {
  * numbers live:
  *   outer margin 24; rails 280 wide (left x 24-304, right x 1136-1416), both
  *   y 24-786; 16 between cards stacked in a rail; the wordmark plate 64 tall;
- *   the diary's words stay 16 clear of every rail (text clearance).
+ *   the diary's words stay 16 clear of every rail (text clearance); the dock
+ *   centred between the rails, bottom edge at y 786, at most 48 tall.
  *
  *   [ wordmark ]                               [ write  ]
  *   [   map    ]     the book, edge to edge    [  card  ]
@@ -267,6 +268,7 @@ body {
     --rail-gap: 16px;
     --wordmark-h: 64px;
     --text-clear: 16px;
+    --dock-h: 48px;
   }
   /* The wordmark plate: the left rail's first card. */
   .app-shell[data-layout='stage'] .page-header {
@@ -376,6 +378,47 @@ body {
         transparent calc((1 - var(--pic-cover-r)) * 100%),
         color-mix(in srgb, var(--vignette-tone) 58%, transparent) 100%);
   }
+  /* THE DOCK: one card centred between the rails, its bottom edge at y 786 and
+     at most --dock-h tall, below the pages' text (the leaves end at y 705).
+     It holds the source badge (+ note) and the playback controls in one row;
+     its padding is the card's inline only, so the 44 px controls fit 48. The
+     per-leaf pagers stay on their pages. */
+  .app-shell[data-layout='stage'] .reading-view__dock {
+    position: absolute;
+    z-index: calc(var(--z-ui) + 1);
+    left: 0;
+    right: 0;
+    bottom: var(--grid-outer);
+    width: fit-content;
+    margin-inline: auto;
+    max-width: calc(100% - 2 * (var(--grid-outer) + var(--rail-w) + var(--rail-gap)));
+    height: var(--dock-h);
+    padding-block: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    white-space: nowrap;
+  }
+  .app-shell[data-layout='stage'] .reading-view__dock .reading-view__meta {
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  /* The note wraps to (at most) two short lines beside the badge. */
+  .app-shell[data-layout='stage'] .reading-view__dock .reading-view__note {
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .app-shell[data-layout='stage'] .reading-view__dock .playback-controls {
+    flex: none;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Light ink on the glass card (the diary's dark ink is for the paper). */
+  .app-shell[data-layout='stage'] .reading-view__dock :is(.reading-view__note, .playback-pos) { color: var(--ink-dim); }
   /* The write card fills the right rail (y 24-786): tighter option padding,
      and the entry box GROWS to use the rail's height (never under 3 lines; it
      scrolls past that). Copy and behaviour are unchanged. */
@@ -471,7 +514,8 @@ body {
 .map-stage,
 .app-shell[data-layout='stage'] .region-bank,
 .bank__panel,
-.region-write {
+.region-write,
+.app-shell[data-layout='stage'] .reading-view__dock {
   background: var(--card-bg);
   border: var(--card-border);
   border-radius: var(--card-radius);
@@ -517,6 +561,11 @@ body {
 
 /* ---- Reading-view mode badge + approximate-match note ---- */
 .reading-view__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+/* The dock wrapper (badge + playback controls) is layout-free outside the
+   stage: its children stay items of the diary column, and the badge keeps its
+   place above the book. The stage dock is in THE STAGE GRID. */
+.reading-view__dock { display: contents; }
+.reading-view__dock > .reading-view__meta { order: -1; }
 .reading-view__note { font-size: var(--fs-small); color: var(--ink-dim); font-style: italic; }
 
 /* ---- Fields / form ---- */
@@ -1757,7 +1806,7 @@ body {
    in place, and the cards around it fade in. Ends by the time the intro is
    removed (FADE_MS 500), so nothing jumps when the selector stops matching. */
 @media (prefers-reduced-motion: no-preference) {
-  .intro:is([data-phase='handoff'], [data-phase='leaving']) ~ .app-shell :is(.page-header, .region-write, .region-map, .region-bank) {
+  .intro:is([data-phase='handoff'], [data-phase='leaving']) ~ .app-shell :is(.page-header, .region-write, .region-map, .region-bank, .reading-view__dock) {
     animation: app-enter 450ms ease 50ms both;
   }
 }
