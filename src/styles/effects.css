@@ -156,14 +156,11 @@
   .diary[data-reveal='magical'] .diary__shimmer,
   .diary[data-reveal='sinister'] .diary__soak,
   .persona-drawer--open,
-  .diary,
-  .closed-book__sheen {
+  .diary {
     animation: none !important;
   }
   /* Open transition: instant swap — no fade, no scale. */
   .diary { opacity: 1 !important; transform: none !important; }
-  /* The closed-book cover sheen holds as a static highlight (no sweep). */
-  .closed-book__sheen { background-position: 40% 0 !important; }
   /* Diary reveal: no shimmer pulse, no bloom — jump straight to the soaked
      end-state. The shimmer layer stays invisible; the soak holds at --soak. */
   .diary__shimmer { opacity: 0 !important; }
