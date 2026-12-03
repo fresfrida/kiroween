@@ -23,6 +23,20 @@ const BASE = process.env.PAGES_BASE ?? '/';
 // https://vite.dev/config/
 export default defineConfig({
   base: BASE,
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep Three.js in its OWN chunk, always, so it is never merged into the
+        // main entry bundle. Combined with the dynamic import() of the 3D book
+        // (HeroBook -> lazy Book3D), the browser fetches this chunk ONLY when the
+        // 3D flag is on AND the device is viable; the default 2D path never
+        // requests it, so the main bundle does not carry the Three.js cost.
+        manualChunks: {
+          three: ['three'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

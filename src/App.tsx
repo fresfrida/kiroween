@@ -30,7 +30,8 @@ import { ModeToggle } from './ui/ModeToggle';
 import { ReadingView } from './ui/ReadingView';
 import { MapStage } from './ui/MapStage';
 import { HistoryDrawer } from './ui/HistoryDrawer';
-import { BankLoadingState, EmptyState, ErrorState, LoadingState, OfflineState } from './ui/states';
+import { HeroBook } from './ui/HeroBook';
+import { BankLoadingState, ErrorState, LoadingState, OfflineState } from './ui/states';
 
 type Phase =
   | { kind: 'empty' }
@@ -140,7 +141,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const stage = useMemo(() => {
     switch (phase.kind) {
       case 'empty':
-        return <EmptyState />;
+        // HeroBook picks the 2D hero (default/safe) or the flag-gated 3D book.
+        return <HeroBook />;
       case 'loading':
         return phase.mode === 'bank' ? <BankLoadingState /> : <LoadingState />;
       case 'offline':
