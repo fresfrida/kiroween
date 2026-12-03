@@ -174,3 +174,73 @@ describe('ReadingView — persona bookmark drawer', () => {
     expect(screen.queryByRole('group', { name: /thinking/i })).not.toBeInTheDocument();
   });
 });
+
+describe('ReadingView — the open book in every status (R17)', () => {
+  it('empty: the two-leaf book with the date + "Dear diary…" left and a blank right page', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="empty" intensity={2} />);
+    const left = container.querySelector('.diary__leaf--left') as HTMLElement;
+    const right = container.querySelector('.diary__leaf--right') as HTMLElement;
+    expect(container.querySelector('.diary__spiral')).not.toBeNull();
+    expect(left).toHaveTextContent('Dear diary…');
+    // The right page waits: no title, no state copy, no story.
+    expect(within(right).queryByRole('heading')).not.toBeInTheDocument();
+    expect(right.querySelector('.page-state')).toBeNull();
+    // No playback controls or persona drawer for a story that does not exist.
+    expect(screen.queryByRole('group', { name: /story playback/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /their thoughts/i })).not.toBeInTheDocument();
+    // On a narrow book, the leaf with words on it is the one shown.
+    expect(screen.getByRole('button', { name: /^your entry$/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('loading: the entry on the left, the loading copy written on the right page as a status', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="loading" intensity={3} entry="I ate lunch." />);
+    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('I ate lunch.');
+    const right = container.querySelector('.diary__leaf--right') as HTMLElement;
+    const status = within(right).getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('the diary is writing back…');
+    expect(status).toHaveTextContent('Ink is bleeding onto the page.');
+    // Written on the paper, not in a Card box.
+    expect(right.querySelector('.card')).toBeNull();
+  });
+
+  it('bank-loading and offline: their existing copy on the right page', () => {
+    stubReducedMotion(true);
+    const bank = render(<ReadingView status="bank-loading" intensity={1} entry="x" />);
+    expect(within(bank.container).getByRole('status')).toHaveTextContent('searching the diary’s old pages…');
+    bank.unmount();
+
+    render(<ReadingView status="offline" intensity={1} entry="x" />);
+    expect(screen.getByRole('status')).toHaveTextContent('You are offline.');
+  });
+
+  it('error: the message as an alert on the page, with a working "Try again"', () => {
+    stubReducedMotion(true);
+    const onRetry = vi.fn();
+    render(<ReadingView status="error" intensity={2} entry="x" message="The ink ran dry." onRetry={onRetry} />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('The diary refused to write.');
+    expect(alert).toHaveTextContent('The ink ran dry.');
+    fireEvent.click(within(alert).getByRole('button', { name: /try again/i }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('a waiting book still carries the soak for its level, with no reveal animation', () => {
+    stubReducedMotion(false);
+    const { container } = render(<ReadingView status="empty" intensity={4} />);
+    const diary = container.querySelector('.diary') as HTMLElement;
+    expect(diary.style.getPropertyValue('--soak')).toBe(String(diarySoak(4).strength));
+    expect(diary.getAttribute('data-reveal')).toBe('done');
+  });
+
+  it('playing: the story plays exactly as before (title, lines, controls, drawer)', () => {
+    stubReducedMotion(true);
+    render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="hi" />);
+    expect(screen.getByRole('heading', { name: /a quiet day that was not/i })).toBeInTheDocument();
+    expect(screen.getByText(/dear diary, today began\./i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /story playback/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /their thoughts/i })).toBeInTheDocument();
+  });
+});
