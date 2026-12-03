@@ -76,112 +76,102 @@ body {
 }
 
 /* ======================================================================
- * Page composition — a WIDTH-FILLING grid the diary DOMINATES, with the school
- * map as a persistent rail beside it in EVERY phase.
+ * Page composition — the JOURNAL is the full-page HERO that COMMANDS the page.
+ * Not a balanced grid: a single vertical hierarchy where the book is the
+ * unmistakable subject and everything else defers to it.
  *
- *   stage  aside     <- the diary/book HERO (left) + the school map (right rail)
- *   write  aside     <- the entry controls, a quiet BAND under the diary
- *   history history  <- "Past entries" as a full-width shelf under everything
+ *   .app-hero-slot   <- the DIARY/book. On desktop it fills the first view; the
+ *                       page IS the book. The ONE isolated slot a later 3D book
+ *                       swaps into behind a flag (keep this seam clean).
+ *   .app-write       <- the one thing you act on: a slim, quiet action band,
+ *                       capped narrow and centred UNDER the hero so it never
+ *                       competes for the eye.
+ *   .app-support     <- the school map + Past-entries, subordinate. The map
+ *                       stays visible per the brief but is a supporting panel,
+ *                       not a rival column.
  *
- * The stage column owns ~63% of the working width (1.7fr vs the map's 1fr) and
- * the book floor (clamp(26rem,42vw,40rem)) is set LARGER than the form cap
- * (34rem), so the diary is physically the biggest object and the form reads as
- * a secondary strip under it. One max-width + centre line; no horizontal scroll.
- * Desktop >=1280 gets the two-column grid; narrower viewports reflow below.
+ * Glance test (3–5s): book -> write+intensity -> supporting map/history.
+ * One column, one max-width + centre line, no horizontal scroll at any width.
+ * `data-intensity` + `--soak` live on .app-shell and cascade to all of it.
  * ====================================================================== */
-/* The whole composition sits inside ONE bounded, barely-there framed surround
-   so the regions read as a single website laid on a grid — not separate cards
-   marooned on an infinite black page. The surround is a faint top-lit wash +
-   one hairline edge (no loud card), with generous internal padding that turns
-   leftover space into INTENTIONAL whitespace inside the frame instead of void.
-   This is the one grid that holds the hero, controls, map and shelf together. */
 .app-main {
-  max-width: 1320px;
+  max-width: 1200px;
   margin-inline: auto;
-  display: grid;
-  /* Diary hero DOMINATES the left; a single right rail carries the action
-     (controls on top) over its support (the map below). Equal rail keeps the
-     two columns close in height, so neither leaves a black gulf. */
-  grid-template-columns: minmax(0, 1.6fr) minmax(21rem, 0.95fr);
-  grid-template-areas:
-    'stage  write'
-    'stage  aside'
-    'history history';
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
-  align-items: start;
-  padding: clamp(var(--space-5), 3vw, var(--space-8));
-  border-radius: calc(var(--radius-lg) + 8px);
-  border: 1px solid color-mix(in srgb, var(--glow) 12%, #231d30);
-  background:
-    radial-gradient(130% 70% at 50% -8%, color-mix(in srgb, var(--glow) 7%, transparent), transparent 60%),
-    linear-gradient(180deg, color-mix(in srgb, var(--surface) 55%, transparent), color-mix(in srgb, var(--bg) 70%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent), var(--shadow);
-}
-/* The diary stage spans both rail rows, so it stretches to the rail's full
-   height; centre its content vertically so a short landing hero sits in the
-   middle of its column instead of stranding at the top over a black gap. */
-.app-stage {
-  grid-area: stage;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: clamp(var(--space-6), 4vw, var(--space-8));
 }
-.app-aside { grid-area: aside; }
-.app-write { grid-area: write; }
-.app-history { grid-area: history; }
 
-/* The right rail (controls over map) flows in its column beside the diary. On
-   tall desktop viewports the whole rail sticks as one unit so the action + the
-   scene stay in view while the long story scrolls — the controls lead (they
-   are the one thing you act on), the map supports beneath. */
+/* THE HERO SLOT — the book dominates the viewport. On desktop it reserves most
+   of the first screen so the page reads as "the book", with the action band
+   and support tier below the fold / on gentle scroll. The slot is the single
+   clean container the 3D book swaps into; hero styling lives here and on the
+   diary/journal-hero children, never scattered across the page.
+   `justify-items: center` + the inner size caps keep the book centred and
+   large but never edge-to-edge (comfortable margins, one dominant subject). */
+.app-hero-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(26rem, 78vh, 52rem);
+  /* Centre the book in the first view; the surround is the dark page itself, so
+     the subject floats on quiet space rather than inside a competing card. */
+  padding-block: clamp(var(--space-4), 3vw, var(--space-6));
+}
+.app-hero-slot > * { width: 100%; }
+
+/* The action band: slim, quiet, clearly secondary. Capped narrow and centred so
+   it reads as "the one thing you do", not a second focal block beside the book.
+   It sits in a soft recessed surface so it groups as one band, not stray cards. */
 .app-write {
-  position: sticky;
-  top: clamp(var(--space-4), 3vw, var(--space-6));
-  align-self: start;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
 }
 
-/* The entry controls fill the right rail (they ARE the action column), so no
-   narrow cap here — the rail width governs. */
-.app-write { width: 100%; }
-
-/* ---- The "past entries" shelf, spaced off the working tier with a hairline
-   divider so it reads as a quiet secondary shelf under one composition. */
-.app-history {
-  margin-top: clamp(var(--space-3), 1.5vw, var(--space-5));
-  padding-top: clamp(var(--space-4), 2vw, var(--space-6));
+/* The support tier: map + past-entries side by side on desktop, both plainly
+   subordinate to the hero above. The map keeps a modest column (it stays
+   visible per the brief) and history takes the rest — neither rivals the book.
+   A hairline rule above sets it off as a quiet footing under the composition. */
+.app-support {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(18rem, 26rem) 1fr;
+  gap: clamp(var(--space-5), 3vw, var(--space-6));
+  align-items: start;
+  padding-top: clamp(var(--space-5), 3vw, var(--space-6));
   border-top: 1px solid color-mix(in srgb, var(--glow) 10%, #241f30);
 }
+.app-aside { min-width: 0; }
+.app-history { min-width: 0; }
 
 /*
- * TABLET (760..1279): the right rail would crush under the narrower stage, so
- * drop to ONE column and stack stage -> controls -> map -> shelf. Controls stay
- * directly under the hero (the action), the map supports below.
+ * TABLET (760..1279): the book stays the hero; the support tier may still hold
+ * two columns where it fits, else it stacks. The hero slot eases its min-height
+ * so it does not strand a tall black gap on shorter tablet viewports.
  */
 @media (max-width: 1279px) {
-  .app-main {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'stage'
-      'write'
-      'aside'
-      'history';
-  }
-  .app-write { position: static; max-width: 48rem; margin-inline: auto; }
+  .app-hero-slot { min-height: clamp(24rem, 64vh, 44rem); }
 }
 
 /*
- * PHONE (<=759px): one column, same stack order (hero -> controls -> map ->
- * shelf), no horizontal scroll. The map viewBox keeps it crisp as it shrinks;
- * the controls and shelf fill the column.
+ * PHONE (<=759px): one column throughout. The hero STAYS dominant (it still
+ * leads and fills the first view) but the open spread collapses to one column
+ * (see the diary rules) and the support tier stacks map ABOVE history. No
+ * horizontal scroll, no shrink-to-fit cramming — everything fills the column.
  */
 @media (max-width: 759px) {
   .app-main {
-    gap: clamp(var(--space-5), 6vw, var(--space-6));
-    padding: clamp(var(--space-4), 5vw, var(--space-6));
-    border-radius: var(--radius-lg);
+    gap: clamp(var(--space-5), 7vw, var(--space-6));
   }
-  .app-write { max-width: none; }
+  .app-hero-slot {
+    min-height: clamp(20rem, 56vh, 34rem);
+    padding-block: var(--space-3);
+  }
+  .app-support {
+    grid-template-columns: 1fr;
+    gap: clamp(var(--space-5), 6vw, var(--space-6));
+  }
 }
 
 /* ---- Cards / primitives ---- */
@@ -235,16 +225,18 @@ body {
 .badge--blood { background: var(--blood); color: #ffeaea; border-color: var(--blood-bright); }
 .badge--glow { color: var(--glow); border-color: var(--glow); box-shadow: var(--glow-ring); }
 
-/* ---- Write column: a vertical rhythm from mode -> entry -> intensity -> submit ---- */
+/* ---- Write band: a vertical rhythm from mode -> entry -> intensity -> submit.
+   Deliberately QUIET and secondary to the book above — a soft translucent
+   surface and a single hairline edge (no heavy card border or drop shadow), so
+   it reads as the slim action strip, not a second focal block. ---- */
 .app-write {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  background: var(--surface);
-  border: var(--border);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glow) 12%, #241f30);
   border-radius: var(--radius-lg);
   padding: clamp(var(--space-4), 2vw, var(--space-5));
-  box-shadow: var(--shadow);
 }
 
 /* ---- Mode toggle (Live AI / Story Bank) ---- */
@@ -329,18 +321,14 @@ body {
 .intensity__option.is-selected { background: var(--toy-red); border-color: var(--blood-bright); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--toy-red) 40%, transparent); }
 .intensity__option:focus-within { outline: 3px solid var(--glow); outline-offset: 2px; }
 
-/* ---- Reading view: the diary is the hero, the map supports it ----
- * Stacked by default (diary over map). Once the stage is wide enough they sit
- * side by side, but the DIARY keeps the dominant column and the map is a
- * narrower supporting panel beside it — not a co-equal column. Container
- * queries measure the stage itself, so the split tracks the real space the
- * stage has (independent of viewport), which keeps the diary from ever being
- * squeezed when the rail is present. */
-.app-stage { container-type: inline-size; container-name: stage; }
+/* ---- Reading view: the diary is the full-page hero ----
+ * The reading view is the DIARY alone — the school map lives in the subordinate
+ * support tier below (.app-aside), one map on the page in every phase. The hero
+ * slot is a container so the diary's own two-page spread can measure the real
+ * width it was given and collapse to one column when that is tight, independent
+ * of the viewport. */
+.app-hero-slot { container-type: inline-size; container-name: stage; }
 
-/* The reading view is now the DIARY only — the school map moved to the
-   persistent `.app-aside` rail (one map on the page, visible in every phase).
-   So the stage is a single flowing column that the diary fills. */
 .reading-view {
   display: block;
 }
@@ -370,6 +358,12 @@ body {
 
 .diary {
   position: relative;
+  /* The open spread is the hero while a story plays: it commands the slot width
+     up to a large cap, centred, so it stays the dominant subject with
+     comfortable margins (never edge-to-edge sprawl). */
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
   isolation: isolate; /* own stacking context so decorative z-indices stay local */
   /* The paper surface is now the owner's open-spread PHOTO (.diary__backdrop),
      not a CSS gradient. A dark fallback behind it keeps the box spooky while
@@ -789,6 +783,15 @@ body {
 
 /* ---- States ---- */
 .state { text-align: center; }
+/* Loading / error / offline are brief messages, not the book — keep them a
+   calm centred card inside the big hero slot, never stretched edge to edge so
+   they read as a deliberate note rather than a marooned panel. */
+.state--loading,
+.state--error,
+.state--offline {
+  max-width: 34rem;
+  margin-inline: auto;
+}
 .state__title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-h2); margin: 0 0 var(--space-2); }
 .state__body { color: var(--ink-dim); margin: 0 0 var(--space-3); line-height: var(--lh-body); }
 .state--loading .state__title { color: var(--glow); text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 45%, transparent); }
@@ -809,18 +812,20 @@ body {
   flex-direction: column;
   align-items: center;
   gap: clamp(var(--space-4), 2vw, var(--space-6));
-  padding-block: clamp(var(--space-4), 3vw, var(--space-6));
+  width: 100%;
 }
 
-/* The hero frame: the DOMINANT object on the page. Its width floor
-   (clamp(26rem, 44vw, 44rem)) is set LARGER than the form cap (34rem) so the
-   cover always dwarfs the write band at desktop widths (hard size hierarchy).
-   The photo is 16:9, so the frame holds that aspect and never crops the diary.
-   A dark rounded frame + deep shadow lift it off the page and keep it spooky. */
+/* The hero frame: the DOMINANT object on the page — the shut journal cover,
+   sized to fill the hero slot and command the viewport. Its width floor
+   (clamp(30rem, 68vw, 60rem)) is far larger than the action band cap (44rem),
+   so the book unmistakably dwarfs everything else (hard size hierarchy, one
+   dominant subject). The photo is 16:9, so the frame holds that aspect and
+   never crops the diary. A dark rounded frame + deep shadow lift it off the
+   page and keep it spooky; the surround is the quiet dark page, not a card. */
 .journal-hero__frame {
   position: relative;
   margin: 0;
-  width: clamp(26rem, 44vw, 44rem);
+  width: clamp(30rem, 68vw, 60rem);
   max-width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
@@ -828,7 +833,7 @@ body {
   border: 1px solid #241f30;
   box-shadow:
     inset 0 0 70px 8px rgba(0, 0, 0, 0.45), /* vignette so the warm photo reads moody */
-    0 22px 48px rgba(0, 0, 0, 0.6);
+    0 30px 70px rgba(0, 0, 0, 0.62);
 }
 .journal-hero__img {
   display: block;
