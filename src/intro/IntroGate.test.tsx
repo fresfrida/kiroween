@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroGate } from './IntroGate';
+import { START_TIMEOUT_MS } from './Intro';
 
 // App is heavy (story engine, map, fonts). The gate's job is only to swap Intro
 // -> App, so we stub App with a sentinel and assert the swap, not App's innards.
@@ -22,41 +23,111 @@ function stubReducedMotion(reduce: boolean) {
   }));
 }
 
+/** jsdom has no media playback: stub play() / pause(). */
+let play: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  play = vi.fn(() => Promise.resolve());
+  Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: play });
+  Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: vi.fn() });
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
+const video = () => document.querySelector('video.intro__video') as HTMLVideoElement;
+const enter = () => fireEvent.click(screen.getByRole('button', { name: /enter here/i }));
+const intro = () => document.querySelector('.intro');
+
 describe('IntroGate', () => {
-  it('shows the intro first with a REAL DOM "Open the diary" button, not the app', () => {
+  it('shows the closed diary with a real "Enter here" button and a muted inline video, not the app', () => {
     stubReducedMotion(false);
     render(<IntroGate />);
-
-    const btn = screen.getByRole('button', { name: /open the diary/i });
-    expect(btn.tagName).toBe('BUTTON'); // real <button>, not image text
+    const btn = screen.getByRole('button', { name: /enter here/i });
+    expect(btn.tagName).toBe('BUTTON');
     expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
+    const v = video();
+    expect(v.getAttribute('src')).toBe('/intro-open.mp4');
+    expect(v.muted).toBe(true);
+    expect(v).toHaveAttribute('playsinline');
+    expect(v).not.toHaveAttribute('controls');
+    expect(document.querySelector('img.intro__poster')?.getAttribute('src')).toBe('/intro-open-poster.webp');
+    // The old turn sequence is gone.
+    expect(screen.queryByText(/it turns/i)).not.toBeInTheDocument();
   });
 
-  it('under prefers-reduced-motion, clicking goes STRAIGHT to the app (no timed animation)', () => {
+  it('under prefers-reduced-motion, clicking goes STRAIGHT to the app (no video)', () => {
     stubReducedMotion(true);
     render(<IntroGate />);
-
-    fireEvent.click(screen.getByRole('button', { name: /open the diary/i }));
-    // Immediate swap — no fake timers advanced.
+    enter();
+    expect(play).not.toHaveBeenCalled();
     expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    expect(intro()).toBeNull();
   });
 
-  it('with motion allowed, the app renders after the turn animation finishes', async () => {
+  it('plays the video on click, shows Skip, and enters the app when it ends', async () => {
     stubReducedMotion(false);
-    vi.useFakeTimers();
     render(<IntroGate />);
-
-    fireEvent.click(screen.getByRole('button', { name: /open the diary/i }));
-    // Still on the intro until the turn timer elapses.
+    enter();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /enter here/i })).not.toBeInTheDocument();
+    fireEvent.playing(video());
+    expect(screen.getByRole('button', { name: /skip/i })).toBeInTheDocument();
     expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
 
-    vi.advanceTimersByTime(2500);
-    vi.useRealTimers();
+    fireEvent.ended(video());
+    // The app mounts UNDER the intro for the handoff...
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    // ...and the intro goes once it has faded (no Web Animations in jsdom).
+    await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('Skip goes into the app', async () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    enter();
+    fireEvent.playing(video());
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('if the video cannot play, the visitor still gets in', async () => {
+    stubReducedMotion(false);
+    play.mockImplementation(() => Promise.reject(new Error('NotAllowedError')));
+    render(<IntroGate />);
+    enter();
     await waitFor(() => expect(screen.getByTestId('app-root')).toBeInTheDocument());
+    await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('if the video errors, the visitor still gets in', async () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    enter();
+    fireEvent.error(video());
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('if the video never starts, the visitor gets in after the start timeout', () => {
+    stubReducedMotion(false);
+    vi.useFakeTimers();
+    play.mockImplementation(() => new Promise(() => {})); // stalls forever
+    render(<IntroGate />);
+    enter();
+    act(() => {
+      vi.advanceTimersByTime(START_TIMEOUT_MS - 1);
+    });
+    expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(intro()).toBeNull();
   });
 });

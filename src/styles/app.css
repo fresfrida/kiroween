@@ -1512,3 +1512,18 @@ body {
   }
   .history__grid { grid-template-columns: 1fr; }
 }
+
+/* ---- App entrance (after the intro, brief 01e) ----
+   While the intro hands off (its last video frame shrinking onto the book) or
+   fades out (fail-safe), the app is already mounted underneath it: the book is
+   in place, and the cards around it fade in. Ends by the time the intro is
+   removed (FADE_MS 500), so nothing jumps when the selector stops matching. */
+@media (prefers-reduced-motion: no-preference) {
+  .intro:is([data-phase='handoff'], [data-phase='leaving']) ~ .app-shell :is(.page-header, .region-write, .region-map, .region-bank) {
+    animation: app-enter 450ms ease 50ms both;
+  }
+}
+@keyframes app-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

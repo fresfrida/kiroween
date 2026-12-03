@@ -1,18 +1,27 @@
 /*
  * Intro landing screen — the FIRST screen, before the app. CSS + tiny JS only;
  * no animation libraries. Reuses the design tokens (colour/space/motion/z) from
- * tokens.css; adds no new colour or size literals beyond the few motion
- * keyframe values that have no token (drift amounts, dust travel).
+ * tokens.css; the few literals are motion/creep amounts with no token.
  *
- * Phases are driven by a data attribute on .intro (set by Intro.tsx):
- *   data-phase="idle"      -> warm, flickering, dust floating, button pulsing
- *   data-phase="turning"   -> drain to cold blue-purple, shake, "It turns.",
- *                             then the cover flips open (3D rotateY)
+ * State lives in data attributes on .intro (set by Intro.tsx):
+ *   data-phase="idle"     -> the closed diary, dust, "Enter here"
+ *   data-creep="on"       -> (idle, motion allowed) the 25 s creep is running;
+ *                            "off" eases everything back to warm in ~400 ms
+ *   data-phase="playing"  -> the opening video over the poster, with "Skip"
+ *   data-video="shown"    -> the video has started (until then the identical
+ *                            poster shows, so nothing flashes)
+ *   data-phase="handoff"  -> the app is mounted underneath; only the video's
+ *                            last frame remains (Intro.tsx shrinks it onto the
+ *                            book); everything else here is gone
+ *   data-phase="leaving"  -> fail-safe: the whole screen fades into the app
  *
- * a11y: the WHOLE animation is gated behind (prefers-reduced-motion: no-preference).
- * Under reduced motion nothing here animates — Intro.tsx also finishes instantly
- * on click, so the block below is belt-and-braces (no flicker / dust / shake /
- * flip ever paints).
+ * The poster and the video share ONE framing: object-fit cover, x from
+ * --frame-x (keeps the MY DIARY plate in view on a phone), y centred. Intro.tsx
+ * reads --frame-x for the handoff maths. The button is pinned in PICTURE
+ * coordinates, just under the plate, with the same cover maths.
+ *
+ * a11y: all motion is gated behind (prefers-reduced-motion: no-preference), and
+ * Intro.tsx never starts the creep or the video under reduced motion.
  */
 
 .intro {
@@ -21,48 +30,41 @@
   z-index: var(--z-ui);
   overflow: hidden;
   background: var(--bg);
-  /* --warm drives the sunlight; --cold drives the drained overlay. Both are
-     0..1 opacity drivers animated by the keyframes below (motion only). */
+  /* The picture framing (shared by poster + video + the button anchor). */
+  --frame-x: 0.45;
+  --pic-w: max(100vw, 100dvh * 16 / 9);
+  --pic-h: calc(var(--pic-w) * 9 / 16);
+  --pic-x: calc((100vw - var(--pic-w)) * var(--frame-x));
+  --pic-y: calc((100dvh - var(--pic-h)) * 0.5);
+  /* --warm drives the sunlight (1 = full warm). The creep takes it to ~half. */
   --warm: 1;
-  --cold: 0;
 }
 
-/* The cover photo is the lowest layer, object-fit: cover so it never stretches
-   or crops the diary where avoidable (centred). It is a background on a stage so
-   it can share the 3D flip transform. */
-.intro__stage {
+.intro__poster,
+.intro__video {
   position: absolute;
   inset: 0;
-  perspective: 1600px;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: calc(var(--frame-x) * 100%) 50%;
+  display: block;
+}
+.intro__poster {
+  will-change: filter;
 }
 
-.intro__cover {
-  position: absolute;
-  inset: 0;
-  background-image: var(--intro-cover-src);
-  background-size: cover;
-  background-position: center 40%;
-  background-repeat: no-repeat;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform, filter;
-}
-
-/* The open page revealed UNDER the cover once it flips away: aged paper so the
-   reveal reads as "the diary is open" before we cross into the app. */
-.intro__page {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(120% 90% at 50% 20%, color-mix(in srgb, var(--diary-paper) 92%, #fff), var(--diary-paper)),
-    var(--diary-paper);
-  box-shadow: inset 0 0 120px color-mix(in srgb, var(--diary-paper-edge) 70%, transparent);
+/* The video sits over the poster, invisible until it really plays. */
+.intro__video {
+  z-index: 4;
   opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  background: transparent;
 }
+.intro[data-video='shown'] .intro__video { opacity: 1; }
 
-/* Warm sunlight wash over the cover — the "warm" feel. Multiply-ish glow from
-   the top-left window, tied to --warm so it drains on turn. */
+/* Warm sunlight wash over the cover from the top-left window, tied to --warm. */
 .intro__sun {
   position: absolute;
   inset: 0;
@@ -74,20 +76,38 @@
   opacity: var(--warm);
 }
 
-/* Cold drained overlay — the drain-to-cold blue-purple on turn. Driven by
-   --cold. Uses the uncanny --glow + bg violet. */
-.intro__cold {
+/* The creep's layers, all at rest (invisible) until data-creep="on". */
+.intro__vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background: radial-gradient(120% 95% at 45% 52%, transparent 42%, rgba(6, 2, 4, 0.82) 100%);
+  opacity: 0;
+}
+/* A thin dark-red seep rising from the bottom edge. */
+.intro__seep {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 18%;
+  pointer-events: none;
   background:
-    radial-gradient(120% 100% at 50% 40%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, #10203a) 0%, color-mix(in srgb, var(--bg) 85%, #241046) 100%);
-  opacity: var(--cold);
+    radial-gradient(14% 70% at 18% 100%, color-mix(in srgb, var(--blood) 90%, #000), transparent 70%),
+    radial-gradient(10% 90% at 63% 100%, color-mix(in srgb, var(--blood) 90%, #000), transparent 70%),
+    linear-gradient(to top, color-mix(in srgb, var(--blood) 85%, #000), transparent);
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  opacity: 0;
+}
+/* A dark veil that blinks twice during the creep (the light stutters). */
+.intro__flicker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
 }
 
-/* Floating dust specks — a few small CSS-animated particles. Decorative; hidden
-   from the a11y tree. Each span gets its own position/delay via inline style. */
+/* Floating dust specks — decorative, hidden from the a11y tree. */
 .intro__dust {
   position: absolute;
   inset: 0;
@@ -104,34 +124,16 @@
   opacity: 0;
 }
 
-/* The content layer: the red "It turns." line and the real button, over the
-   LOWER part of the cover. */
-.intro__content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-5);
-  padding: 0 var(--space-5) clamp(2rem, 9vh, 5rem);
-  z-index: 2;
-}
-
-.intro__turnline {
-  margin: 0;
-  font-family: var(--font-diary);
-  font-size: clamp(1.75rem, 5vw, 3rem);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--blood-bright);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--blood) 60%, transparent);
-  opacity: 0; /* fades in only during the turn */
-}
-
+/* "Enter here": centred on the MY DIARY plate, just below it (the plate spans
+   ~36-57% across and ~44-62% down the picture), so it never covers the title. */
 .intro__btn {
-  /* Real DOM button, generous tap target (>=44px tall, wide). Reuses the toy
-     primary look but is its own class so the app's .btn is untouched. */
+  position: absolute;
+  z-index: 5;
+  left: calc(var(--pic-x) + var(--pic-w) * 0.465);
+  top: calc(var(--pic-y) + var(--pic-h) * 0.655);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  /* Real DOM button, generous tap target (>=44px tall, wide). */
   min-height: 52px;
   padding: var(--space-3) var(--space-8);
   font-family: var(--font-ui);
@@ -145,23 +147,16 @@
   cursor: pointer;
   box-shadow: var(--glow-ring);
 }
-.intro__btn:hover {
-  background: var(--toy-red);
-}
-.intro__btn:focus-visible {
-  outline: 3px solid var(--glow);
-  outline-offset: 3px;
-}
-.intro__btn:disabled {
-  cursor: default;
-}
+.intro__btn:hover { background: var(--toy-red); }
+.intro__btn:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
 
-/* Optional sound toggle — quiet chip, top-right, clear of the cover subject. */
-.intro__sound {
+/* Quiet chips, top-right: the inert sound toggle while idle, Skip while playing. */
+.intro__sound,
+.intro__skip {
   position: absolute;
   top: var(--space-4);
   right: var(--space-4);
-  z-index: 3;
+  z-index: 6;
   min-height: 36px;
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-ui);
@@ -172,47 +167,68 @@
   border-radius: var(--radius);
   cursor: pointer;
 }
-.intro__sound:focus-visible {
-  outline: 3px solid var(--glow);
-  outline-offset: 2px;
+.intro__sound:focus-visible,
+.intro__skip:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+/* HANDOFF: only the video's frozen last frame remains, over the app. */
+.intro[data-phase='handoff'] {
+  background: transparent;
+  pointer-events: none;
 }
+.intro[data-phase='handoff'] > :not(.intro__video) { visibility: hidden; }
 
 /* ───────────── Motion: only when the user allows it ───────────── */
 @media (prefers-reduced-motion: no-preference) {
-  /* Very slow, subtle light flicker — a gentle brightness/opacity drift on the
-     warm sun, NOT a strobe. ~7s loop, small amplitude. */
+  /* The creep's way BACK (data-creep="off"): ~400 ms to warm. */
+  .intro { transition: --warm 400ms ease; }
+  .intro__poster { transition: filter 400ms ease; }
+  .intro__vignette,
+  .intro__seep { transition: opacity 400ms ease, transform 400ms ease; }
+
+  /* The creep (data-creep="on"): ~25 s, linear, then it holds. */
+  .intro[data-creep='on'] {
+    --warm: 0.5;
+    transition: --warm 25s linear;
+  }
+  .intro[data-creep='on'] .intro__poster {
+    filter: saturate(0.6) brightness(0.84);
+    transition: filter 25s linear;
+  }
+  .intro[data-creep='on'] .intro__vignette {
+    opacity: 1;
+    transition: opacity 25s ease-in;
+  }
+  .intro[data-creep='on'] .intro__seep {
+    opacity: 0.35;
+    transform: scaleY(1);
+    transition: opacity 25s ease-in, transform 25s ease-in;
+  }
+  /* Two stutters of the light, once, at ~9 s and ~17.5 s. */
+  .intro[data-creep='on'] .intro__flicker {
+    animation: intro-creep-flicker 25s linear forwards;
+  }
+
+  /* Very slow, subtle sun drift while idle — not a strobe. */
   .intro[data-phase='idle'] .intro__sun {
     animation: intro-flicker 7s ease-in-out infinite;
   }
-
-  /* Dust drifts slowly downward with a little sway. Per-speck delay/left set
-     inline so they stagger. */
+  /* Dust drifts slowly down while idle. */
   .intro[data-phase='idle'] .intro__speck {
     animation: intro-dust var(--dust-dur, 22s) linear infinite;
     animation-delay: var(--dust-delay, 0s);
   }
-
   /* Soft glow PULSE on the button. */
   .intro[data-phase='idle'] .intro__btn {
     animation: intro-pulse 2.6s ease-in-out infinite;
   }
 
-  /* The turn: drain warm -> cold, a short shake, the red line fades in, then the
-     cover flips open. These run once (forwards) when data-phase flips. */
-  .intro[data-phase='turning'] {
-    animation: intro-drain 900ms ease-in forwards;
-  }
-  .intro[data-phase='turning'] .intro__stage {
-    animation: intro-shake 420ms ease-in-out 120ms 2;
-  }
-  .intro[data-phase='turning'] .intro__turnline {
-    animation: intro-turnline-in 500ms ease-out 500ms forwards;
-  }
-  .intro[data-phase='turning'] .intro__cover {
-    animation: intro-flip 900ms ease-in 1100ms forwards;
-  }
-  .intro[data-phase='turning'] .intro__page {
-    animation: intro-reveal 700ms ease-out 1300ms forwards;
+  /* The video fades up over the identical poster (no flash if a frame lags). */
+  .intro__video { transition: opacity 200ms linear; }
+
+  /* Fail-safe: the whole screen fades into the app. */
+  .intro[data-phase='leaving'] {
+    animation: intro-leave 500ms ease forwards;
+    pointer-events: none;
   }
 
   @keyframes intro-flicker {
@@ -221,6 +237,13 @@
     42% { opacity: calc(var(--warm) * 0.97); }
     58% { opacity: calc(var(--warm) * 0.86); }
     76% { opacity: calc(var(--warm) * 0.95); }
+  }
+
+  @keyframes intro-creep-flicker {
+    0%, 35.6%, 36.6%, 37.6%, 69.8%, 71%, 100% { opacity: 0; }
+    36% { opacity: 0.35; }
+    37.1% { opacity: 0.2; }
+    70.3% { opacity: 0.3; }
   }
 
   @keyframes intro-dust {
@@ -235,48 +258,22 @@
     50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--glow) 70%, transparent), 0 0 34px color-mix(in srgb, var(--glow) 55%, transparent); }
   }
 
-  @keyframes intro-drain {
-    0% { --warm: 1; --cold: 0; }
-    100% { --warm: 0.12; --cold: 1; }
-  }
-
-  @keyframes intro-shake {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    20% { transform: translate3d(-6px, 2px, 0); }
-    40% { transform: translate3d(5px, -3px, 0); }
-    60% { transform: translate3d(-4px, 3px, 0); }
-    80% { transform: translate3d(3px, -2px, 0); }
-  }
-
-  @keyframes intro-turnline-in {
-    0% { opacity: 0; transform: translateY(6px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes intro-flip {
-    0% { transform: rotateY(0deg); filter: brightness(1); }
-    100% { transform: rotateY(-115deg); filter: brightness(0.4); }
-  }
-
-  @keyframes intro-reveal {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
+  @keyframes intro-leave {
+    to { opacity: 0; }
   }
 }
 
+/* Under reduced motion the fail-safe still ends cleanly (no fade). */
+@media (prefers-reduced-motion: reduce) {
+  .intro[data-phase='leaving'] { opacity: 0; pointer-events: none; }
+}
+
 /*
- * --warm / --cold must be registered for them to animate smoothly as numbers.
- * @property gives the custom properties a type so keyframes interpolate them
- * (supported in modern evergreen browsers; without it they snap, which still
- * looks acceptable — the sun/cold layers simply cut rather than cross-fade).
+ * --warm must be registered to transition smoothly as a number. Without
+ * @property support it snaps, which only makes the sun layer cut instead of fade.
  */
 @property --warm {
   syntax: '<number>';
   inherits: true;
   initial-value: 1;
-}
-@property --cold {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
 }

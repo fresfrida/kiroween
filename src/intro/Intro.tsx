@@ -1,33 +1,53 @@
 /**
- * Intro — the cinematic FIRST screen that precedes the app.
+ * Intro — the FIRST screen, before the app: the closed diary on the desk, and
+ * the Owner's opening video as the way into the open book.
  *
- * Idle: the owner's closed-diary photo fills the screen (object-fit: cover via a
- * CSS background), warm sunlight flickers very slowly, dust specks drift, and a
- * real <button> "Open the diary" pulses over the lower part of the cover.
+ * Idle: the video's first frame (/intro-open-poster.webp) fills the screen, dust
+ * drifts, and a real <button> "Enter here" sits just under the MY DIARY plate.
+ * Over ~25 s the room CREEPS (CSS only, intro.css): the warm light fades to
+ * about half, the edges darken, the photo greys and dims, it flickers twice and
+ * a thin dark-red seep rises from the bottom, then it holds.
  *
- * On click (motion allowed): the warm light drains to a cold blue-purple, a
- * short shake runs, a red "It turns." line fades in, the cover flips open on a
- * 3D rotateY, and ~2.4s later onFinish() routes into the app. Under
- * prefers-reduced-motion the whole animation is SKIPPED — the click calls
- * onFinish() immediately (no flicker, dust, shake or flip).
+ * Click: the creep eases back to warm (~400 ms), the button goes, and the muted
+ * video (/intro-open.mp4) plays full-screen over the poster, with a small
+ * "Skip". When it ends (or Skip), `onEnter` mounts the app UNDER this screen
+ * and the video's last frame — the open spread, the same picture as the book —
+ * shrinks from full screen onto the book's picture while it fades out
+ * (`handoff`), so it reads as one shot. Then `onDone` removes this screen.
  *
- * CSS + tiny JS only; no animation libraries. All visuals live in intro.css;
- * this file only owns the phase flag, the finish timer and the dust specks.
+ * Never strands the visitor: if the video errors, cannot play, or has not
+ * started ~4 s after the click, the app comes in with a plain cross-fade
+ * (`leaving`). A hard cap also ends the intro if the video never finishes.
+ * Reduced motion: no creep, no video — the click goes straight into the app.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import './intro.css';
 
-/** Total turn animation budget before we render the app (ms). Matches the sum
- *  of the intro.css keyframe delays+durations (drain/shake -> line -> flip). */
-const TURN_MS = 2400;
+/** No 'playing' event this long after the click -> give up on the video. */
+export const START_TIMEOUT_MS = 4000;
+/** Whatever happens, the intro ends this long after the video starts (or the click). */
+export const HARD_CAP_MS = 15000;
+/** The last frame shrinking onto the book. */
+const HANDOFF_MS = 700;
+/** The plain cross-fade into the app (fail-safe path, or no book to land on). */
+export const FADE_MS = 500;
+/** Skip: wait at most this long for the seek to the last frame. */
+const SEEK_WAIT_MS = 300;
 
 /** How many dust specks float in the idle state. Small, decorative. */
 const SPECK_COUNT = 14;
 
+const POSTER_SRC = '/intro-open-poster.webp';
+const VIDEO_SRC = '/intro-open.mp4';
+
+type Phase = 'idle' | 'playing' | 'handoff' | 'leaving';
+
 interface IntroProps {
-  /** Called once the intro is finished and the app should render. */
-  onFinish: () => void;
+  /** Mount the app under the intro (the handoff starts). */
+  onEnter: () => void;
+  /** The intro is finished: remove it. */
+  onDone: () => void;
 }
 
 function prefersReducedMotion(): boolean {
@@ -47,48 +67,144 @@ const SPECKS = Array.from({ length: SPECK_COUNT }, (_, i) => ({
   size: `${2 + (i % 3)}px`,
 }));
 
-export function Intro({ onFinish }: IntroProps) {
-  const [phase, setPhase] = useState<'idle' | 'turning'>('idle');
-  // Optional sound toggle — OFF by default. No audio asset is wired: we did not
-  // ship a sound because no clearly-free (CC0/public-domain) clip was sourced,
-  // so the toggle is inert by design (flipping it plays nothing). It is present
-  // per the brief so a licensed clip can be wired in one place later.
+export function Intro({ onEnter, onDone }: IntroProps) {
+  const [phase, setPhase] = useState<Phase>('idle');
+  // The creep starts one frame after mount so its 25 s transitions run (and
+  // never under reduced motion, where every transition is instant).
+  const [creep, setCreep] = useState(false);
+  // The video stays hidden (the identical poster shows) until it really plays.
+  const [videoShown, setVideoShown] = useState(false);
+  // Optional sound toggle — OFF by default and inert: no audio asset is wired
+  // (no clearly-free clip was sourced), and the video has no audio track.
   const [sound, setSound] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const rootRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const shown = useRef(false);
+  const entered = useRef(false);
+  const finished = useRef(false);
+  // Latest props, so timers and animation callbacks never call a stale one.
+  const props = useRef({ onEnter, onDone });
+  props.current = { onEnter, onDone };
+
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  };
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
 
   useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
+    if (prefersReducedMotion()) return;
+    const raf = requestAnimationFrame(() => setCreep(true));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
+  useEffect(() => clearTimers, []);
+
+  function finish() {
+    if (finished.current) return;
+    finished.current = true;
+    clearTimers();
+    props.current.onDone();
+  }
+
+  /** Into the app: over the video's last frame if it showed, else a fade. */
+  function enter(withFrame: boolean) {
+    if (entered.current) return;
+    entered.current = true;
+    clearTimers();
+    setPhase(withFrame && shown.current ? 'handoff' : 'leaving');
+    props.current.onEnter();
+  }
+
   function open() {
-    if (phase === 'turning') return;
-    // Reduced motion: skip the whole thing, go straight to the app.
+    if (phase !== 'idle') return;
     if (prefersReducedMotion()) {
-      onFinish();
+      entered.current = true;
+      props.current.onEnter();
+      finish();
       return;
     }
-    setPhase('turning');
-    timer.current = setTimeout(onFinish, TURN_MS);
+    setCreep(false);
+    setPhase('playing');
+    later(() => enter(false), START_TIMEOUT_MS);
+    const v = videoRef.current;
+    if (!v) return enter(false);
+    try {
+      // Inside the click (a user gesture) and muted: allowed to start.
+      const p = v.play() as Promise<void> | undefined;
+      if (p && typeof p.catch === 'function') p.catch(() => enter(false));
+    } catch {
+      enter(false);
+    }
   }
+
+  function onPlaying() {
+    if (entered.current) return;
+    shown.current = true;
+    setVideoShown(true);
+    // Started: drop the start timeout, keep a hard cap.
+    clearTimers();
+    later(() => enter(true), HARD_CAP_MS);
+  }
+
+  /** Skip: jump to the last frame (the open book), then hand off. */
+  function skip() {
+    const v = videoRef.current;
+    if (!v || entered.current) return;
+    v.pause();
+    if (Number.isFinite(v.duration) && v.duration > 0) {
+      v.addEventListener('seeked', () => enter(true), { once: true });
+      v.currentTime = Math.max(0, v.duration - 0.05);
+      later(() => enter(true), SEEK_WAIT_MS);
+    } else {
+      enter(true);
+    }
+  }
+
+  // The handoff and the fade, once the app is mounted underneath.
+  useEffect(() => {
+    if (phase === 'leaving') {
+      const t = setTimeout(finish, FADE_MS);
+      return () => clearTimeout(t);
+    }
+    if (phase !== 'handoff') return;
+    let anim: Animation | null = null;
+    // Two frames: the app has laid out, and the frozen frame has painted.
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        anim = shrinkOntoBook(videoRef.current, rootRef.current);
+        if (anim) anim.onfinish = finish;
+        else setPhase('leaving');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+    // finish only touches refs; the effect must run once per phase.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   return (
     <section
+      ref={rootRef}
       className="intro"
       data-phase={phase}
+      data-creep={creep ? 'on' : 'off'}
+      data-video={videoShown ? 'shown' : 'hidden'}
       aria-label="My Horror Diary — opening"
-      style={{ ['--intro-cover-src' as string]: 'url("/intro-cover.webp")' }}
     >
-      <div className="intro__stage">
-        {/* Aged-paper page revealed as the cover flips away. */}
-        <div className="intro__page" aria-hidden="true" />
-        {/* The cover photo (flips open on turn). */}
-        <div className="intro__cover" aria-hidden="true" />
-      </div>
+      <img className="intro__poster" src={POSTER_SRC} alt="" aria-hidden="true" decoding="async" draggable={false} />
 
       <div className="intro__sun" aria-hidden="true" />
-      <div className="intro__cold" aria-hidden="true" />
+      <div className="intro__vignette" aria-hidden="true" />
+      <div className="intro__seep" aria-hidden="true" />
+      <div className="intro__flicker" aria-hidden="true" />
 
       <div className="intro__dust" aria-hidden="true">
         {SPECKS.map((s, i) => (
@@ -106,31 +222,87 @@ export function Intro({ onFinish }: IntroProps) {
         ))}
       </div>
 
-      {/* Optional sound toggle, OFF by default and inert (no audio wired). */}
-      <button
-        type="button"
-        className="intro__sound"
-        aria-pressed={sound}
-        onClick={() => setSound((s) => !s)}
-      >
-        {sound ? 'Sound: on' : 'Sound: off'}
-      </button>
+      {/* The opening: muted, inline, no controls. Hidden until it plays. */}
+      <video
+        ref={videoRef}
+        className="intro__video"
+        src={VIDEO_SRC}
+        poster={POSTER_SRC}
+        muted
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlaying={onPlaying}
+        onEnded={() => enter(true)}
+        onError={() => {
+          if (phase !== 'idle') enter(false);
+        }}
+      />
 
-      <div className="intro__content">
-        {/* Red cue line; only visible (via CSS) during the turn. Announced to
-            screen readers only once it matters. */}
-        <p className="intro__turnline" aria-hidden={phase === 'idle'}>
-          It turns.
-        </p>
-        <button
-          type="button"
-          className="intro__btn"
-          onClick={open}
-          disabled={phase === 'turning'}
-        >
-          Open the diary
+      {/* Optional sound toggle, OFF by default and inert (no audio wired). */}
+      {phase === 'idle' && (
+        <button type="button" className="intro__sound" aria-pressed={sound} onClick={() => setSound((s) => !s)}>
+          {sound ? 'Sound: on' : 'Sound: off'}
         </button>
-      </div>
+      )}
+
+      {phase === 'idle' && (
+        <button type="button" className="intro__btn" onClick={open}>
+          Enter here
+        </button>
+      )}
+
+      {phase === 'playing' && (
+        <button type="button" className="intro__skip" onClick={skip}>
+          Skip
+        </button>
+      )}
     </section>
+  );
+}
+
+/**
+ * Shrink the video's frozen last frame from full screen onto the app's book
+ * picture (`.diary__photo`) and fade it out. The video box is the viewport with
+ * `object-fit: cover`, so its picture is a 16:9 rect V inside it; the book
+ * picture is a 16:9 rect P. Scale by P.w / V.w about the box origin and move V
+ * onto P. A clip-path trims everything outside the book box (the phone crop).
+ * Returns null when it cannot run (no book, no Web Animations): the caller
+ * falls back to the plain fade.
+ */
+function shrinkOntoBook(video: HTMLVideoElement | null, root: HTMLElement | null): Animation | null {
+  const photo = document.querySelector<HTMLElement>('.region-story .diary__photo');
+  const book = photo?.closest<HTMLElement>('.diary__book');
+  if (!video || !root || !photo || !book || typeof video.animate !== 'function') return null;
+
+  const vw = video.clientWidth;
+  const vh = video.clientHeight;
+  const aw = video.videoWidth || 16;
+  const ah = video.videoHeight || 9;
+  if (!vw || !vh) return null;
+  // The picture inside the video box (object-fit: cover; x from --frame-x).
+  const k0 = Math.max(vw / aw, vh / ah);
+  const fx = parseFloat(getComputedStyle(root).getPropertyValue('--frame-x'));
+  const V = { w: aw * k0, h: ah * k0 };
+  const vx = (vw - V.w) * (Number.isFinite(fx) ? fx : 0.5);
+  const vy = (vh - V.h) * 0.5;
+
+  const P = photo.getBoundingClientRect();
+  const B = book.getBoundingClientRect();
+  if (!P.width || !B.width) return null;
+  const k = P.width / V.w;
+  const tx = P.left - k * vx;
+  const ty = P.top - k * vy;
+  // The book box in the video's own (untransformed) coordinates.
+  const clip = `inset(${(B.top - ty) / k}px ${vw - (B.right - tx) / k}px ${vh - (B.bottom - ty) / k}px ${(B.left - tx) / k}px)`;
+
+  return video.animate(
+    [
+      { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px 0px 0px 0px)', opacity: 1 },
+      { opacity: 1, offset: 0.45 },
+      { transform: `translate(${tx}px, ${ty}px) scale(${k})`, clipPath: clip, opacity: 0 },
+    ],
+    { duration: HANDOFF_MS, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
   );
 }
