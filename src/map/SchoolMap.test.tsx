@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SchoolMap } from './SchoolMap';
+import { cameraTransform, focusBox } from './mapFocus';
 
 describe('SchoolMap', () => {
   it('renders only the effects a beat names, and gated by intensity', () => {
@@ -30,5 +31,21 @@ describe('SchoolMap', () => {
   it('renders the floorplan label', () => {
     render(<SchoolMap intensity={1} mapEffects={[]} affectedCharacterIds={[]} />);
     expect(screen.getByRole('img', { name: /school floorplan/i })).toBeInTheDocument();
+  });
+
+  it('frames the rooms the beat names with a CSS camera, and the whole map with none', () => {
+    const calm = render(<SchoolMap intensity={3} mapEffects={[]} affectedCharacterIds={[]} />);
+    const cam = calm.container.querySelector('.school-map__camera') as HTMLElement;
+    expect(cam.style.transform).toBe('scale(1) translate(0%, 0%)');
+    // The map SVG itself is untouched: same viewBox, inside the camera.
+    expect(cam.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 600 240');
+    calm.unmount();
+
+    const { container } = render(
+      <SchoolMap intensity={3} mapEffects={[{ characterId: 'nurse', effect: 'bloodstain' }]} affectedCharacterIds={['nurse']} />,
+    );
+    const zoomed = container.querySelector('.school-map__camera') as HTMLElement;
+    expect(zoomed.style.transform).toBe(cameraTransform(focusBox(['map.sickbay'])));
+    expect(zoomed.style.transform).not.toBe('scale(1) translate(0%, 0%)');
   });
 });

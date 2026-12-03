@@ -5,6 +5,11 @@
  * (getMapVisual); characters through MapCharacter (also seam-backed). Effects
  * are drawn by the effect primitives, scaled by the shared effectRules helper.
  *
+ * Camera: the map frames the rooms the active beat's effects happen in (see
+ * mapFocus.ts) by a CSS transform on a wrapper inside a clipped frame; the SVG
+ * and its viewBox never change. No effects -> the whole map. The move eases
+ * over 600ms and is instant under reduced motion (effects.css).
+ *
  * Layering: this whole map sits on a low z-index layer (set by the app CSS);
  * decorative effects use pointer-events:none so the UI above is never blocked.
  */
@@ -15,6 +20,7 @@ import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
 import { MAP_ROOMS, roomSlot } from '../assets/MapSvg';
 import { MapCharacter } from './MapCharacter';
+import { cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm } from './EffectPrimitives';
 
 interface SchoolMapProps {
@@ -29,55 +35,58 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
   const MapVisual = getMapVisual();
   const affected = new Set(affectedCharacterIds);
   const effectsByChar = new Map(mapEffects.map((e) => [e.characterId, e.effect]));
+  const focus = focusBox(focusRoomIds(mapEffects));
 
   return (
     <div className="school-map" style={{ zIndex: 'var(--z-map)' }}>
-      <MapVisual>
-        {CAST.map((c) => {
-          const slot = SLOT_BY_POSITION[c.mapPositionId];
-          if (!slot) return null;
-          const effect = effectsByChar.get(c.id);
-          const kaput = effect === 'kaputEyes' && effectState('kaputEyes', intensity).visible;
-          const drained = kaput ? effectState('kaputEyes', intensity).strength : 0;
-          return (
-            <MapCharacter
-              key={c.id}
-              character={c}
-              x={slot.x}
-              y={slot.y}
-              affected={affected.has(c.id)}
-              kaput={kaput}
-              drained={drained}
-            />
-          );
-        })}
+      <div className="school-map__camera" style={{ transform: cameraTransform(focus) }}>
+        <MapVisual>
+          {CAST.map((c) => {
+            const slot = SLOT_BY_POSITION[c.mapPositionId];
+            if (!slot) return null;
+            const effect = effectsByChar.get(c.id);
+            const kaput = effect === 'kaputEyes' && effectState('kaputEyes', intensity).visible;
+            const drained = kaput ? effectState('kaputEyes', intensity).strength : 0;
+            return (
+              <MapCharacter
+                key={c.id}
+                character={c}
+                x={slot.x}
+                y={slot.y}
+                affected={affected.has(c.id)}
+                kaput={kaput}
+                drained={drained}
+              />
+            );
+          })}
 
-        {/* Effects: draw only what this beat names, each gated+scaled by the rules. */}
-        {mapEffects.map((e) => {
-          const character = getCharacter(e.characterId);
-          if (!character) return null;
-          const slot = SLOT_BY_POSITION[character.mapPositionId];
-          if (!slot) return null;
-          const state = effectState(e.effect, intensity);
-          if (!state.visible) return null;
-          const common = { x: slot.x, y: slot.y, strength: state.strength, label: state.label };
-          const key = `${e.characterId}-${e.effect}`;
-          switch (e.effect) {
-            case 'bloodstain':
-              return <Bloodstain key={key} {...common} />;
-            case 'flicker':
-              return <FlickerLight key={key} {...common} />;
-            case 'kaputEyes':
-              return <KaputEyes key={key} {...common} />;
-            case 'lockedDoorCracks':
-              return <LockedDoorCracks key={key} {...common} />;
-            case 'storm':
-              return <Storm key={key} {...common} />;
-            default:
-              return null;
-          }
-        })}
-      </MapVisual>
+          {/* Effects: draw only what this beat names, each gated+scaled by the rules. */}
+          {mapEffects.map((e) => {
+            const character = getCharacter(e.characterId);
+            if (!character) return null;
+            const slot = SLOT_BY_POSITION[character.mapPositionId];
+            if (!slot) return null;
+            const state = effectState(e.effect, intensity);
+            if (!state.visible) return null;
+            const common = { x: slot.x, y: slot.y, strength: state.strength, label: state.label };
+            const key = `${e.characterId}-${e.effect}`;
+            switch (e.effect) {
+              case 'bloodstain':
+                return <Bloodstain key={key} {...common} />;
+              case 'flicker':
+                return <FlickerLight key={key} {...common} />;
+              case 'kaputEyes':
+                return <KaputEyes key={key} {...common} />;
+              case 'lockedDoorCracks':
+                return <LockedDoorCracks key={key} {...common} />;
+              case 'storm':
+                return <Storm key={key} {...common} />;
+              default:
+                return null;
+            }
+          })}
+        </MapVisual>
+      </div>
     </div>
   );
 }
