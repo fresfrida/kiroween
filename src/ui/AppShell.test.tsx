@@ -141,6 +141,17 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(onWriteAgain).toHaveBeenCalledTimes(1);
   });
 
+  it('the play-mode write handle calls onWriteAgain, and is disabled while a story is being written', () => {
+    withWindow(1440, 810);
+    const onWriteAgain = vi.fn();
+    const { unmount } = shell('play', { onWriteAgain });
+    fireEvent.click(screen.getByRole('button', { name: 'Write another entry' }));
+    expect(onWriteAgain).toHaveBeenCalledTimes(1);
+    unmount();
+    shell('play', { onWriteAgain, writeAgainDisabled: true });
+    expect(screen.getByRole('button', { name: 'Write another entry' })).toBeDisabled();
+  });
+
   it('a handle toggles its drawer and aria-expanded; the visitor choice holds until the mode changes', () => {
     withWindow(1440, 810);
     const { container, rerender } = shell('write');

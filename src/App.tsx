@@ -237,6 +237,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         </>
       }
       mode={layoutMode}
+      onWriteAgain={() => setWriteAgain(true)}
+      writeAgainDisabled={pending}
       thoughts={
         <PersonaDrawer
           presentation="panel"

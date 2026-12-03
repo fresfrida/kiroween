@@ -114,8 +114,13 @@ describe('App — write mode and play mode', () => {
     fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await screen.findByRole('heading', { name: /a test day at school/i });
-    fireEvent.click(screen.getByRole('button', { name: /write another entry/i }));
+    // jsdom's default window is landscape, so this is the stage: "Write another
+    // entry" is the write drawer's handle (the panel's own button is CSS-hidden).
+    const handle = container.querySelector('.drawer-handle[aria-controls="drawer-write"]') as HTMLButtonElement;
+    expect(handle).toHaveTextContent('Write another entry');
+    fireEvent.click(handle);
     expect(shell).toHaveAttribute('data-mode', 'write');
+    expect(container.querySelector('#drawer-write')).toHaveAttribute('data-drawer', 'open');
 
     fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
     expect(shell).toHaveAttribute('data-mode', 'play');
