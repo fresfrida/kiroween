@@ -25,39 +25,33 @@ export function BankLoadingState() {
 }
 
 /**
- * The opening invitation: a CLOSED spiral journal sitting where the diary will
- * open — the dominant hero on the landing (ref1 mood: a damask cover with a
- * gilt WIRE-O COIL down the LEFT edge and gilt frame/corners). Pure
- * presentation — an original damask tile (our tokens, not the ref art), a gilt
- * frame + corner flourishes, the gilt coil on the gutter (left) side, a gilt
- * title, and a soft stack of closed page edges down the fore-edge. Every layer
- * is decorative (`aria-hidden`); the real copy stays in the text block for
- * screen readers. Static under reduced motion (the cover sheen is gated in
- * effects.css).
+ * The opening invitation: the owner's own recreated shut-journal photograph as
+ * the dominant hero on the landing — a spiral-bound damask diary on a sunlit
+ * desk. The image is the real asset (public/journal-cover.png, served by web
+ * path), sized to dwarf the entry controls. A `--soak`-driven curdle veil sits
+ * OVER the photo so turning the intensity dial tarnishes/darkens the warm scene
+ * toward blood BEFORE submit (reusing the one shared soak driver on .app-main),
+ * keeping the horror promise even on the warm reference art. The veil is
+ * decorative (`aria-hidden`); the invitation copy carries the meaning for
+ * screen readers, and the image has meaningful alt text.
  */
 export function EmptyState() {
   return (
-    <div className="state state--empty closed-book" role="status">
-      <div className="closed-book__volume" aria-hidden="true">
-        <span className="closed-book__pages" />
-        <span className="closed-book__coil" />
-        <span className="closed-book__cover">
-          <span className="closed-book__damask" />
-          <span className="closed-book__frame" />
-          <span className="closed-book__corner closed-book__corner--tl" />
-          <span className="closed-book__corner closed-book__corner--tr" />
-          <span className="closed-book__corner closed-book__corner--bl" />
-          <span className="closed-book__corner closed-book__corner--br" />
-          <span className="closed-book__sheen" />
-          <span className="closed-book__plate">
-            <span className="closed-book__plate-rule" />
-            <span className="closed-book__title">My Horror Diary</span>
-            <span className="closed-book__plate-rule" />
-          </span>
-          <span className="closed-book__clasp" />
-        </span>
-      </div>
-      <div className="closed-book__invite">
+    <div className="state state--empty journal-hero" role="status">
+      <figure className="journal-hero__frame">
+        <img
+          className="journal-hero__img"
+          src="/journal-cover.png"
+          alt="A spiral-bound diary with a blue-and-gold damask cover titled “My Diary”, shut on a sunlit desk — waiting to be opened."
+          width={1200}
+          height={675}
+          decoding="async"
+        />
+        {/* The intensity curdle veil — darkens/bleeds the warm cover as the dial
+            rises. Decoration only; the soak value cascades from .app-main. */}
+        <span className="journal-hero__soak" aria-hidden="true" />
+      </figure>
+      <div className="journal-hero__invite">
         <p className="state__title">Dear diary&hellip;</p>
         <p className="state__body">Write an ordinary school day. Pick how dark it turns. The diary writes back.</p>
       </div>
