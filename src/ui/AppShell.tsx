@@ -30,20 +30,32 @@
  *           "Write another entry" button and moves below the map. The write card
  *           stays MOUNTED (hidden), so the form keeps what the visitor typed.
  *
- * THE STAGE (brief 01i): on a desktop-sized window the header + main are laid
+ * THE STAGE (brief 01i): on a landscape window the header + main are laid
  * out on ONE fixed 1440 x 810 design canvas (`.stage`, fixed design px) that is
  * scaled as a whole to fit the window (useStageScale.ts, the one place), so the
  * composition is the same on every desktop. `data-layout="stage"` switches the
- * wide rules on; too small to read -> `data-layout="flow"`, the one-column
- * flow above. The design units ride the stage as --vw/--vh (1% of the canvas),
- * so every token sized in vw/vh resolves to fixed design px inside it. The
- * backdrop stays outside the stage and fills the window.
+ * stage rules on; portrait -> `data-layout="flow"`, the one-column flow above.
+ * The design units ride the stage as --vw/--vh (1% of the canvas), so every
+ * token sized in vw/vh resolves to fixed design px inside it.
+ *
+ * CINEMATIC BOOK (brief 02, reverses "nothing overlaps" FOR THE STAGE ONLY): on
+ * the stage the open book is the full-bleed scene (the whole 1440 x 810) and the
+ * wordmark, map, Story Bank and write card float OVER it as glass cards on one
+ * fixed grid (app.css, "THE STAGE GRID"); the diary's words stay clear of the
+ * cards. The backdrop outside the stage shows the same open book, blurred, so
+ * the bands around a non-16:9 stage continue the desk. The flow is unchanged.
  */
 
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
 import type { LayoutMode } from './layoutMode';
 import { DIARY_DESIGN_PX, STAGE, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
+
+/** The backdrop art: on the stage the open book itself (blurred in CSS, so the
+ *  bands around a non-16:9 stage continue the desk); the flow keeps the closed
+ *  diary. */
+const STAGE_BACKDROP = '/journal-open.webp';
+const FLOW_BACKDROP = '/journal-cover.png';
 
 interface AppShellProps {
   write: ReactNode;
@@ -96,7 +108,7 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
           document flow and covers no content. If the art fails to load the CSS
           fallback band shows. */}
       <div className="page-bg" aria-hidden="true">
-        <img className="page-bg__art" src="/journal-cover.png" alt="" aria-hidden="true" decoding="async" />
+        <img className="page-bg__art" src={fit.on ? STAGE_BACKDROP : FLOW_BACKDROP} alt="" aria-hidden="true" decoding="async" />
         <span className="page-bg__scrim" />
         <span className="page-bg__soak" />
       </div>

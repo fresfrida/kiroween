@@ -55,14 +55,6 @@ body {
 .stage {
   --page-gutter: clamp(var(--space-4), calc(3 * var(--vw)), var(--space-8));
   --page-max: 72rem;
-  /* Wide layout: the side columns (map | write: the form needs a usable
-     textarea, so its column is a little wider) and the room the page keeps
-     around the book vertically (header + meta + playback controls), so the
-     open book fits the viewport height without the page scrolling. */
-  --side-col: clamp(18rem, calc(24 * var(--vw)), 26rem);
-  --write-col: clamp(17rem, calc(21 * var(--vw)), 23rem);
-  --book-chrome: 13.5rem;
-  --book-max: 120rem;
 }
 
 .app-shell {
@@ -85,13 +77,10 @@ body {
   transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
   transform-origin: 50% 50%;
 }
-/* The stage's fixed composition (design px): side cards 340 wide, 32 from the
-   stage's edges; the book takes the centre column. Design text sizes come from
-   useStageScale.ts (via AppShell) so a small landscape window still reads: no
-   text under --stage-text-min, and the diary at --stage-diary. */
+/* The stage's fixed composition is THE STAGE GRID (below). Design text sizes
+   come from useStageScale.ts (via AppShell) so a small landscape window still
+   reads: no text under --stage-text-min, and the diary at --stage-diary. */
 .app-shell[data-layout='stage'] .stage {
-  --side-col: 340px;
-  --write-col: 340px;
   --fs-small: var(--stage-text-min);
   font-size: var(--stage-text-min);
 }
@@ -146,6 +135,19 @@ body {
     linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
   mix-blend-mode: multiply;
   transition: opacity var(--t-slow) ease;
+}
+
+/* On the stage the backdrop only shows in the bands around a stage that does
+   not match the window's shape: the SAME open book (AppShell swaps the art),
+   at cover, blurred and darkened to the vignette's edge, so the bands continue
+   the desk and the stage's feathered edge meets it with no seam. */
+.app-shell[data-layout='stage'] .page-bg__art {
+  object-position: center;
+  transform: scale(1.06);
+  filter: blur(24px) brightness(0.5) saturate(1.05);
+}
+.app-shell[data-layout='stage'] .page-bg__scrim {
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 
 /* HEADER — only the wordmark, in flow (not floating). It is the page's h1. */
@@ -241,80 +243,141 @@ body {
 .region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }
 .region-bank { grid-area: bank; justify-self: center; width: 100%; display: block; }
 
-/* The desk cards around the book: the existing card surface with a thin gilt
-   edge that tarnishes with the soak, so they read as things ON the desk. */
-.region-map .map-stage {
-  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
-}
 
-/* WIDE (>=1100 wide AND >=640 tall): the cards SURROUND the book. (1100, not
-   1024: below it the centre column is narrower than the two-leaf threshold of
-   the story container query, so the book would fold to one leaf; one column
-   with a full two-leaf book reads better there.) Map on the
-   left, the BOOK in the centre column (the hero, it takes the rest), the form on
-   the right, the shelf across the bottom. The book is sized to the viewport
-   height so both leaves show without scrolling the page. */
-/* stage layout (was the wide media query) */
-  .app-shell[data-layout='stage'] .page-header { max-width: none; padding-inline: var(--space-6); }
-  .app-shell[data-layout='stage'] .page-main {
+/* ======================================================================
+ * THE STAGE GRID (brief 02): the OPEN BOOK is the full-bleed scene, 0,0 to
+ * 1440,810, the bottom layer; the cards float OVER it as glass panels on ONE
+ * fixed grid (design px). These custom properties are the ONLY place the grid
+ * numbers live:
+ *   outer margin 24; rails 280 wide (left x 24-304, right x 1136-1416), both
+ *   y 24-786; 16 between cards stacked in a rail; the wordmark plate 64 tall.
+ *
+ *   [ wordmark ]                               [ write  ]
+ *   [   map    ]     the book, edge to edge    [  card  ]
+ *   [  Story   ]     (under every card)        [        ]
+ *   [  Bank    ]                               [        ]
+ *
+ * DOM order stays book -> write -> map -> bank (screen readers, the flow); the
+ * header (the wordmark, the page's h1) sits on the left rail's first row.
+ * ====================================================================== */
+  .app-shell[data-layout='stage'] .stage {
+    --grid-outer: 24px;
+    --rail-w: 280px;
+    --rail-gap: 16px;
+    --wordmark-h: 64px;
+  }
+  /* The wordmark plate: the left rail's first card. */
+  .app-shell[data-layout='stage'] .page-header {
+    position: absolute;
+    z-index: calc(var(--z-ui) + 1);
+    left: var(--grid-outer);
+    top: var(--grid-outer);
+    width: var(--rail-w);
+    height: var(--wordmark-h);
     max-width: none;
-    padding: var(--space-4) var(--space-6);
-    gap: var(--space-4);
-    grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
-    /* The write card spans both rows, so its height (it grows by the "Back to
-       the story" link) never pushes the shelf off the stage (01j). */
-    grid-template-areas:
-      'map  story write'
-      'bank bank  write';
+    margin: 0;
+    display: flex;
+    align-items: center;
   }
-  /* No school map (VITE_SHOW_SCHOOL_MAP off): BOOK | write, the book centred
-     (an empty column the width of the write card balances it on the left). The
-     book still bleeds under the write card to its right cover edge. */
+  /* The rails: a grid over the whole stage. The book region leaves the grid
+     (absolute, the full stage, under the cards). */
+  .app-shell[data-layout='stage'] .page-main {
+    position: absolute;
+    inset: 0;
+    z-index: auto;
+    max-width: none;
+    margin: 0;
+    padding: var(--grid-outer);
+    gap: var(--rail-gap) 0;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--rail-w);
+    grid-template-rows: var(--wordmark-h) auto minmax(0, 1fr);
+    /* The first row of the left rail is the wordmark plate (the header). */
+    grid-template-areas:
+      '.    . write'
+      'map  . write'
+      'bank . write';
+  }
+  /* No school map (VITE_SHOW_SCHOOL_MAP off): wordmark, then the Story Bank. */
   .app-shell[data-layout='stage'] .page-main--no-map {
-    grid-template-columns: var(--write-col) minmax(0, 1fr) var(--write-col);
+    grid-template-rows: var(--wordmark-h) minmax(0, 1fr);
     grid-template-areas:
-      '.    story write'
-      'bank bank  write';
+      '.    . write'
+      'bank . write';
   }
-  /* The grid fills the stage under the header and the shelf sits on its floor,
-     at the same place in write and play mode. */
-  .app-shell[data-layout='stage'] .stage { display: flex; flex-direction: column; }
-  .app-shell[data-layout='stage'] :is(.page-header, .page-main) { width: 100%; }
-  .app-shell[data-layout='stage'] .page-main { flex: 1 1 auto; min-height: 0; grid-template-rows: auto 1fr; }
-  .app-shell[data-layout='stage'] .region-bank { align-self: end; }
-  .app-shell[data-layout='stage'] .region-map { align-self: start; max-width: none; }
-  .app-shell[data-layout='stage'] .region-write { align-self: start; max-width: none; }
-  .app-shell[data-layout='stage'] .region-story { align-self: start; }
-  /* The book: as wide as the column allows, but never taller than the height
-     can carry, and capped. The photo is 16:9 and bleeds out by its desk margins
-     (below), so a column of width C shows a book (C + 2 gaps) / (1 - covers)
-     wide and 9/16 of that tall: C <= (100dvh - chrome) x 16/9 x 0.828 ~ x1.45. */
-  .app-shell[data-layout='stage'] .region-story .diary {
-    max-width: min(100%, calc((calc(100 * var(--dvh)) - var(--book-chrome)) * 1.45), var(--book-max));
-  }
-  /* The photo book reaches OUT under the side cards by exactly its desk margin
-     on each side (+ the grid gap), so each card's inner edge meets the book's
-     cover edge and never reaches the gold page frame: the cards look laid ON the
-     book. With column C and gap g the book is (C + 2g) / (1 - left - right). */
-  .app-shell[data-layout='stage'] .region-story .diary__book--photo {
-    --pic-bleed-base: calc((100% + 2 * var(--space-4)) / (1 - var(--pic-cover-l) - var(--pic-cover-r)));
-    margin-left: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-l) + var(--space-4)));
-    margin-right: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-r) + var(--space-4)));
-  }
-  .app-shell[data-layout='stage'] .region-map,
-  .app-shell[data-layout='stage'] .region-write {
+  .app-shell[data-layout='stage'] :is(.region-map, .region-write, .region-bank) {
     position: relative;
     z-index: calc(var(--z-ui) + 1);
-    box-shadow:
-      0 10px 28px rgba(0, 0, 0, 0.55),
-      0 2px 10px color-mix(in srgb, var(--gilt-deep) 35%, transparent);
+    max-width: none;
+    min-height: 0;
   }
-  .app-shell[data-layout='stage'] .region-map { border-radius: var(--radius-lg); }
-  /* A COMPACT write card beside the book, so the whole card fits the stage:
-     tighter plate and option padding, and a 3-line entry box (it scrolls; 01j:
-     the stage's larger design text needs the room). Copy and behaviour are
-     unchanged. */
-  .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); padding: var(--space-4); }
+  .app-shell[data-layout='stage'] .region-map { align-self: start; }
+  .app-shell[data-layout='stage'] .region-write,
+  .app-shell[data-layout='stage'] .region-bank { align-self: stretch; }
+  /* THE BOOK, FULL BLEED: the region, the diary and the photo book all fill the
+     stage. The picture is 1920x1080 (16:9, like the stage), so picture
+     coordinates hold at scale 1, shift 0: frames, text and splatter land on the
+     paper as before. */
+  .app-shell[data-layout='stage'] .region-story {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: auto;
+    justify-self: stretch;
+    align-self: stretch;
+  }
+  .app-shell[data-layout='stage'] .region-story :is(.reading-view, .diary) { height: 100%; }
+  .app-shell[data-layout='stage'] .diary__book--photo {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    filter: none;
+  }
+  /* The desk is part of the scene now: no feathered desk. Only the scene's
+     outer edge (the picture, its fallback paper and the vignette) feathers over
+     one outer margin into the blurred desk behind the stage, so no seam shows
+     on a window that is not 16:9. */
+  .app-shell[data-layout='stage'] .diary__photo {
+    -webkit-mask-image: none;
+            mask-image: none;
+  }
+  .app-shell[data-layout='stage'] .diary__book--photo {
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 var(--grid-outer), #000 calc(100% - var(--grid-outer)), transparent),
+      linear-gradient(180deg, transparent, #000 var(--grid-outer), #000 calc(100% - var(--grid-outer)), transparent);
+    -webkit-mask-composite: source-in;
+            mask-image:
+      linear-gradient(90deg, transparent, #000 var(--grid-outer), #000 calc(100% - var(--grid-outer)), transparent),
+      linear-gradient(180deg, transparent, #000 var(--grid-outer), #000 calc(100% - var(--grid-outer)), transparent);
+            mask-composite: intersect;
+  }
+  /* THE CINEMATIC VIGNETTE: one layer over the picture, under the soak,
+     splatter, text and cards. Darker corners and desk edges; the centre of the
+     pages is untouched. Its tone curdles toward blood with the book's --soak,
+     as the old backdrop around the book did. */
+  .app-shell[data-layout='stage'] .diary__book--photo::after {
+    --vignette-tone: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 35%), var(--bg));
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 50%, transparent 66%, color-mix(in srgb, var(--vignette-tone) 62%, transparent) 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--vignette-tone) 55%, transparent) 0%,
+        transparent 7%,
+        transparent 93%,
+        color-mix(in srgb, var(--vignette-tone) 55%, transparent) 100%),
+      linear-gradient(90deg,
+        color-mix(in srgb, var(--vignette-tone) 58%, transparent) 0%,
+        transparent calc(var(--pic-cover-l) * 100%),
+        transparent calc((1 - var(--pic-cover-r)) * 100%),
+        color-mix(in srgb, var(--vignette-tone) 58%, transparent) 100%);
+  }
+  /* A COMPACT write card on the right rail: tighter option padding and a
+     3-line entry box (it scrolls; 01j: the stage's larger design text needs the
+     room). Copy and behaviour are unchanged. */
+  .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); }
   .app-shell[data-layout='stage'] .region-write .journal-form { gap: var(--space-3); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
