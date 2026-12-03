@@ -30,7 +30,7 @@ export function BankLoadingState() {
  * desk. The image is the real asset (public/journal-cover.png, served by web
  * path), sized to dwarf the entry controls. A `--soak`-driven curdle veil sits
  * OVER the photo so turning the intensity dial tarnishes/darkens the warm scene
- * toward blood BEFORE submit (reusing the one shared soak driver on .app-main),
+ * toward blood BEFORE submit (reusing the one shared soak driver on .app-shell),
  * keeping the horror promise even on the warm reference art. The veil is
  * decorative (`aria-hidden`); the invitation copy carries the meaning for
  * screen readers, and the image has meaningful alt text.
@@ -48,7 +48,7 @@ export function EmptyState() {
           decoding="async"
         />
         {/* The intensity curdle veil — darkens/bleeds the warm cover as the dial
-            rises. Decoration only; the soak value cascades from .app-main. */}
+            rises. Decoration only; the soak value cascades from .app-shell. */}
         <span className="journal-hero__soak" aria-hidden="true" />
       </figure>
       <div className="journal-hero__invite">
