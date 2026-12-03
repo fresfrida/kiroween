@@ -173,8 +173,10 @@ export function AppShell({
       </div>
 
       <div className={fit.on ? 'stage' : 'stage-flow'} style={stageStyle} onKeyDown={onKeyDown}>
-      {/* The wordmark is the page's one h1; the book below is the hero. */}
-      <header className="page-header">
+      {/* The wordmark is the page's one h1. On the stage it is visually hidden
+          (brief 02c): the landing and the closed cover carry the name, and the
+          play screen is the book. The flow keeps it visible. */}
+      <header className={fit.on ? 'page-header visually-hidden' : 'page-header'}>
         <h1 className="page-header__title">
           <a className="page-header__brand" href="#top">
             My Horror Diary

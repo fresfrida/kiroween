@@ -545,10 +545,9 @@ body {
 
 /* ---- THE CARD (brief 02): ONE glass panel for every floating card, read only
    from the --card-* tokens (tokens.css), on the stage and in the portrait flow:
-   the wordmark plate (stage), the map card, the Story Bank (stage drawer panel; flow
-   panel), the write card (and the thoughts panel that takes its place) and the
-   dock (stage). ---- */
-.app-shell[data-layout='stage'] .page-header,
+   the map card, the Story Bank (stage drawer panel; flow panel), the write
+   card (and the thoughts panel that takes its place) and the dock (stage). On
+   the stage the wordmark is visually hidden (no plate). ---- */
 .map-stage,
 .app-shell[data-layout='stage'] .region-bank,
 .bank__panel,

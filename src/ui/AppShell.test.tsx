@@ -115,6 +115,18 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(screen.getByRole('button', { name: 'School' })).toHaveAttribute('aria-controls', 'drawer-school');
   });
 
+  it('keeps the wordmark h1 as the first heading, visually hidden on the stage only', () => {
+    withWindow(1440, 810);
+    const { container, unmount } = shell('write');
+    const h1 = screen.getByRole('heading', { level: 1, name: 'My Horror Diary' });
+    expect(container.querySelector('h1, h2, h3')).toBe(h1);
+    expect(h1.closest('header')).toHaveClass('visually-hidden');
+    unmount();
+    withWindow(390, 844);
+    shell('write');
+    expect(screen.getByRole('heading', { level: 1, name: 'My Horror Diary' }).closest('header')).not.toHaveClass('visually-hidden');
+  });
+
   it('play mode: the school drawer opens with the map and the thoughts; the write card stays mounted', () => {
     withWindow(1440, 810);
     const onWriteAgain = vi.fn();
