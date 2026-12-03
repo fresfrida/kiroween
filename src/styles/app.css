@@ -731,7 +731,9 @@ body {
    by the tab. */
 .diary .reading-view__meta { position: relative; z-index: 4; padding-right: 10rem; }
 @media (max-width: 759px) {
-  .diary .reading-view__meta { padding-right: 0; margin-bottom: var(--space-5); }
+  /* Keep the room for the "Their thoughts" tab on phone too (it anchors to the
+     diary's top-right), so the approximate-match note is never under it. */
+  .diary .reading-view__meta { padding-right: 9.5rem; margin-bottom: var(--space-5); }
 }
 .diary .reading-view__note { color: var(--diary-ink-dim); }
 .diary .playback-controls { position: relative; z-index: 4; border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
@@ -1355,6 +1357,18 @@ body {
   }
   .diary__book[data-visible-leaf='right'] .diary__leaf--left { display: none; }
   .diary__book[data-visible-leaf='left'] .diary__leaf--right { display: none; }
+  /* The photo book shows ONE page of the picture: a window 40.5% of the
+     picture wide (cover edge to coil) cropped to the selected page, so its gold
+     frame shows whole. scale = 100 / 40.5; the aspect is 40.5% x 1920 by 1080. */
+  .diary__book--photo {
+    aspect-ratio: 777.6 / 1080;
+    --pic-scale: 2.469;
+  }
+  .diary__book--photo[data-visible-leaf='left'] { --pic-shift: 8.5%; }
+  .diary__book--photo[data-visible-leaf='right'] { --pic-shift: 51.5%; }
+  .diary__book--photo .diary__leaf { border-top: 0; border-radius: 0; }
+  .diary__book--photo[data-visible-leaf='right'] .diary__soak--left,
+  .diary__book--photo[data-visible-leaf='left'] .diary__soak--right { display: none; }
   /* The single-page toggle appears above the leaf (its own row, no overlap). */
   .diary__spread-toggle {
     display: flex;
