@@ -11,7 +11,7 @@
  * tablets held upright) use the one-column flow.
  */
 
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 
 /** The design canvas, in design px. */
 export const STAGE = { width: 1440, height: 810 } as const;
@@ -55,3 +55,11 @@ export function useStageScale(): StageFit {
   }, []);
   return fit;
 }
+
+/**
+ * Whether the app is laid out on the stage (true) or the one-column flow
+ * (false). AppShell provides it from its ONE useStageScale() call, so a region
+ * that renders differently on the stage (the Story Bank card) reads the same
+ * decision without a second resize listener.
+ */
+export const StageLayoutContext = createContext(false);

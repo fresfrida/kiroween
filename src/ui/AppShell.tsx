@@ -49,7 +49,7 @@
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
 import type { LayoutMode } from './layoutMode';
-import { DIARY_DESIGN_PX, STAGE, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
+import { DIARY_DESIGN_PX, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
  *  bands around a non-16:9 stage continue the desk); the flow keeps the closed
@@ -148,9 +148,11 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
           </section>
         )}
 
-        {/* STORY BANK — past entries shelf, across the bottom. */}
+        {/* STORY BANK — on the stage the left rail's card under the map (the
+            list inline); in the flow the pill + panel. It reads the layout
+            from StageLayoutContext. */}
         <section className="region region-bank" aria-label="Story bank">
-          {history}
+          <StageLayoutContext.Provider value={fit.on}>{history}</StageLayoutContext.Provider>
         </section>
       </main>
       </div>

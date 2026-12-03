@@ -1522,15 +1522,35 @@ body {
   overscroll-behavior: contain;
   /* The card look is THE CARD rule. */
 }
-/* On the stage the Story Bank pill sits at the bottom-left of the scene, so the
-   list opens UP from it and aligns to its left edge (it would otherwise run off
-   the window, which never scrolls on the stage). */
-.app-shell[data-layout='stage'] .bank__panel {
-  top: auto;
-  bottom: calc(100% + var(--space-2));
-  left: 0;
-  right: auto;
+/* THE STAGE: the Story Bank is the left rail's card under the map (brief 02).
+   The region is the card; the heading with the count stays put and the list
+   (one column, the same items) scrolls inside the card. */
+.app-shell[data-layout='stage'] .region-bank { display: flex; flex-direction: column; }
+.bank--card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
 }
+.bank--card .bank__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+/* The heading's gilt is clipped to its text; the count keeps its own ink. */
+.bank--card .bank__count { -webkit-text-fill-color: var(--glow); }
+.bank__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bank--card .history__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+/* The rail is narrow: the rating pill and the date wrap as whole units. */
+.bank--card .history__facts { flex-wrap: wrap; justify-content: flex-start; }
+.bank--card .history__date { white-space: nowrap; }
 .bank__title {
   font-family: var(--font-title);
   font-weight: 700;
