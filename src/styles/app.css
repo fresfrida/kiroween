@@ -35,23 +35,24 @@ body {
 }
 
 /* ======================================================================
- * THE GAME STAGE. One immersive frame: a single full-bleed scene pinned to the
- * viewport, with every region FLOATING over it as a positioned layer (reference
- * grammar — one scene, everything floats on top; nothing is a boxed card in a
- * scrolling column).
+ * THE PAGE (R16). NORMAL DOCUMENT FLOW — no fixed/floating stage, no overlap.
+ * A <header> holds the title card; <main> is a plain grid. Reading order is
+ * MAP (large, centred) -> STORY (the diary) -> WRITE (the form, right column on
+ * desktop) -> BANK (history). On phone it is one column in that same order.
  *
- * `.stage-bg`      the ONE scene, `position:fixed; inset:0; z-index:0`.
- * `.app-stage-frame` the floating-layer stage: `position:fixed; inset:0` on
- *                  desktop, a real max-height so the stage NEVER scrolls; the
- *                  diary carries the growing story via its own internal scroll.
- * `.stage-layer`   each floating region, z-index above the scene.
+ * `.page-bg`     decoration only: `position:fixed; inset:0; z-index:-1;
+ *                pointer-events:none`, so it sits BEHIND everything and covers
+ *                no content.
+ * `.page-header` the title card, in flow.
+ * `.page-main`   the normal-flow grid of regions; nothing is absolutely placed.
  *
- * The one hard job is "no horizontal scroll, no text-over-text" across phones:
- * on phone portrait the stage ABANDONS absolute floating and reflows to a
- * normal vertical column over the backdrop (see the <=759px block).
+ * The hard invariant is "no horizontal scroll, no text-over-text" at 1440 /
+ * 1024 / 768 / 390 (portrait + landscape): normal flow guarantees it because no
+ * region is removed from the layout to float over another.
  * ====================================================================== */
 :root {
-  --stage-gutter: clamp(var(--space-4), 2.5vw, var(--space-6));
+  --page-gutter: clamp(var(--space-4), 3vw, var(--space-8));
+  --page-max: 72rem;
 }
 
 .app-shell {
@@ -60,23 +61,22 @@ body {
 }
 
 /* ----------------------------------------------------------------------
- * THE SCENE — one full-bleed backdrop pinned to the viewport, lowest layer.
- * The journal cover art is `object-fit:cover`, warmed + darkened to horror mood
- * by a scrim, with the shared `--soak` curdle veil over it so the dial tarnishes
- * the whole scene before submit. Rendered once in AppShell; never torn down, so
- * phase changes happen OVER a continuous scene. If the art fails, the fallback
- * gradient shows (no broken <img>).
+ * THE BACKDROP — decoration ONLY, outside the document flow.
+ * `position:fixed; inset:0; z-index:-1; pointer-events:none`, so it sits
+ * BEHIND every region and never participates in layout or covers content. The
+ * regions themselves are plain blocks in normal flow (see .page-main). If the
+ * art fails to load the fallback gradient shows (no broken <img>).
  * -------------------------------------------------------------------- */
-.stage-bg {
+.page-bg {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
   isolation: isolate;
-  pointer-events: none; /* the scene never eats clicks meant for the layers */
+  pointer-events: none;
   background: linear-gradient(160deg, var(--surface) 0%, var(--bg) 72%);
 }
-.stage-bg__art {
+.page-bg__art {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -84,23 +84,16 @@ body {
   object-fit: cover;
   object-position: center 30%;
   user-select: none;
-  /* Warm + darken the bright toy cover to a cinematic horror key so floating
-     text has a controlled, low-key field under it (the per-layer scrims then
-     guarantee AA). Static — no animation. */
-  filter: brightness(0.5) saturate(1.05) contrast(1.02);
+  filter: brightness(0.42) saturate(1.05) contrast(1.02);
 }
-/* A full-scene darkening + vignette so the whole frame reads low-key and the
-   floating layers never fight a bright pixel. */
-.stage-bg__scrim {
+.page-bg__scrim {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(120% 100% at 50% 38%, rgba(12, 10, 18, 0.28), rgba(12, 10, 18, 0.62) 72%, rgba(12, 10, 18, 0.82) 100%),
-    linear-gradient(180deg, rgba(12, 10, 18, 0.35), rgba(12, 10, 18, 0.55));
+    radial-gradient(120% 100% at 50% 38%, rgba(12, 10, 18, 0.34), rgba(12, 10, 18, 0.68) 72%, rgba(12, 10, 18, 0.86) 100%),
+    linear-gradient(180deg, rgba(12, 10, 18, 0.42), rgba(12, 10, 18, 0.62));
 }
-/* The intensity curdle veil over the scene (shared --soak). Opacity-only, so it
-   is static under reduced motion. */
-.stage-bg__soak {
+.page-bg__soak {
   position: absolute;
   inset: 0;
   opacity: var(--soak, 0);
@@ -112,46 +105,26 @@ body {
 }
 
 /* ----------------------------------------------------------------------
- * THE FLOATING STAGE. A fixed, non-scrolling frame on desktop/tablet; its
- * regions are placed with a grid of named areas so they float in deliberate
- * slots over the scene without overlapping. The DIARY owns the centre; write
- * sits under it (bottom banner); the map is a bottom-right inset; the Story
- * Bank trigger is top-right; the title is top-left.
+ * NORMAL-FLOW PAGE (R16). No fixed/floating stage, no overlap. A header holds
+ * the title card; <main> is a plain grid whose reading order is:
+ *   MAP (large, centred, >=60% of content width) -> STORY (the diary) ->
+ *   WRITE (the compose form, right column on desktop) -> BANK (history).
+ * On phone it collapses to one column in that same order. Every region is a
+ * block in flow; nothing is absolutely positioned, so nothing covers anything.
  * -------------------------------------------------------------------- */
-.app-stage-frame {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  gap: var(--stage-gutter);
-  padding: var(--stage-gutter);
-  /* Columns: a left rail (title), the centre (diary + write), a right rail
-     (bank / map). Rows: top (title/bank), middle (diary), bottom (write/map). */
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.2fr) minmax(0, 0.9fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'title  .      bank'
-    '.      diary  .'
-    'write  write  map';
-  align-items: start;
-  justify-items: stretch;
-  pointer-events: none; /* the frame is a layout layer; children opt back in */
-}
-/* Every floating region takes pointer events back (the frame itself is inert so
-   the gaps between layers click through to nothing, never blocking a layer). */
-.stage-layer { pointer-events: auto; min-width: 0; }
 
-/* TITLE — top-left. The wordmark + the hero eyebrow/headline, small, over a
-   local scrim so it stays AA on the scene. */
-.stage-title {
-  grid-area: title;
+/* HEADER — the title card lives here, in flow (not floating). */
+.page-header {
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  max-width: min(32rem, 40vw);
+  gap: var(--space-3);
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: clamp(var(--space-4), 3vw, var(--space-6)) var(--page-gutter) 0;
 }
-.stage-title__brand {
+.page-header__brand {
   font-family: var(--font-title);
   font-weight: 700;
   font-size: clamp(1rem, 1.5vw, 1.4rem);
@@ -163,24 +136,79 @@ body {
           background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+  align-self: start;
 }
-.stage-title__brand:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; border-radius: 2px; }
+.page-header__brand:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; border-radius: 2px; }
+.page-header__card { width: 100%; max-width: 44rem; }
 
-/* The hero slot (App.tsx) still renders a big cover <img> + scrim + eyebrow +
-   headline + subtitle + CTA. In the GAME STAGE the scene already carries the
-   cover art, so inside the compact top-left title layer we SUPPRESS the
-   duplicate art + its full-bleed scrim and present the copy as a small titled
-   cluster on its own readable plate (AA guaranteed by the plate, not by the
-   art). This keeps App.tsx untouched; only the presentation changes here. */
-.stage-title .app-hero,
-.stage-title .app-hero__art,
-.stage-title .app-hero__scrim {
-  /* collapse the full-bleed hero chrome: no second cover image, no edge scrim */
+/* MAIN — a normal grid. Desktop (>=980): two columns, the left one wider; the
+   MAP and STORY span the full width (centred), the FORM sits in the right
+   column beside the story, the BANK after. Reading order in the DOM is map ->
+   story -> write -> bank, so a screen reader and phone both get map first. */
+.page-main {
+  position: relative;
+  z-index: 0;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: var(--page-gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(var(--space-5), 3vw, var(--space-8));
+  align-items: start;
+}
+.region { min-width: 0; }
+
+/* MAP — reads first, LARGE and centred. On desktop it spans the full content
+   width (well over the required 60%); capped so it never sprawls absurdly. */
+.region-map {
+  justify-self: center;
+  width: 100%;
+  max-width: min(60rem, 100%);
+}
+/* STORY (the diary) — centred below the map. */
+.region-story {
+  justify-self: center;
+  width: 100%;
+}
+/* WRITE (the form) — full width on phone; on desktop it moves to a right column
+   (see the >=980 block). BANK — the history shelf, after the form. */
+.region-write { justify-self: center; width: 100%; max-width: 48rem; }
+.region-bank { justify-self: center; width: 100%; }
+
+/* DESKTOP / wide tablet (>=980): two columns. Map + story span both columns and
+   centre; the form takes the right column alongside the story's row; the bank
+   follows full width. This keeps "map first (big, centred) -> story below ->
+   form in the right column" with NO overlap. */
+@media (min-width: 980px) {
+  .page-main {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    grid-template-areas:
+      'map   map'
+      'story write'
+      'bank  bank';
+  }
+  .region-map { grid-area: map; max-width: min(64rem, 100%); }
+  .region-story { grid-area: story; justify-self: stretch; }
+  .region-write { grid-area: write; justify-self: stretch; align-self: start; max-width: none; position: sticky; top: var(--page-gutter); }
+  .region-bank { grid-area: bank; }
+}
+
+/* (Legacy .stage-title styles kept below only to style the hero CARD content
+   inside .page-header__card; the floating layout they belonged to is gone.) */
+/* ---- The TITLE CARD content inside .page-header__card (hero slot from
+   App.tsx: cover <img> + scrim + eyebrow + headline + subtitle + CTA). The
+   page backdrop already carries the cover art, so the duplicate full-bleed
+   <img> + edge scrim are suppressed and the copy is presented as a titled
+   cluster on its own readable plate (AA guaranteed by the plate). App.tsx is
+   untouched; only presentation changes here. ---- */
+.page-header__card .app-hero,
+.page-header__card .app-hero__art,
+.page-header__card .app-hero__scrim {
   all: unset;
 }
-.stage-title .app-hero__art,
-.stage-title .app-hero__scrim { display: none; }
-.stage-title .app-hero {
+.page-header__card .app-hero__art,
+.page-header__card .app-hero__scrim { display: none; }
+.page-header__card .app-hero {
   display: block;
   position: static;
   width: 100%;
@@ -188,7 +216,7 @@ body {
   overflow: visible;
   background: none;
 }
-.stage-title .app-hero__content {
+.page-header__card .app-hero__content {
   position: relative;
   z-index: 1;
   display: flex;
@@ -197,15 +225,15 @@ body {
   gap: var(--space-2);
   width: 100%;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  /* Opaque plate so the title copy is never bare over the scene (>=0.9). */
+  padding: clamp(var(--space-3), 1.6vw, var(--space-5));
+  /* Opaque plate so the title copy is never bare over the backdrop (>=0.9). */
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   border: 1px solid color-mix(in srgb, var(--gilt) 18%, #241f30);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   backdrop-filter: blur(4px);
 }
-.stage-title .app-hero__eyebrow {
+.page-header__card .app-hero__eyebrow {
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--fs-small);
@@ -214,11 +242,11 @@ body {
   text-transform: uppercase;
   color: var(--toy-yellow);
 }
-.stage-title .app-hero__title {
+.page-header__card .app-hero__title {
   margin: 0;
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+  font-size: clamp(1.6rem, 3vw, 2.6rem);
   line-height: var(--lh-tight);
   letter-spacing: 0.5px;
   color: var(--gilt-hi);
@@ -228,167 +256,25 @@ body {
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
 }
-.stage-title .app-hero__title em { font-style: italic; }
-.stage-title .app-hero__subtitle {
+.page-header__card .app-hero__title em { font-style: italic; }
+.page-header__card .app-hero__subtitle {
   margin: 0;
-  max-width: 34ch;
+  max-width: 48ch;
   font-family: var(--font-body);
   font-style: italic;
-  font-size: var(--fs-small);
+  font-size: var(--fs-body);
   line-height: var(--lh-body);
   color: var(--ink);
 }
-.stage-title .app-hero__cta {
+.page-header__card .app-hero__cta {
   margin-top: var(--space-1);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
 }
 
-/* On phone/landscape column mode the title plate spans the column; the subtitle
-   can show fully since there is width for it. */
-@media (max-width: 979px) {
-  .stage-title { max-width: none; }
-  .stage-title .app-hero__subtitle { font-size: var(--fs-body); }
-}
-
-/* STORY BANK — top-right (the reference's "Next Level" slot). Right-aligned. */
-.stage-bank {
-  grid-area: bank;
-  justify-self: end;
-  display: flex;
-  justify-content: flex-end;
-  max-width: min(26rem, 32vw);
-}
-
-/* THE DIARY — dead centre, a touch high, the dominant subject. It is capped so
-   it never sprawls, centred in its area, and its own internal scroll (set on
-   .reading-view__diary) carries the growing story so the stage never scrolls. */
-.stage-diary {
-  grid-area: diary;
-  align-self: center;
-  justify-self: center;
-  width: 100%;
-  max-width: min(72rem, 68vw);
-  /* Nudge it slightly high so the write banner has room beneath it. */
-  margin-top: clamp(0px, 2vh, var(--space-6));
-  display: grid;
-  min-height: 0;
-}
-.stage-diary > * { width: 100%; }
-
-/* WRITE — lower third, centred under the diary (the bottom instruction banner
-   of the reference). It is its own opaque plate so controls are never bare on
-   art. */
-.stage-write {
-  grid-area: write;
-  justify-self: center;
-  align-self: end;
-  width: 100%;
-  max-width: min(56rem, 60vw);
-}
-
-/* SCHOOL MAP — bottom-right inset, the required 6-character map, ALWAYS on
-   screen. A deliberate corner "window", never cropped, never under the fold. */
-.stage-map {
-  grid-area: map;
-  justify-self: end;
-  align-self: end;
-  width: 100%;
-  max-width: min(26rem, 30vw);
-}
-
-/* ======================================================================
- * RESPONSIVE. Desktop >=1280 is the full floating stage above. Below that the
- * stage relaxes so the diary + write + map never collide, and on phone portrait
- * it ABANDONS absolute floating for a readable vertical column over the scene.
- * ====================================================================== */
-
-/* SHORT viewports (a short laptop, a landscape phone that is wide but not tall):
-   a fixed, non-scrolling frame cannot hold the title + centred diary + write
-   banner + map without cramming. Release the fixed frame to a normal scrolling
-   column so every layer keeps its full size and nothing overlaps — the scene
-   stays fixed behind it. */
-@media (min-width: 980px) and (max-height: 760px) {
-  .app-stage-frame {
-    position: static;
-    inset: auto;
-    min-height: 100dvh;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      'title  .      bank'
-      'diary  diary  diary'
-      'write  write  map';
-    align-items: start;
-  }
-  .stage-diary { align-self: start; max-height: none; }
-  .reading-view__diary { max-height: min(60vh, 30rem); }
-}
-
-/* TABLET / small desktop (760..1279): keep the floating stage but give the map
-   and bank more room and let the diary breathe. The map stays a reserved inset
-   bottom-right; if the diary would collide with it the diary is capped tighter. */
-@media (max-width: 1279px) {
-  .app-stage-frame {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) minmax(0, 1fr);
-  }
-  .stage-diary { max-width: min(60rem, 74vw); }
-  .stage-map { max-width: min(24rem, 38vw); }
-  .stage-title { max-width: min(26rem, 44vw); }
-}
-
-/* NARROW tablet / phone-landscape (760..979, short height): the fixed frame
-   stops being tall enough to float cleanly. Drop the absolute frame: the stage
-   becomes a scrollable column so the map lands BELOW the diary rather than
-   overlapping it, while the scene stays fixed behind. */
-@media (max-width: 979px) {
-  .app-stage-frame {
-    position: static;
-    inset: auto;
-    min-height: 100dvh;
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-template-areas:
-      'title'
-      'diary'
-      'write'
-      'map'
-      'bank';
-    gap: clamp(var(--space-5), 4vw, var(--space-6));
-    padding: clamp(var(--space-5), 4vw, var(--space-6));
-    align-items: stretch;
-    justify-items: stretch;
-  }
-  .stage-title,
-  .stage-bank,
-  .stage-diary,
-  .stage-write,
-  .stage-map {
-    justify-self: stretch;
-    align-self: auto;
-    margin-top: 0;
-    max-width: none;
-    width: 100%;
-  }
-  .stage-title { align-items: flex-start; }
-  .stage-bank { justify-content: stretch; }
-  .stage-diary { justify-self: center; max-width: 72rem; margin-inline: auto; }
-  .stage-write { justify-self: center; max-width: 56rem; margin-inline: auto; }
-  .stage-map { justify-self: center; max-width: 34rem; margin-inline: auto; }
-}
-
-/* PHONE portrait (<=759px): a sane vertical order over the backdrop — the stage
-   is a normal column, generous gaps, nothing absolute, no horizontal scroll. */
-@media (max-width: 759px) {
-  .app-stage-frame {
-    gap: clamp(var(--space-5), 7vw, var(--space-6));
-    padding: clamp(var(--space-4), 5vw, var(--space-5));
-  }
-  .stage-diary { max-width: 100%; }
-  .stage-write { max-width: 100%; }
-  .stage-map { max-width: 100%; }
-}
+/* STORY BANK shelf (history) — a block in flow after the form, full width. */
+.region-bank { display: block; }
 
 /* ---- Cards / primitives ---- */
 .card {
@@ -443,9 +329,8 @@ body {
 
 /* ---- Write banner (the floating .stage-write layer): mode toggle -> entry ->
    intensity -> submit on ONE opaque plate so NO control is ever bare over the
-   scene art. This is the reference's bottom instruction banner, centred under
-   the diary. The plate is near-opaque (AA for its own labels/hints). ---- */
-.stage-write {
+   backdrop. The plate is near-opaque (AA for its own labels/hints). ---- */
+.region-write {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -539,13 +424,12 @@ body {
 .intensity__option.is-selected { background: var(--toy-red); border-color: var(--blood-bright); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--toy-red) 40%, transparent); }
 .intensity__option:focus-within { outline: 3px solid var(--glow); outline-offset: 2px; }
 
-/* ---- Reading view: the diary is the centred hero of the stage ----
- * The reading view is the DIARY alone — the school map lives in its own floating
- * corner inset (.stage-map), one map on the page in every phase. The centre
- * diary slot is a size container so the diary's two-page spread can measure the
- * real width it was given and collapse to one column when that is tight,
- * independent of the viewport. */
-.stage-diary { container-type: inline-size; container-name: stage; }
+/* ---- Reading view: the diary (open spiral book), centred below the map ----
+ * The reading view is the DIARY alone — the school map is its own region above
+ * it in flow. The story region is a size CONTAINER so the two-page spread can
+ * measure the width it was actually given and collapse to one page when that is
+ * tight (phone portrait), independent of the viewport. */
+.region-story { container-type: inline-size; container-name: story; }
 
 .reading-view {
   display: block;
@@ -574,143 +458,260 @@ body {
 /* hardcoded per-level value here.                                           */
 /* ====================================================================== */
 
+/* ======================================================================
+ * THE OPEN SPIRAL BOOK (R16). The diary is recreated ENTIRELY in CSS — no photo
+ * backdrop with baked-in text. Two parchment leaves sit side by side with a
+ * gold wire-o SPIRAL down the centre gutter, gold corner flourishes and a soft
+ * drop shadow. Decorations (spiral, corners, soak, shimmer) sit BELOW the text
+ * and are pointer-events:none, so nothing ever covers the diary text. Colours
+ * and fonts come from the existing tokens (parchment `--diary-paper`, ink
+ * `--diary-ink`, gold `--gilt*`, handwritten `--font-diary`): unchanged.
+ * ====================================================================== */
 .diary {
   position: relative;
-  /* The open spread is the hero of the stage: it commands the centre width up to
-     a large cap, centred, so it stays the dominant subject with comfortable
-     margins (never edge-to-edge sprawl). */
   width: 100%;
-  max-width: 68rem;
   margin-inline: auto;
-  /* GAME STAGE: the diary is bounded to the viewport so the whole box fits the
-     fixed stage; its STORY column scrolls internally (see .reading-view__diary)
-     and the stage frame itself never scrolls. The page collapses this cap on
-     phone (<=759px) where the column flows normally. */
-  max-height: min(78vh, 46rem);
   display: flex;
   flex-direction: column;
-  isolation: isolate; /* own stacking context so decorative z-indices stay local */
-  /* The paper surface is now the owner's open-spread PHOTO (.diary__backdrop),
-     not a CSS gradient. A dark fallback behind it keeps the box spooky while
-     the image loads and shows around the image's letterboxing if the aspect
-     differs. The real warm paper is the image; text rides a scrim over it. */
-  background: var(--surface);
+  gap: var(--space-4);
+  isolation: isolate;
+  /* The gilt gold curdles toward blood with the shared --soak driver (1 ladder). */
+  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 55%), var(--gilt));
+}
+
+/* THE BOOK — the two-leaf spread. A soft drop shadow lifts it off the page; the
+   spiral lives in the centre track. On narrow/short screens it collapses to a
+   single leaf (see the responsive blocks) so one page shows at a time. */
+.diary__book {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr var(--gutter) 1fr;
+  align-items: stretch;
+  /* Soft shadow under the whole open book. */
+  filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.5));
+}
+
+/* A PARCHMENT LEAF. Aged-paper fill built in CSS (warm base + subtle foxing
+   gradients), a gilt hairline edge, inner page curvature shading toward the
+   spine, and a comfortable reading measure. The text body paginates so it never
+   overflows this leaf and never shrinks. */
+.diary__leaf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
+  /* Fixed, readable leaf height drives pagination; it scales with the font but
+     never below a legible size. */
+  min-height: clamp(22rem, 52vh, 34rem);
   color: var(--diary-ink);
-  border: 1px solid #241f30;
-  border-radius: 14px;
-  overflow: hidden; /* clip the photo backdrop to the rounded box */
-  /* Even padding on all sides so the gilt frame + coil in the photo stay in the
-     margin, never under the chapter text in `.diary__page`. */
-  padding: clamp(var(--space-5), 3vw, var(--space-8));
+  /* Parchment: a warm paper base + faint foxing blooms, all in CSS. Lightens a
+     touch with soak so ink keeps its AA pair while the surround darkens. */
+  background:
+    radial-gradient(120% 80% at 20% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 85% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--diary-paper) calc(92% + var(--soak, 0) * 6%), #fff),
+      color-mix(in srgb, var(--diary-paper) 88%, var(--diary-paper-edge)));
   box-shadow:
-    inset 0 0 90px 10px rgba(0, 0, 0, 0.55), /* dark spooky surround over the photo edges */
-    var(--shadow-raised);
-  /*
-   * `--gilt-live` is the ornament's CURDLING colour: fresh gilt mixed toward the
-   * blood `--soak-color` by the SAME `--soak` 0..1 driver the soak uses. At
-   * --soak:0 it is pure gilt (fairy-tale); as --soak rises 1->5 the gold
-   * tarnishes toward blood. No second ladder — it reads the one shared value.
-   * `--gilt-ink` is a near-black tarnish for the fine engraved lines.
-   */
-  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 62%), var(--gilt));
-  --gilt-ink: color-mix(in srgb, #1c1206 72%, var(--gilt-deep));
+    inset 0 0 0 1px color-mix(in srgb, var(--gilt-live) 45%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--diary-paper-edge) 50%, transparent);
+}
+.diary__leaf--left {
+  border-radius: 14px 4px 4px 14px;
+  /* Page shading deepens toward the spine (right edge). */
+  background-image:
+    linear-gradient(90deg, transparent 80%, rgba(0, 0, 0, 0.1)),
+    radial-gradient(120% 80% at 20% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 85% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--diary-paper) calc(92% + var(--soak, 0) * 6%), #fff),
+      color-mix(in srgb, var(--diary-paper) 88%, var(--diary-paper-edge)));
+}
+.diary__leaf--right {
+  border-radius: 4px 14px 14px 4px;
+  background-image:
+    linear-gradient(270deg, transparent 80%, rgba(0, 0, 0, 0.1)),
+    radial-gradient(120% 80% at 80% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 15% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--diary-paper) calc(92% + var(--soak, 0) * 6%), #fff),
+      color-mix(in srgb, var(--diary-paper) 88%, var(--diary-paper-edge)));
 }
 
-/* The open-spread PHOTO backdrop: the owner's recreated art, covering the diary
-   box. Decorative, pointer-events:none, lowest layer (z 0) so text/controls on
-   .diary__page (z 4) always ride above it. `object-fit:cover` keeps the warm
-   paper filling the box at any aspect; a tiny saturate lift keeps the gold warm
-   on the dark page. A `--soak`-tied brightness/sepia ramp DARKENS + curdles the
-   warm paper as intensity rises, so the high levels visibly bleed (the blood
-   blotches in .diary__soak layer on top). */
-.diary__backdrop {
+/* GOLD CORNER flourishes — small gilt L-brackets in each outer page corner,
+   drawn with borders (no asset, no baked text). Decorative, below the text. */
+.diary__corner {
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  width: clamp(1rem, 2.4vw, 1.6rem);
+  height: clamp(1rem, 2.4vw, 1.6rem);
+  border: 2px solid var(--gilt-live);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.85;
+}
+.diary__corner--tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
+.diary__corner--bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
+.diary__corner--tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
+.diary__corner--br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; border-bottom-right-radius: 8px; }
+
+/* THE GOLD SPIRAL (wire-o coil) down the centre gutter. Built in CSS: a dark
+   gutter channel, with the coil rings as a repeating radial/linear gradient
+   stack tinted with the gilt tokens. Decorative, pointer-events:none, centred
+   between the two leaves; it never covers either page's text. */
+.diary__spiral {
+  position: relative;
+  grid-column: 2;
+  align-self: stretch;
+  pointer-events: none;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+}
+.diary__spiral-gutter {
+  position: relative;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
-  border-radius: inherit;
-  /* At --soak 0: untouched warm art. As --soak -> 1: dim to ~62% and warm-shift
-     toward blood via sepia+hue so the page reads horror, not stationery. */
-  filter:
-    brightness(calc(1 - var(--soak, 0) * 0.38))
-    sepia(calc(var(--soak, 0) * 0.5))
-    hue-rotate(calc(var(--soak, 0) * -28deg))
-    saturate(calc(1 + var(--soak, 0) * 0.5));
-  transition: filter var(--t-slow) ease;
+  /* Dark binding channel the rings thread through. */
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0.12) 20%, rgba(0,0,0,0.12) 80%, rgba(0,0,0,0.28));
+  border-radius: 4px;
 }
-
-/* ====================================================================== */
-/* Ornate fairy-tale FRAME. A crafted gilt border + corner flourishes drawn    */
-/* with pseudo-elements on .diary — no new DOM. Both sit ABOVE the paper but    */
-/* BELOW .diary__page (z-index 4) and the soak text mask, and are decorative    */
-/* (the ::before/::after carry no text and no pointer target). The gilt         */
-/* CURDLES: its colour is `--gilt-live`, mixed toward the blood soak by the     */
-/* shared `--soak` driver, so the gold corrodes as intensity rises 1->5.        */
-/* ====================================================================== */
-
-/* NOTE: the gilt frame, corner flourishes and the centre coil are now part of
-   the owner's open-spread PHOTO backdrop (.diary__backdrop) — the CSS-drawn
-   `.diary::before` / `.diary::after` frame and the `.diary__coil` have been
-   removed so the ornament is not drawn twice over the real art. */
-
-/* Optional static fibre grain (gold-plating). Cached static SVG background;
-   NEVER animated. Kept low-alpha so it never hurts contrast. */
-.diary__grain {
+/* The coil rings: evenly spaced gilt ellipses running top to bottom, each a
+   small gradient "wire" with a highlight. One repeating-linear-gradient lays
+   the rhythm; the ::before draws the metallic rings over it. */
+.diary__spiral-gutter::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0.08;
-  mix-blend-mode: multiply;
-  background-image: var(--diary-grain, none);
-  background-size: 180px 180px;
+  inset: 4px 10%;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent 10px,
+      color-mix(in srgb, var(--gilt-live) 92%, #000) 10px,
+      var(--gilt-hi) 14px,
+      color-mix(in srgb, var(--gilt-live) 92%, #000) 18px,
+      transparent 18px,
+      transparent 28px
+    );
+  border-radius: 999px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.55));
+}
+/* A soft vertical highlight down the coil so the metal reads round, not flat. */
+.diary__spiral-gutter::after {
+  content: '';
+  position: absolute;
+  inset: 4px 38%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 55%, transparent) 50%, transparent);
+  border-radius: 999px;
+  opacity: 0.5;
 }
 
-/* (The CSS damask tile is removed: the owner's open-spread photo IS the damask
-   paper now, so .diary__damask is no longer rendered.) */
+/* THE PAGE BODY — where the paginated text lands. It fills the leaf's free
+   height; pagination (useBookPages) guarantees the content FITS, so there is no
+   scroll in the normal case. A single over-tall item (rare) scrolls as a last
+   resort rather than clipping — text never shrinks. The handwritten face + ink
+   are the existing tokens (unchanged). */
+.diary__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-diary);
+  font-size: var(--fs-diary);
+  line-height: var(--lh-diary);
+  color: var(--diary-ink);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent) transparent;
+}
+.diary__body::-webkit-scrollbar { width: 8px; }
+.diary__body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent); border-radius: 999px; }
 
-/* The blood soak: masked radial blotches blooming from the gutter + edges,
-   scaled by `--soak` (0..1). It sits ABOVE paper/grain but BELOW the text
-   layer, and is masked to the page margins so it stays off the text column —
-   this keeps chapter ink contrast >=4.5:1 at every level (see
-   .artifacts/diary-contrast-report.md). pointer-events:none always. */
+/* The diary DATE on the left page — handwritten, underlined like the reference. */
+.diary__date {
+  font-family: var(--font-diary);
+  font-size: calc(var(--fs-diary) * 1.15);
+  color: var(--diary-ink);
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid color-mix(in srgb, var(--diary-ink-dim) 60%, transparent);
+  width: max-content;
+  max-width: 100%;
+}
+
+/* The page label (small caps). */
+.diary__page-label {
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--diary-ink-dim);
+  margin: 0 0 var(--space-2);
+}
+
+/* PAGE-TURN control — the real, tappable control (phone portrait shows one page
+   at a time and relies on this; it is keyboard-operable everywhere). It sits
+   under the page body, inside the leaf, so it never covers text. */
+.diary__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid color-mix(in srgb, var(--diary-ink-dim) 30%, transparent);
+}
+.diary__turn {
+  font-family: var(--font-ui);
+  font-size: 1.25rem;
+  line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--diary-ink);
+  background: color-mix(in srgb, var(--diary-paper) 80%, #fff);
+  border: 1px solid var(--gilt-live);
+  border-radius: 999px;
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+.diary__turn:hover:not(:disabled) { transform: translateY(-1px); background: color-mix(in srgb, var(--gilt) 24%, var(--diary-paper)); }
+.diary__turn:disabled { opacity: 0.4; cursor: not-allowed; }
+.diary__turn:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+.diary__pageno { font-size: var(--fs-small); color: var(--diary-ink-dim); font-variant-numeric: tabular-nums; }
+
+/* The blood soak: masked radial blotches over the WHOLE book, scaled by
+   `--soak`, masked away from the centre so it stays off the text and keeps ink
+   AA at every level. Decorative, below the text. */
 .diary__soak {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  border-radius: inherit;
+  border-radius: 14px;
   opacity: var(--soak, 0);
-  /* Blotches concentrate at the gutter (left) and the outer/bottom edges. */
   background:
-    radial-gradient(60% 80% at 0% 50%, var(--soak-color, var(--blood)), transparent 70%),
     radial-gradient(42% 38% at 8% 14%, var(--soak-color, var(--blood)), transparent 66%),
     radial-gradient(46% 40% at 96% 88%, var(--soak-color, var(--blood)), transparent 68%),
-    radial-gradient(38% 32% at 88% 22%, var(--soak-color, var(--blood)), transparent 64%);
-  /* Keep the soak OUT of the central text column: fade it where the text sits. */
-  -webkit-mask-image:
-    radial-gradient(74% 82% at 50% 50%, transparent 42%, #000 78%);
-          mask-image:
-    radial-gradient(74% 82% at 50% 50%, transparent 42%, #000 78%);
+    radial-gradient(38% 32% at 88% 22%, var(--soak-color, var(--blood)), transparent 64%),
+    radial-gradient(40% 36% at 6% 86%, var(--soak-color, var(--blood)), transparent 64%);
+  -webkit-mask-image: radial-gradient(70% 78% at 50% 50%, transparent 46%, #000 80%);
+          mask-image: radial-gradient(70% 78% at 50% 50%, transparent 46%, #000 80%);
   mix-blend-mode: multiply;
   filter: blur(6px);
   transition: opacity var(--t-slow) ease, background-color var(--t-slow) ease;
 }
 
-/* The magical shimmer sweep layer: a moving `--glow` highlight used only during
-   the one-click reveal. Idle/removed otherwise. Above the soak, still below
-   text, pointer-events:none. */
+/* The one-time magical shimmer sweep during the reveal. Above the soak, below
+   the text, pointer-events:none. */
 .diary__shimmer {
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  border-radius: inherit;
+  border-radius: 14px;
   opacity: 0;
   background: linear-gradient(
     105deg,
@@ -723,133 +724,38 @@ body {
   background-position: 120% 0;
 }
 
-/* The TWO-PAGE SPREAD. Text + controls ride the top layer, always above every
-   decorative layer. On desktop (and any width >=760px) the page is a 3-track
-   grid: LEFT entry | centre coil gutter | RIGHT story. The coil sits in its OWN
-   --gutter track, never under either text column. On phone it collapses to a
-   single story column (see the <=759px block). */
-.diary__page {
-  position: relative;
-  z-index: 4;
-  display: grid;
-  grid-template-columns: 1fr var(--gutter) 1fr;
-  /* Stretch the columns to the diary box height so the story column can host an
-     internal scroll region that fills the available height on the fixed stage. */
-  align-items: stretch;
-  column-gap: clamp(var(--space-3), 1.5vw, var(--space-5));
-  flex: 1;
-  min-height: 0;
-}
-/* Each text column rides a soft warm-paper SCRIM over the photo so the ink pair
-   is controlled — the raw photo paper varies from lit cream to shadow, and the
-   painted sprigs/flower sit in the photo too, so a gentle readable panel keeps
-   the chapter ink AA at every soak level (numbers in
-   .artifacts/journal-art-contrast.md) without hiding the art (the gilt frame,
-   coil and corners stay visible in the margins/gutter around the columns). The
-   scrim is the lit-paper tone `--diary-paper` and lightens slightly as soak
-   rises to hold contrast while the surrounding photo darkens. */
-.diary__col {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  position: relative;
-  padding: clamp(var(--space-3), 1.6vw, var(--space-5));
-  border-radius: 10px;
-  /* Paper scrim: mostly-opaque lit paper, nudged lighter with soak so text keeps
-     its pair even as the backdrop photo dims toward blood. */
-  background: color-mix(in srgb, var(--diary-paper) calc(86% + var(--soak, 0) * 10%), transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--diary-paper-edge) 60%, transparent),
-    0 2px 10px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(1px);
-}
-.diary__col--story { grid-column: 3; }
-.diary__col--entry { grid-column: 1; }
-
-/* The LEFT page: the visitor's own plain day, in the handwritten diary face,
-   dark ink on paper (same AA pair as the story). Static — it never grows. */
-.diary__page-label {
-  font-family: var(--font-ui);
-  font-size: var(--fs-small);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--diary-ink-dim);
-  margin: 0 0 var(--space-3);
-}
-.diary__entry-text {
-  font-family: var(--font-diary);
-  font-size: var(--fs-diary);
-  line-height: var(--lh-diary);
-  color: var(--diary-ink);
-  white-space: pre-wrap;
-  margin: 0;
-  max-width: 34ch;
-}
-
-/* The centre gutter track (grid column 2) stays as spacing only: the gilt
-   wire-o coil is part of the open-spread PHOTO now, so .diary__coil renders
-   nothing — it just reserves the gutter so the two text columns land on the
-   left/right pages of the photographed spread. */
-.diary__coil {
-  grid-column: 2;
-  align-self: stretch;
-  pointer-events: none;
-}
-
-/* The reveal state machine is one data-attribute on .diary, set once on submit:
-   data-reveal="magical" -> "sinister" -> "done". Keyframes live in effects.css
-   and are gated by prefers-reduced-motion there. */
+/* The reveal state machine (unchanged): one data-attribute on .diary. */
 .diary[data-reveal='magical'] .diary__shimmer { animation: diary-shimmer var(--t-slow) ease-out both; }
 .diary[data-reveal='sinister'] .diary__soak { animation: diary-bloom 900ms ease-out both; }
 
-/* Title + meta inside the diary flip to dark ink on light paper (the app-wide
-   .reading-view__title / badges are tuned for the dark surfaces). */
+/* Title + meta inside the diary: dark ink on parchment. */
 .diary .reading-view__title {
   color: var(--diary-ink);
   font-family: var(--font-display);
+  font-size: var(--fs-h2);
   text-shadow: none;
+  margin: 0 0 var(--space-3);
+}
+/* Keep the meta (badge + approximate-match note) clear of the persona tab that
+   anchors to the diary's top-right fore-edge, so the note text is never covered
+   by the tab. */
+.diary .reading-view__meta { position: relative; z-index: 4; padding-right: 10rem; }
+@media (max-width: 759px) {
+  .diary .reading-view__meta { padding-right: 0; margin-bottom: var(--space-5); }
 }
 .diary .reading-view__note { color: var(--diary-ink-dim); }
-.diary .playback-controls { border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
+.diary .playback-controls { position: relative; z-index: 4; border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
 .diary .playback-pos { color: var(--diary-ink-dim); }
+.diary .playback-controls .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
+.diary .playback-controls .btn:disabled { opacity: 0.45; }
 
-/* The diary panel on the GAME STAGE: the growing story scrolls INTERNALLY here
-   so the fixed stage never scrolls. It FILLS the story column's free height
-   (the diary box is viewport-bounded), caps at ~70vh so it never outgrows the
-   stage, keeps the playback controls pinned and visible below it, and never
-   shrinks the diary font or truncates a beat. Auto-scroll-to-latest happens in
-   ReadingView. On phone (<=759px) it reverts to flowing with the page. */
-.reading-view__diary {
-  flex: 1 1 auto;
-  min-height: 6rem;
-  max-height: min(70vh, 34rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: var(--space-2);
-  margin-bottom: var(--space-3);
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent) transparent;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
-          mask-image: linear-gradient(180deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
-}
-.reading-view__diary::-webkit-scrollbar { width: 8px; }
-.reading-view__diary::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent); border-radius: 999px; }
-
-.diary-writer {
-  font-family: var(--font-diary);
-  font-size: var(--fs-diary);
-  line-height: var(--lh-diary);
-  min-height: 6rem;
-  max-width: 42ch;
-  /* Dark ink on light aged paper (D1 token). AA contrast proven at every soak
-     level in .artifacts/diary-contrast-report.md (ink 11.9:1 on clean paper). */
-  color: var(--diary-ink);
-}
+/* Diary ink. Dark ink on light parchment — AA proven (see
+   .artifacts/diary-contrast-report.md). The paginated page body IS the writer. */
 .diary-line { margin: 0 0 var(--space-3); }
 .diary-line:first-child { margin-top: var(--space-1); }
 .diary-surprise {
   margin: var(--space-4) 0 var(--space-2);
-  /* The surprise line lands in blood ink, but dark enough to stay AA on paper. */
+  /* The surprise line lands in blood ink, dark enough to stay AA on parchment. */
   color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink));
   font-weight: 700;
   letter-spacing: 0.2px;
@@ -1293,28 +1199,63 @@ body {
 .history__hide { min-height: 32px; padding-inline: var(--space-2); font-size: var(--fs-small); color: var(--ink-dim); }
 .history__hide:hover:not(:disabled) { color: var(--ink); }
 
-/* PHONE (<=759px): the spread MUST collapse to a SINGLE page — no 2-up, no
-   horizontal scroll. One column stacks the entry ABOVE the story (the photo
-   backdrop's coil fills behind both). The diary grows with the page rather
-   than scrolling a short box. */
-@media (max-width: 759px) {
-  .diary__page {
-    grid-template-columns: 1fr;
-    row-gap: var(--space-4);
-  }
-  .diary__col--entry { grid-column: 1; grid-row: 1; }
-  /* No centre coil between the stacked pages on phone (the coil lives in the
-     photo backdrop, which fills behind both stacked columns). */
-  .diary__coil { display: none; }
-  .diary__col--story { grid-column: 1; grid-row: 2; }
-  /* On phone the stage is a flowing column, so the diary grows with the page:
-     release the viewport cap + internal scroll so no beat is clipped. */
-  .diary { max-height: none; display: block; }
-  .diary__page { display: grid; }
-  .reading-view__diary { flex: none; max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+/* ----------------------------------------------------------------------
+ * THE BOOK, NARROW (phone portrait): the spread shows ONE leaf at a time with a
+ * real page-turn toggle (the owner's rule). Driven by a CONTAINER query on the
+ * story region so it reacts to the book's real width (not just the viewport):
+ * below ~34rem the two-up spiral spread cannot read, so we collapse to a single
+ * centred leaf and reveal the "Your entry / The story" toggle. The hidden leaf
+ * is display:none so no text ever overlaps. The spiral becomes a thin top
+ * binding strip over the single leaf.
+ * -------------------------------------------------------------------- */
+.diary__spread-toggle { display: none; }
 
-  /* The Story Bank drawer: full-width inline, panel flows below the trigger
-     (never an off-screen absolute overlay), single-column cards. */
+@container story (max-width: 33.99rem) {
+  .diary__book {
+    display: block; /* single column; one leaf shown at a time */
+  }
+  /* No centre coil in single-leaf mode — it would cross the page. The binding
+     reads instead as a gilt top edge on the single leaf (below). The spiral is
+     removed from flow so it can never overlap the text. */
+  .diary__spiral { display: none; }
+  /* Both leaves stack in the one column; only the active one shows. The active
+     leaf gets a thicker gilt top edge to read as the spiral binding. */
+  .diary__leaf {
+    border-radius: 14px;
+    border-top: 6px solid var(--gilt-live);
+  }
+  .diary__book[data-visible-leaf='right'] .diary__leaf--left { display: none; }
+  .diary__book[data-visible-leaf='left'] .diary__leaf--right { display: none; }
+  /* The single-page toggle appears above the leaf (its own row, no overlap). */
+  .diary__spread-toggle {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    margin-bottom: var(--space-3);
+  }
+}
+
+/* The wide toggle button (the single-page leaf switcher). Pill-shaped, tappable;
+   the active side reads selected. Hidden on wide books by the container query
+   above only showing .diary__spread-toggle when narrow. */
+.diary__turn--wide {
+  width: auto;
+  min-width: 0;
+  padding-inline: var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  letter-spacing: 0.04em;
+}
+.diary__turn--wide[data-active='true'] {
+  background: var(--gilt);
+  color: #211b0a;
+  border-color: var(--gilt-deep);
+}
+
+/* PHONE viewport belt (<=759px): the Story Bank drawer flows inline (never an
+   off-screen absolute overlay), single-column cards. The book single-leaf
+   behaviour is handled by the container query above. */
+@media (max-width: 759px) {
   .bank { display: block; width: 100%; }
   .bank__trigger { width: 100%; justify-content: space-between; border-radius: var(--radius); }
   .bank__panel {
