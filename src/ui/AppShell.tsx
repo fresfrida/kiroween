@@ -1,19 +1,26 @@
 /**
- * Website layout shell — a full-width hero over a width-filling composition, no
- * app chrome (no tab bar, no phone frame, no narrow centred column).
+ * Website layout shell — the JOURNAL is the full-page HERO that commands the
+ * page; everything else defers to it. No app chrome (no tab bar, no phone
+ * frame, no narrow centred column).
  *
- * The main region is an explicit desktop GRID (see app.css `.app-main`):
- *   stage  aside     <- the diary hero (left) + the PERSISTENT school map rail
- *   write  aside     <- the entry controls as a quiet band UNDER the diary
- *   history history  <- "Past entries" as a full-width shelf under everything
+ * The page is a single vertical hierarchy, not a balanced grid:
  *
- * The diary (stage) owns the dominant column and the map rail is always on
- * screen, so the page reads as an interactive scene from first paint, never a
- * lone form. `data-intensity` + `--soak` ride the grid so the landing book
- * cover and the map curdle together as the dial turns (the live preview).
+ *   hero-slot            <- the DIARY/book, the unmistakable subject. On desktop
+ *                           it fills the first view; the page IS the book.
+ *   write (quiet band)   <- the one thing you act on: a slim mode + entry strip,
+ *                           clearly secondary under the hero.
+ *   support: aside+history <- the school map and Past-entries, subordinate — the
+ *                           map stays visible but never rivals the book.
  *
- * Columns/placement + the reflow for tablet/phone come from app.css; this only
- * names the regions and carries the live intensity/soak down to them.
+ * The book lives in ONE isolated slot (`.app-hero-slot`) so a later task can
+ * drop a 3D book component into that same slot behind a feature flag without
+ * touching this composition. Hero styling is not scattered; it lives on the
+ * slot and its children.
+ *
+ * `data-intensity` + `--soak` ride the whole page so the landing cover and the
+ * map curdle together as the dial turns (the live preview). Columns/placement
+ * and the reflow for tablet/phone come from app.css; this only names the
+ * regions and carries the live intensity/soak down to them.
  */
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -34,21 +41,30 @@ interface AppShellProps {
 export function AppShell({ hero, write, stage, aside, history, intensity, soak }: AppShellProps) {
   const mainStyle = { '--soak': String(soak) } as CSSProperties;
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-intensity={intensity} style={mainStyle}>
       <header className="app-hero">{hero}</header>
-      <main className="app-main" data-intensity={intensity} style={mainStyle}>
-        <section className="app-stage" aria-label="The diary">
+
+      {/* THE HERO: the journal, the full-page subject. This is the ONE slot a
+          later 3D book swaps into behind a flag — keep the seam clean. */}
+      <main className="app-main">
+        <section className="app-hero-slot" aria-label="The diary">
           {stage}
         </section>
-        <aside className="app-aside" aria-label="School map">
-          {aside}
-        </aside>
+
+        {/* Everything below defers to the book: a quiet action band, then the
+            subordinate map + past-entries support row. */}
         <section className="app-write" aria-label="Write your diary entry">
           {write}
         </section>
-        <aside className="app-history" aria-label="Past entries">
-          {history}
-        </aside>
+
+        <div className="app-support">
+          <aside className="app-aside" aria-label="School map">
+            {aside}
+          </aside>
+          <aside className="app-history" aria-label="Past entries">
+            {history}
+          </aside>
+        </div>
       </main>
     </div>
   );
