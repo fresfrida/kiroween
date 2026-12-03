@@ -52,6 +52,22 @@
   --gilt-deep: #8a6b22; /* shadowed gold, for depth on the frame + flourishes */
   --gilt-hi: #f3d98a; /* bright gilt highlight / bevel */
 
+  /*
+   * Journal-spread tokens (R11). The shut cover and the open spread evoke the
+   * owner's mood boards (a damask planner) with OUR OWN drawing — never the ref
+   * art. The damask is an ORIGINAL repeating inline-SVG floral/vine tile tinted
+   * with --toy-blue (ground) + --gilt (foil); the binding is a gilt wire-o coil.
+   * No raster asset, no traced motif.
+   */
+  --gutter: clamp(1.75rem, 4vw, 3rem); /* the centre spiral track between the two pages */
+  /*
+   * --damask: one stylised flower + vine, 2 paths, tiled. Blue vine on a faint
+   * ground + a gilt flower centre. Kept low-alpha so the gilt plate/title stay
+   * legible; masked OFF the text columns in app.css (same as .diary__soak).
+   * Colours are our tokens, URL-encoded into the data URI.
+   */
+  --damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%234a8fe7' stroke-width='2' stroke-opacity='0.5'%3E%3Cpath d='M60 6c-10 14-10 26 0 36 10-10 10-22 0-36zM6 60c14-10 26-10 36 0-10 10-22 10-36 0zM60 114c10-14 10-26 0-36-10 10-10 22 0 36zM114 60c-14 10-26 10-36 0 10-10 22-10 36 0z'/%3E%3Cpath d='M30 30q15 0 30 15M90 30q-15 0-30 15M30 90q15 0 30-15M90 90q-15 0-30-15'/%3E%3C/g%3E%3Cg fill='%23c9a24a' fill-opacity='0.55'%3E%3Ccircle cx='60' cy='60' r='6'/%3E%3Ccircle cx='30' cy='30' r='3'/%3E%3Ccircle cx='90' cy='30' r='3'/%3E%3Ccircle cx='30' cy='90' r='3'/%3E%3Ccircle cx='90' cy='90' r='3'/%3E%3C/g%3E%3C/svg%3E");
+
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);
      each falls back to a close system stack if a face fails to load. */
