@@ -5,7 +5,7 @@ import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { CAST } from '../shared/cast';
 import type { MapEffect } from '../shared/timeline';
 import { MapCharacter } from './MapCharacter';
-import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm } from './EffectPrimitives';
+import { Bloodstain, KaputEyes, LockedDoorCracks, RoomFlicker, Storm } from './EffectPrimitives';
 import { FOCUS_PAD, FULL_MAP, MIN_ZOOM, SLOT_REACH, cameraTransform, focusBox, focusRoomIds, type MapBox } from './mapFocus';
 
 const ASPECT = MAP_VIEWBOX.width / MAP_VIEWBOX.height;
@@ -163,11 +163,23 @@ function expectWithinReach(e: ReturnType<typeof drawnExtent>) {
 }
 
 describe('SLOT_REACH covers every drawing around a slot', () => {
-  const primitives = { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm };
+  const primitives = { Bloodstain, KaputEyes, LockedDoorCracks, Storm };
   it.each(Object.entries(primitives))('%s at every strength', (_name, Primitive) => {
     for (const strength of [0, 0.3, 0.6, 0.7, 1]) {
       expectWithinReach(drawnExtent(<Primitive x={0} y={0} strength={strength} label="x" />));
     }
+  });
+
+  it.each(MAP_ROOMS.map((r) => [r.name, r] as const))('RoomFlicker covers exactly its room (%s)', (_name, r) => {
+    const { container } = render(
+      <svg>
+        <RoomFlicker room={r} strength={1} label="x" />
+      </svg>,
+    );
+    const rects = container.querySelectorAll('rect');
+    expect(rects).toHaveLength(1);
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(rects[0].getAttribute(k)));
+    expect({ x, y, w, h }).toEqual({ x: r.x, y: r.y, w: r.w, h: r.h });
   });
 
   it.each(CAST.map((c) => [c.name, c] as const))('%s: the character and its name', (_name, c) => {

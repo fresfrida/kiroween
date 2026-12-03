@@ -28,17 +28,6 @@ export function Bloodstain({ x, y, strength, label }: EffectProps) {
   );
 }
 
-/** A room light that stutters; steady dim under reduced motion (CSS gated). */
-export function FlickerLight({ x, y, strength, label }: EffectProps) {
-  return (
-    <g className="fx fx-flicker" style={{ ['--fx-rate' as string]: `${1.2 - strength}s` }} pointerEvents="none">
-      <title>{label}</title>
-      <circle cx={x} cy={y - 34} r={8 + strength * 4} fill="var(--toy-yellow)" opacity={0.5 + strength * 0.4} />
-      <circle cx={x} cy={y - 34} r={16 + strength * 10} fill="var(--toy-yellow)" opacity={0.12 + strength * 0.12} />
-    </g>
-  );
-}
-
 /**
  * The room's light stutters: a near-black veil over the whole room that pulses
  * (faster as it strengthens). It is drawn UNDER the figures, so the figure in
