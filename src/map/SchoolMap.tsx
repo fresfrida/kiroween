@@ -21,7 +21,7 @@ import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
 import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { MapCharacter } from './MapCharacter';
-import { cameraTransform, focusBox, focusRoomIds } from './mapFocus';
+import { FULL_MAP, cameraScale, cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, KaputEyes, LockedDoorCracks, RoomFlicker, Storm } from './EffectPrimitives';
 
 interface SchoolMapProps {
@@ -41,12 +41,32 @@ const ROOM_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, r]));
  */
 const UNDER_FIGURES: ReadonlySet<MapEffect['effect']> = new Set(['bloodstain', 'lockedDoorCracks']);
 
+/** Corner radius of a room's outline and of its hole in the spotlight scrim. */
+const ROOM_RX = 8;
+
+/**
+ * The spotlight: the whole painting with a hole for each active room (even-odd
+ * fill; rooms never overlap, MapSvg.test). Rounded holes match the outline.
+ */
+function spotlightPath(rooms: readonly { x: number; y: number; w: number; h: number }[]): string {
+  const { width: W, height: H } = MAP_VIEWBOX;
+  const r = ROOM_RX;
+  const holes = rooms.map(
+    ({ x, y, w, h }) =>
+      `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
+      `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`,
+  );
+  return [`M0 0H${W}V${H}H0Z`, ...holes].join('');
+}
+
 export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: SchoolMapProps) {
   const MapVisual = getMapVisual();
   const affected = new Set(affectedCharacterIds);
   const effectsByChar = new Map(mapEffects.map((e) => [e.characterId, e.effect]));
   const activeRooms = focusRoomIds(mapEffects);
   const focus = focusBox(activeRooms);
+  const zoomed = focus !== FULL_MAP;
+  const lit = activeRooms.flatMap((id) => (ROOM_BY_POSITION[id] ? [ROOM_BY_POSITION[id]] : []));
   // Rooms whose light stutters this beat (drawn under the figures).
   const flickers = mapEffects.flatMap((e) => {
     if (e.effect !== 'flicker') return [];
@@ -99,14 +119,25 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
         className="school-map__camera"
         style={{ transform: cameraTransform(focus), aspectRatio: `${MAP_VIEWBOX.width} / ${MAP_VIEWBOX.height}` }}
       >
-        <MapVisual>
+        {/* Plates keep their on-screen size (1 / the camera's scale); while
+            zoomed only the framed rooms keep theirs. */}
+        <MapVisual plates={{ scale: 1 / cameraScale(focus), rooms: zoomed ? activeRooms : undefined }}>
+          {/* Everything from here to the figures tints the PAINTING only: the
+              figures and their names are drawn after it, never washed. */}
+
+          {/* Spotlight (play mode): the painting goes dark except the active
+              rooms. No active room (landing, write mode) -> no scrim. */}
+          {lit.length > 0 && (
+            <path className="map-spotlight" d={spotlightPath(lit)} fillRule="evenodd" fill="var(--map-scrim)" pointerEvents="none" />
+          )}
+
+          {/* The intensity's red edge, over the camera's frame so it reads unzoomed. */}
+          <rect className="map-vignette" x={focus.x} y={focus.y} width={focus.w} height={focus.h} fill="url(#map-vignette)" pointerEvents="none" />
+
           {/* The active rooms: a thin pale outline (idle rooms show only their plate). */}
-          {activeRooms.map((id) => {
-            const r = ROOM_BY_POSITION[id];
-            return r ? (
-              <rect key={id} className="map-room--active" x={r.x} y={r.y} width={r.w} height={r.h} rx={8} fill="none" stroke="var(--map-room-active)" strokeWidth={3} />
-            ) : null;
-          })}
+          {lit.map((r) => (
+            <rect key={r.id} className="map-room--active" x={r.x} y={r.y} width={r.w} height={r.h} rx={ROOM_RX} fill="none" stroke="var(--map-room-active)" strokeWidth={3} />
+          ))}
 
           {flickers.map(({ key, room, state }) => (
             <RoomFlicker key={key} room={room} strength={state.strength} label={state.label} />

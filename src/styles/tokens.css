@@ -93,6 +93,11 @@
   --map-room-active: #d8d4cc; /* thin pale outline round the active room */
   --map-grate: #6b6b73; /* the boiler-room grate bars */
   --map-dark: #050507; /* the room light going out (flicker) */
+  /* Brief 01h item 14: a school you can see. */
+  --map-scrim: rgb(5 5 7 / 0.55); /* play-mode spotlight: darkens all but the active rooms */
+  --map-figure-edge: var(--map-dark); /* the crisp outline round each figure */
+  --map-name-bg: var(--map-dark); /* opaque backing under a figure's name */
+  --map-name-ink: var(--map-plate-ink); /* name text, ~16:1 on --map-name-bg */
 
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);

@@ -6,14 +6,14 @@
  * thoughts, which can name the whole cast and arrive later in the beat. No
  * effects means the whole map.
  *
- * The frame is the union of each active room's rect and everything drawn around
+ * The frame is the union of each active room's rect, everything drawn around
  * its character slot (SLOT_REACH: the character, its name, every effect
- * primitive), plus a little padding, grown to the map's own 600:240 shape and
- * kept inside the map. SchoolMap turns it into a CSS transform; the SVG and its
+ * primitive) and the room's name plate, plus a little padding, grown to the
+ * map's own shape and kept inside the map. SchoolMap turns it into a CSS transform; the SVG and its
  * viewBox never change.
  */
 
-import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
+import { MAP_ROOMS, MAP_VIEWBOX, roomPlate, roomSlot } from '../assets/mapGeometry';
 import { getCharacter } from '../shared/cast';
 import type { MapEffect } from '../shared/timeline';
 
@@ -68,7 +68,10 @@ export function focusBox(roomIds: readonly string[]): MapBox {
     x0 = Math.min(x0, r.x, s.x + SLOT_REACH.left);
     y0 = Math.min(y0, r.y, s.y + SLOT_REACH.top);
     x1 = Math.max(x1, r.x + r.w, s.x + SLOT_REACH.right);
-    y1 = Math.max(y1, r.y + r.h, s.y + SLOT_REACH.bottom);
+    // ...and its name plate under it (at its full-map height: zoomed, the plate
+    // is smaller, so it always fits).
+    const p = roomPlate(r);
+    y1 = Math.max(y1, r.y + r.h, s.y + SLOT_REACH.bottom, p.y + p.h);
   }
   x0 -= FOCUS_PAD;
   y0 -= FOCUS_PAD;
@@ -91,12 +94,21 @@ export function focusBox(roomIds: readonly string[]): MapBox {
 }
 
 /**
+ * How much the camera magnifies the map to show `box`: the ONE camera scale.
+ * The transform uses it, and the name plates divide by it so they keep the
+ * same on-screen size at any zoom.
+ */
+export function cameraScale(box: MapBox): number {
+  return round(MAP_VIEWBOX.width / box.w, 4);
+}
+
+/**
  * The CSS transform that shows `box` in the map's frame (transform-origin 0 0):
  * move the box's corner to the origin, then scale it up to fill. Always the same
  * two functions, so a CSS transition eases between any two frames.
  */
 export function cameraTransform(box: MapBox): string {
-  const s = round(MAP_VIEWBOX.width / box.w, 4);
+  const s = cameraScale(box);
   const tx = round((-box.x / MAP_VIEWBOX.width) * 100, 3);
   const ty = round((-box.y / MAP_VIEWBOX.height) * 100, 3);
   return `scale(${s}) translate(${tx}%, ${ty}%)`;

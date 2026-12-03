@@ -14,8 +14,21 @@
 
 import { MAP_PICTURE_SRC, MAP_ROOMS, MAP_SKY_BAND_H, MAP_VIEWBOX, PLATE, roomPlate, roomSlot, type MapRoom } from './mapGeometry';
 
-export function MapSvg({ children }: { children?: React.ReactNode }) {
+export interface MapVisualProps {
+  children?: React.ReactNode;
+  /**
+   * The name plates under the camera: `scale` is 1 / the camera's scale, so a
+   * plate keeps the same on-screen size at any zoom (anchored at its top
+   * centre, just under its room); `rooms`, when given, are the only rooms whose
+   * plates show (the frame's focus while zoomed). Default: every plate, 1:1.
+   */
+  plates?: { scale: number; rooms?: readonly string[] };
+}
+
+export function MapSvg({ children, plates }: MapVisualProps) {
   const { width: W, height: H } = MAP_VIEWBOX;
+  const plateScale = plates?.scale ?? 1;
+  const plateRooms = plates?.rooms ? MAP_ROOMS.filter((r) => plates.rooms?.includes(r.id)) : MAP_ROOMS;
   const boiler = MAP_ROOMS.find((r) => r.id === 'map.boilerRoom');
   return (
     <svg
@@ -35,6 +48,23 @@ export function MapSvg({ children }: { children?: React.ReactNode }) {
           <stop offset="60%" stopColor="var(--map-window-light)" stopOpacity={0.14} />
           <stop offset="100%" stopColor="var(--map-window-light)" stopOpacity={0} />
         </radialGradient>
+        {/* The intensity's red edge (the old card vignette), drawn by SchoolMap
+            over the camera's frame, UNDER the figures. */}
+        <radialGradient id="map-vignette" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.55" stopColor="var(--atmos-edge, transparent)" stopOpacity={0} />
+          <stop offset="1" stopColor="var(--atmos-edge, transparent)" stopOpacity={1} />
+        </radialGradient>
+        {/* A crisp dark outline round each figure: its shape grown 2.5 units,
+            filled dark, drawn under it (MapCharacter). */}
+        <filter id="map-figure-outline" x="-15%" y="-15%" width="130%" height="130%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius={2.5} result="grown" />
+          <feFlood style={{ floodColor: 'var(--map-figure-edge)' }} result="edge" />
+          <feComposite in="edge" in2="grown" operator="in" result="outline" />
+          <feMerge>
+            <feMergeNode in="outline" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <linearGradient id="map-sky-tint" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="var(--map-sky)" stopOpacity={0.7} />
           <stop offset="100%" stopColor="var(--map-sky)" stopOpacity={0} />
@@ -52,11 +82,14 @@ export function MapSvg({ children }: { children?: React.ReactNode }) {
 
       {children}
 
-      {/* Plates last, so effects never hide a room's name. */}
-      {MAP_ROOMS.map((r) => {
+      {/* Plates last, so effects never hide a room's name. Plates sit clear of
+          every room (MapSvg.test), so they never cover a figure. */}
+      {plateRooms.map((r) => {
         const p = roomPlate(r);
+        const cx = p.x + p.w / 2;
+        const transform = plateScale === 1 ? undefined : `translate(${cx}px, ${p.y}px) scale(${plateScale}) translate(${-cx}px, ${-p.y}px)`;
         return (
-          <g key={r.id} className="map-plate">
+          <g key={r.id} className="map-plate" style={transform ? { transform } : undefined}>
             <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={6} fill="var(--map-plate)" stroke="var(--map-plate-edge)" strokeWidth={1.5} />
             <text
               x={p.x + p.w / 2}

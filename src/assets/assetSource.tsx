@@ -19,11 +19,11 @@ import type { ComponentType } from 'react';
 import type { CharacterId } from '../shared/cast';
 import { CHARACTER_IDS } from '../shared/cast';
 import { makeCharacterSvg, type CharacterVisualProps } from './characterSvgs';
-import { MapSvg } from './MapSvg';
+import { MapSvg, type MapVisualProps } from './MapSvg';
 import { WeatherSvg, type WeatherVisualProps } from './weatherSvgs';
 
 export type CharacterVisual = ComponentType<CharacterVisualProps>;
-export type MapVisual = ComponentType<{ children?: React.ReactNode }>;
+export type MapVisual = ComponentType<MapVisualProps>;
 export type WeatherVisual = ComponentType<WeatherVisualProps>;
 
 /** The contract an asset source fulfils. An image-file variant implements this. */
