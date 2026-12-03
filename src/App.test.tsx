@@ -32,9 +32,12 @@ function fakeRepo(): HistoryRepo {
 describe('App', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('renders the diary heading', () => {
+  it('renders the editorial hero headline and the wordmark', () => {
     render(<App repo={fakeRepo()} />);
-    expect(screen.getByRole('heading', { name: /my horror diary/i })).toBeInTheDocument();
+    // The editorial re-skin: the H1 is the diary-ish headline; the wordmark
+    // "My Horror Diary" is the top-bar brand link (not the headline).
+    expect(screen.getByRole('heading', { name: /dear diary, it turns/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /my horror diary/i })).toBeInTheDocument();
   });
 
   it('submits the journal form and plays the returned story', async () => {

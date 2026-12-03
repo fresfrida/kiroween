@@ -34,144 +34,281 @@ body {
   border: 0;
 }
 
-/* ---- Shell / hero ---- */
-.app-shell { min-height: 100dvh; padding: clamp(var(--space-4), 3vw, var(--space-8)); }
-
-.app-hero {
-  text-align: center;
-  padding-block: clamp(var(--space-5), 5vw, var(--space-8));
-  max-width: 48rem;
-  margin-inline: auto;
+/* ======================================================================
+ * Shell / top bar / full-bleed hero.
+ *
+ * The shell carries NO horizontal padding: the top bar and the hero bleed
+ * edge-to-edge, and the inner reading column's gutter lives on `.app-main`
+ * (and on the top bar's own inner row) instead. That keeps the full-bleed art
+ * truly full width with NO negative-margin breakout to mis-match the shell
+ * padding — the single most likely overflow regression — so there is never a
+ * horizontal scrollbar at any width.
+ *
+ * `--shell-gutter` is the one shared inner gutter; `--shell-spine` is the
+ * capped inner column (the ~1500px editorial spine) that text anchors to even
+ * when the art bleeds to 1920+.
+ * ====================================================================== */
+:root {
+  --shell-gutter: clamp(var(--space-4), 3vw, var(--space-8));
+  --shell-spine: 1500px;
 }
-/* The hero title, gilded. The engraved Cinzel face + a warm gilt gradient fill
-   (--gilt-hi -> --gilt -> --gilt-deep) read as embossed gold, replacing the old
-   purple neon glow. A dark 1px engraved edge (drop-shadow) keeps the letters
-   legible on the dark page even where the gradient runs light. The gradient is
-   static (no motion), so reduced motion needs nothing here. */
+
+.app-shell {
+  min-height: 100dvh;
+  overflow-x: clip; /* belt-and-braces: no horizontal scroll from any band */
+}
+
+/* ---- Thin top bar: wordmark left, two real anchors right ---- */
+.app-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--shell-spine);
+  margin-inline: auto;
+  padding: var(--space-4) var(--shell-gutter);
+}
+.app-topbar__brand {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  letter-spacing: 1px;
+  color: var(--gilt-hi);
+  text-decoration: none;
+  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+.app-topbar__nav { display: flex; align-items: center; gap: clamp(var(--space-3), 2vw, var(--space-5)); }
+.app-topbar__link {
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  text-decoration: none;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid transparent;
+  transition: color var(--t-fast), border-color var(--t-fast);
+}
+.app-topbar__link:hover { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--gilt) 60%, transparent); }
+.app-topbar__link:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; border-radius: 2px; }
+
+/* ======================================================================
+ * FULL-BLEED CINEMATIC HERO. The cover art is the lowest layer (bleeds to the
+ * viewport edges), a scrim gradient sits above it to GUARANTEE AA for the text,
+ * and the editorial copy (eyebrow / serif headline / italic subtitle / one CTA)
+ * anchors low-left on the capped inner spine so it never drifts to the far edge
+ * at 1920+. If the art is missing at build time, the --bg->--surface fallback
+ * band shows through (no broken <img>).
+ * ====================================================================== */
+.app-hero {
+  position: relative;
+  width: 100%;
+  min-height: clamp(26rem, 64vh, 46rem);
+  display: grid;
+  align-items: end; /* text anchored low, reference-style */
+  overflow: hidden;
+  isolation: isolate;
+  /* Fallback band behind a missing/slow image — never a bare black gap. */
+  background: linear-gradient(160deg, var(--surface) 0%, var(--bg) 70%);
+}
+.app-hero__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;        /* fills, never letterboxes */
+  object-position: center 32%; /* focal crop — keep the journal, not an empty corner */
+  user-select: none;
+}
+/* The legibility guarantee: an opaque-edge gradient on the TEXT side. At ≥0.82
+   opacity over the left band, --ink text measures AA regardless of the pixels
+   underneath (see .artifacts/editorial-hero-contrast.md). Not text-shadow. */
+.app-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 10, 18, 0.88) 0%,
+    rgba(12, 10, 18, 0.82) 26%,
+    rgba(12, 10, 18, 0.55) 48%,
+    rgba(12, 10, 18, 0.12) 74%,
+    rgba(12, 10, 18, 0) 100%
+  );
+}
+/* The intensity curdle veil also rides the hero (shared --soak), so the dial
+   tarnishes the cinematic cover before submit — layered over the scrim, under
+   the text. Decorative, opacity-only (static under reduced motion). */
+.app-hero__scrim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--soak, 0);
+  background:
+    radial-gradient(120% 90% at 30% 70%, color-mix(in srgb, var(--soak-color, var(--blood)) 60%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.32));
+  mix-blend-mode: multiply;
+  transition: opacity var(--t-slow) ease;
+}
+.app-hero__content {
+  position: relative;
+  z-index: 2; /* text sits above the scrim */
+  width: 100%;
+  max-width: var(--shell-spine);
+  margin-inline: auto;
+  padding: clamp(var(--space-6), 6vh, var(--space-8)) var(--shell-gutter);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.app-hero__eyebrow {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--toy-yellow);
+}
+/* The editorial headline, gilded (Cinzel, --font-title). One word italicised
+   like the reference. A dark engraved edge keeps the gradient fill legible even
+   where it runs light, layered on top of the AA-guaranteeing scrim. */
 .app-hero__title {
+  margin: 0;
+  max-width: 18ch;
   font-family: var(--font-title);
   font-weight: 700;
   font-size: var(--fs-hero);
   line-height: var(--lh-tight);
-  margin: 0;
-  letter-spacing: 1.5px;
-  /* Fallback colour for engines without background-clip:text (shows solid gilt
-     highlight, still legible); the clip below paints the gradient over it. */
-  color: var(--gilt-hi);
-  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 52%, var(--gilt-deep) 100%);
+  letter-spacing: 1px;
+  color: var(--gilt-hi); /* fallback where background-clip:text is unsupported */
+  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 54%, var(--gilt-deep) 100%);
   -webkit-background-clip: text;
           background-clip: text;
   -webkit-text-fill-color: transparent;
-  /* Dark engraved edge for legibility (the gradient is decoration, the edge is
-     what carries contrast on the dark page) + a faint warm gilt halo. */
   filter:
-    drop-shadow(0 1px 0 rgba(0, 0, 0, 0.75))
-    drop-shadow(0 0 14px color-mix(in srgb, var(--gilt) 28%, transparent));
+    drop-shadow(0 2px 2px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--gilt) 24%, transparent));
 }
-.app-hero__tag {
-  color: var(--ink-dim);
-  font-size: var(--fs-body);
-  margin-top: var(--space-3);
-  text-wrap: balance;
+.app-hero__title em { font-style: italic; }
+.app-hero__subtitle {
+  margin: 0;
+  max-width: 34ch;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+.app-hero__cta {
+  margin-top: var(--space-2);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* PHONE / narrow: the text sits over the full width, so the scrim flips to a
+   bottom-anchored dark band (180deg) where the copy lands, and the hero eases
+   its height. The headline wraps; nothing is cropped. */
+@media (max-width: 759px) {
+  .app-hero { min-height: clamp(22rem, 72vh, 34rem); }
+  .app-hero__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 10, 18, 0) 0%,
+      rgba(12, 10, 18, 0.2) 34%,
+      rgba(12, 10, 18, 0.7) 62%,
+      rgba(12, 10, 18, 0.9) 100%
+    );
+  }
+  .app-hero__title { max-width: 100%; }
 }
 
 /* ======================================================================
- * Page composition — the JOURNAL is the full-page HERO that COMMANDS the page.
- * Not a balanced grid: a single vertical hierarchy where the book is the
- * unmistakable subject and everything else defers to it.
+ * Page composition below the hero — ONE job per band, sequenced down the shared
+ * editorial spine with real whitespace, never four columns in a narrow void:
  *
- *   .app-hero-slot   <- the DIARY/book. On desktop it fills the first view; the
- *                       page IS the book. The ONE isolated slot a later 3D book
- *                       swaps into behind a flag (keep this seam clean).
- *   .app-write       <- the one thing you act on: a slim, quiet action band,
- *                       capped narrow and centred UNDER the hero so it never
- *                       competes for the eye.
- *   .app-support     <- the school map + Past-entries, subordinate. The map
- *                       stays visible per the brief but is a supporting panel,
- *                       not a rival column.
+ *   .app-write (#write)      <- the compose band: a refined full-width section,
+ *                               not a floating card in black.
+ *   .app-stage               <- story + map as ONE feature spread (story slot +
+ *                               map side by side on desktop, stacked on phone).
+ *   .app-history (#story-bank) <- past entries as the uniform nav-card row.
  *
- * Glance test (3–5s): book -> write+intensity -> supporting map/history.
- * One column, one max-width + centre line, no horizontal scroll at any width.
+ * All bands share `.app-main`: the capped spine + the one inner gutter, so the
+ * hero art can bleed full width while every readable band stays on the column.
  * `data-intensity` + `--soak` live on .app-shell and cascade to all of it.
  * ====================================================================== */
 .app-main {
-  max-width: 1200px;
+  width: 100%;
+  max-width: var(--shell-spine);
   margin-inline: auto;
+  padding: clamp(var(--space-6), 5vh, var(--space-8)) var(--shell-gutter);
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-6), 4vw, var(--space-8));
+  gap: clamp(var(--space-6), 5vw, calc(var(--space-8) * 1.5));
 }
 
-/* THE HERO SLOT — the book dominates the viewport. On desktop it reserves most
-   of the first screen so the page reads as "the book", with the action band
-   and support tier below the fold / on gentle scroll. The slot is the single
-   clean container the 3D book swaps into; hero styling lives here and on the
-   diary/journal-hero children, never scattered across the page.
-   `justify-items: center` + the inner size caps keep the book centred and
-   large but never edge-to-edge (comfortable margins, one dominant subject). */
-.app-hero-slot {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: clamp(26rem, 78vh, 52rem);
-  /* Centre the book in the first view; the surround is the dark page itself, so
-     the subject floats on quiet space rather than inside a competing card. */
-  padding-block: clamp(var(--space-4), 3vw, var(--space-6));
-}
-.app-hero-slot > * { width: 100%; }
-
-/* The action band: slim, quiet, clearly secondary. Capped narrow and centred so
-   it reads as "the one thing you do", not a second focal block beside the book.
-   It sits in a soft recessed surface so it groups as one band, not stray cards. */
+/* WRITE: a refined compose band. A soft recessed surface groups it as ONE band
+   (not stray cards); it reaches a comfortable editorial measure, not edge to
+   edge, so the textarea keeps a sane line length. */
 .app-write {
   width: 100%;
-  max-width: 44rem;
+  max-width: 54rem;
   margin-inline: auto;
 }
 
-/* The support tier: map + past-entries side by side on desktop, both plainly
-   subordinate to the hero above. The map keeps a modest column (it stays
-   visible per the brief) and history takes the rest — neither rivals the book.
-   A hairline rule above sets it off as a quiet footing under the composition. */
-.app-support {
+/* STAGE: the story slot and the map read as one feature spread. The story leads
+   (wider track), the map sits in its deliberate slot beside it on desktop and
+   stacks BELOW on phone portrait (per design steering). */
+.app-stage {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(18rem, 26rem) 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(16rem, 0.75fr);
   gap: clamp(var(--space-5), 3vw, var(--space-6));
   align-items: start;
-  padding-top: clamp(var(--space-5), 3vw, var(--space-6));
-  border-top: 1px solid color-mix(in srgb, var(--glow) 10%, #241f30);
 }
 .app-aside { min-width: 0; }
 .app-history { min-width: 0; }
 
+/* THE STORY SLOT — the ONE isolated container a later 3D book swaps into behind
+   a flag (keep this seam clean: hero/diary styling lives here and on the
+   diary/journal-hero children, not scattered). A container so the diary's
+   two-page spread can measure its own width and collapse independently. */
+.app-hero-slot {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+}
+.app-hero-slot > * { width: 100%; }
+
 /*
- * TABLET (760..1279): the book stays the hero; the support tier may still hold
- * two columns where it fits, else it stacks. The hero slot eases its min-height
- * so it does not strand a tall black gap on shorter tablet viewports.
+ * TABLET (760..1279): story + map stay side by side where width allows; the map
+ * track may narrow. Below 980px the spread collapses to one column (map under
+ * the story) so neither cramps.
  */
-@media (max-width: 1279px) {
-  .app-hero-slot { min-height: clamp(24rem, 64vh, 44rem); }
+@media (max-width: 979px) {
+  .app-stage { grid-template-columns: 1fr; }
 }
 
 /*
- * PHONE (<=759px): one column throughout. The hero STAYS dominant (it still
- * leads and fills the first view) but the open spread collapses to one column
- * (see the diary rules) and the support tier stacks map ABOVE history. No
- * horizontal scroll, no shrink-to-fit cramming — everything fills the column.
+ * PHONE (<=759px): one column throughout, generous band gaps. Map stacks BELOW
+ * the story (the slot leads). No horizontal scroll, no shrink-to-fit cramming.
  */
 @media (max-width: 759px) {
-  .app-main {
-    gap: clamp(var(--space-5), 7vw, var(--space-6));
-  }
-  .app-hero-slot {
-    min-height: clamp(20rem, 56vh, 34rem);
-    padding-block: var(--space-3);
-  }
-  .app-support {
-    grid-template-columns: 1fr;
-    gap: clamp(var(--space-5), 6vw, var(--space-6));
-  }
+  .app-main { gap: clamp(var(--space-6), 9vw, var(--space-8)); }
+  .app-stage { gap: clamp(var(--space-5), 6vw, var(--space-6)); }
 }
 
 /* ---- Cards / primitives ---- */
@@ -225,18 +362,29 @@ body {
 .badge--blood { background: var(--blood); color: #ffeaea; border-color: var(--blood-bright); }
 .badge--glow { color: var(--glow); border-color: var(--glow); box-shadow: var(--glow-ring); }
 
-/* ---- Write band: a vertical rhythm from mode -> entry -> intensity -> submit.
-   Deliberately QUIET and secondary to the book above — a soft translucent
-   surface and a single hairline edge (no heavy card border or drop shadow), so
-   it reads as the slim action strip, not a second focal block. ---- */
+/* ---- Write band: a vertical rhythm from label -> mode -> entry -> intensity
+   -> submit, in ONE refined full-width band (a soft recessed surface + a single
+   hairline edge), not a floating card in black. ---- */
 .app-write {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glow) 12%, #241f30);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gilt) 14%, #241f30);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2vw, var(--space-5));
+  padding: clamp(var(--space-5), 3vw, var(--space-6));
+  box-shadow: var(--shadow);
+}
+/* The section eyebrow: a small-caps label that names the band (editorial
+   grammar), matching the hero eyebrow's rhythm. */
+.app-write__label {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--toy-yellow);
 }
 
 /* ---- Mode toggle (Live AI / Story Bank) ---- */
@@ -798,41 +946,46 @@ body {
 .state--error .state__title { color: var(--danger-text); }
 
 /* ====================================================================== */
-/* JOURNAL-HERO empty state — the owner's own recreated shut-journal PHOTO as  */
-/* the dominant landing hero (public/journal-cover.png, web path). The image   */
-/* is the real asset; a dark spooky surround + a `--soak`-driven curdle veil    */
-/* keep it in the horror world and let the intensity dial tarnish the warm      */
-/* scene BEFORE submit (the veil reads the SAME shared --soak on .app-shell).   */
-/* The invitation copy sits below for everyone + screen readers; the image      */
-/* carries meaningful alt text. Static under reduced motion (no veil motion;    */
-/* the veil is opacity-only and transitions are neutralised in effects.css).    */
+/* EMPTY STAGE (journal-hero) — a quiet, inviting panel that sits in the story  */
+/* slot BEFORE a story plays. The cinematic cover art now lives in the full-    */
+/* bleed hero band above, so the stage no longer repeats it; it invites the     */
+/* first entry so the slot never reads as a marooned black box. A `--soak`-      */
+/* driven curdle tint still lets the dial tarnish the stage toward blood before */
+/* submit (the one shared --soak on .app-shell). Opacity-only, static under      */
+/* reduced motion.                                                              */
 /* ====================================================================== */
 .journal-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-4);
   width: 100%;
+  min-height: clamp(16rem, 36vh, 24rem);
+  overflow: hidden;
+  padding: clamp(var(--space-5), 3vw, var(--space-6));
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--gilt) 16%, #241f30);
+  background:
+    radial-gradient(120% 90% at 20% 15%, color-mix(in srgb, var(--glow) 8%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--surface-raised) 0%, var(--surface) 100%);
+  box-shadow: var(--shadow);
 }
 
-/* The hero frame: the DOMINANT object on the page — the shut journal cover,
-   sized to fill the hero slot and command the viewport. Its width floor
-   (clamp(30rem, 68vw, 60rem)) is far larger than the action band cap (44rem),
-   so the book unmistakably dwarfs everything else (hard size hierarchy, one
-   dominant subject). The photo is 16:9, so the frame holds that aspect and
-   never crops the diary. A dark rounded frame + deep shadow lift it off the
-   page and keep it spooky; the surround is the quiet dark page, not a card. */
+/* The 3D-book path (flag ON) still frames a canvas here; the 2D default no
+   longer uses __frame/__img. Kept so the flagged 3D slot is not broken. */
 .journal-hero__frame {
   position: relative;
   margin: 0;
-  width: clamp(30rem, 68vw, 60rem);
+  width: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid #241f30;
   box-shadow:
-    inset 0 0 70px 8px rgba(0, 0, 0, 0.45), /* vignette so the warm photo reads moody */
+    inset 0 0 70px 8px rgba(0, 0, 0, 0.45),
     0 30px 70px rgba(0, 0, 0, 0.62);
 }
 .journal-hero__img {
@@ -843,105 +996,122 @@ body {
   user-select: none;
 }
 
-/* The curdle veil over the cover photo: a blood wash + darkening that scales
-   with the shared `--soak` (cascaded from .app-shell). At --soak 0 it is barely
-   there (the warm, inviting cover); as the dial rises toward 5 the scene dims
-   and bleeds toward `--soak-color`, so the horror promise holds on the warm art
-   BEFORE a story even plays. Decorative, pointer-events:none; opacity-only, so
-   nothing animates under reduced motion. */
+/* The curdle tint over the empty stage: a blood wash + darkening that scales
+   with the shared `--soak`. At --soak 0 barely there; as the dial rises the
+   stage dims and bleeds toward `--soak-color`. Decorative, pointer-events:none;
+   opacity-only, so nothing animates under reduced motion. */
 .journal-hero__soak {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   border-radius: inherit;
   opacity: var(--soak, 0);
   background:
-    radial-gradient(120% 90% at 50% 60%, color-mix(in srgb, var(--soak-color, var(--blood)) 70%, transparent), transparent 72%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55));
+    radial-gradient(120% 90% at 50% 60%, color-mix(in srgb, var(--soak-color, var(--blood)) 55%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.4));
   mix-blend-mode: multiply;
   transition: opacity var(--t-slow) ease;
 }
 
-/* The invitation copy under the cover. */
-.journal-hero__invite { max-width: 34rem; }
-.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.6rem, 3vw, 2.4rem); color: var(--ink); }
+/* The invitation copy sits above the tint. */
+.journal-hero__invite { position: relative; z-index: 1; max-width: 42ch; }
+.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.8rem, 3.4vw, 2.8rem); color: var(--ink); margin: 0 0 var(--space-2); }
+.journal-hero .state__body { color: var(--ink-dim); margin: 0; line-height: var(--lh-body); }
 
-/* ---- History: a quiet "shelf" of past diaries under the stage ----
- * Secondary weight: a smaller, dimmer heading and a card wrapper that reads as
- * a shelf rather than a loud column. The list flows as a responsive grid of
- * compact cards (auto-fill) so many entries wrap into rows instead of stacking
- * into one tall rail that competes with the diary. */
-/* The shelf sits FLUSH on the page frame — no hard card border or box shadow,
-   so it is a quiet open shelf under the composition, not a box inside a box.
-   (The hairline divider above it, on .app-history, is the only separation.) */
-.history {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding-inline: 0;
-  padding-block: 0;
-}
+/* ======================================================================
+ * STORY BANK — past entries as the uniform NAV-CARD ROW (reference's bottom
+ * strip). A responsive grid of same-size cards via repeat(auto-fit, minmax()):
+ * 1 col phone -> 2–3 tablet -> 4–5 desktop. Each card is one open target with a
+ * quiet Hide control in the same corner; the <ul>/<button> keep list semantics
+ * and keyboard operability.
+ * ====================================================================== */
+.history { width: 100%; }
 .history__title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  /* One step below the stage headings — present, not shouting. */
-  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
-  color: var(--ink-dim);
-  letter-spacing: 0.3px;
-  margin: 0 0 var(--space-4);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  letter-spacing: 0.5px;
+  color: var(--gilt-hi);
+  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+  margin: 0 0 var(--space-5);
 }
-.history__empty { color: var(--ink-dim); }
+/* MANDATORY empty state: one full-width inviting prompt, never empty skeletons. */
+.history__empty {
+  color: var(--ink-dim);
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-body);
+  margin: 0;
+  padding: clamp(var(--space-5), 4vw, var(--space-6));
+  border: 1px dashed color-mix(in srgb, var(--gilt) 30%, #2c2638);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  text-align: center;
+}
 
-/* ONE card, uniform hairline-separated rows — not N cards. Each row is one
-   shared height; a hairline divides rows so the list reads as even stripes.
-   The row itself is the open target (one tap to open); a fixed Hide slot sits
-   in the SAME position on every row. */
-.history__list {
+.history__grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: clamp(var(--space-4), 2vw, var(--space-5));
 }
-.history__row {
+/* One card: a tidy same-size tile. The whole card is the open target; a Hide
+   control pins to the top-right of every card (same slot every time). */
+.history__card {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 3.5rem; /* one shared row height */
-  padding-inline: var(--space-3);
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gilt) 16%, #2c2638);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
-.history__row + .history__row {
-  border-top: 1px solid color-mix(in srgb, var(--ink-dim) 18%, transparent);
+.history__card.is-active {
+  border-color: color-mix(in srgb, var(--glow) 55%, transparent);
+  box-shadow: var(--glow-ring);
 }
-.history__row.is-active { background: color-mix(in srgb, var(--glow) 12%, transparent); }
+.history__card:hover { border-color: color-mix(in srgb, var(--gilt) 45%, transparent); }
 .history__open {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--space-3);
+  justify-content: space-between;
+  min-height: 7.5rem; /* one shared card height */
   text-align: left;
   background: transparent;
   border: 0;
-  padding-block: var(--space-2);
+  padding: var(--space-4);
+  /* leave room for the fixed Hide slot so the title never runs under it */
+  padding-right: calc(var(--space-4) + 3rem);
   color: var(--ink);
   cursor: pointer;
-  border-radius: var(--radius);
   transition: color var(--t-fast);
 }
 .history__open:hover .history__name { color: var(--gilt-hi); }
-.history__open:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+.history__open:focus-visible { outline: 3px solid var(--glow); outline-offset: -3px; border-radius: var(--radius-lg); }
 .history__name {
+  font-family: var(--font-display);
   font-weight: 600;
-  white-space: nowrap;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  /* clamp long titles to two lines so cards stay the same size */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition: color var(--t-fast);
 }
-.history__facts { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
+.history__facts { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .history__date { font-size: var(--fs-small); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 /* The rating as a consistent tinted pill (same shape everywhere). */
 .history__pill {
@@ -955,28 +1125,10 @@ body {
   border: 1px solid color-mix(in srgb, var(--glow) 45%, transparent);
   white-space: nowrap;
 }
-/* The one fixed action slot — same width + position on every row. */
-.history__action { flex-shrink: 0; display: flex; justify-content: flex-end; }
-.history__hide { min-height: 36px; padding-inline: var(--space-3); color: var(--ink-dim); }
+/* The one fixed action slot — top-right corner of every card. */
+.history__action { position: absolute; top: var(--space-2); right: var(--space-2); }
+.history__hide { min-height: 32px; padding-inline: var(--space-2); font-size: var(--fs-small); color: var(--ink-dim); }
 .history__hide:hover:not(:disabled) { color: var(--ink); }
-
-/* PHONE: when the row cramps, STACK — name on line 1 (full width), the
-   pill+date and the action share line 2. Never shrink the font or truncate. */
-@media (max-width: 759px) {
-  .history__row {
-    flex-wrap: wrap;
-    align-items: stretch;
-    padding-block: var(--space-2);
-  }
-  .history__open {
-    flex: 1 1 100%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-  }
-  .history__name { white-space: normal; }
-  .history__action { flex: 1 1 100%; justify-content: flex-start; }
-}
 
 /* PHONE (<=759px): the spread MUST collapse to a SINGLE page — no 2-up, no
    horizontal scroll. One column stacks the entry ABOVE the story (the photo
