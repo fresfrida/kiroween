@@ -156,6 +156,27 @@
   cursor: default;
 }
 
+/* Optional sound toggle — quiet chip, top-right, clear of the cover subject. */
+.intro__sound {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 3;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.intro__sound:focus-visible {
+  outline: 3px solid var(--glow);
+  outline-offset: 2px;
+}
+
 /* ───────────── Motion: only when the user allows it ───────────── */
 @media (prefers-reduced-motion: no-preference) {
   /* Very slow, subtle light flicker — a gentle brightness/opacity drift on the

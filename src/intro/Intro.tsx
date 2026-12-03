@@ -49,6 +49,11 @@ const SPECKS = Array.from({ length: SPECK_COUNT }, (_, i) => ({
 
 export function Intro({ onFinish }: IntroProps) {
   const [phase, setPhase] = useState<'idle' | 'turning'>('idle');
+  // Optional sound toggle — OFF by default. No audio asset is wired: we did not
+  // ship a sound because no clearly-free (CC0/public-domain) clip was sourced,
+  // so the toggle is inert by design (flipping it plays nothing). It is present
+  // per the brief so a licensed clip can be wired in one place later.
+  const [sound, setSound] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -100,6 +105,16 @@ export function Intro({ onFinish }: IntroProps) {
           />
         ))}
       </div>
+
+      {/* Optional sound toggle, OFF by default and inert (no audio wired). */}
+      <button
+        type="button"
+        className="intro__sound"
+        aria-pressed={sound}
+        onClick={() => setSound((s) => !s)}
+      >
+        {sound ? 'Sound: on' : 'Sound: off'}
+      </button>
 
       <div className="intro__content">
         {/* Red cue line; only visible (via CSS) during the turn. Announced to
