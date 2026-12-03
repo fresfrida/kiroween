@@ -158,6 +158,10 @@ body {
   margin-inline: auto;
   padding: clamp(var(--space-3), calc(2 * var(--vw)), var(--space-5)) var(--page-gutter) 0;
 }
+/* On the stage the wordmark header is visually hidden: keep it absolute, or
+   the relative position above wins, clip stops applying, and a focused brand
+   link scrolls its text into view at the top of the stage. */
+.page-header.visually-hidden { position: absolute; }
 .page-header__title { margin: 0; font-size: inherit; line-height: var(--lh-tight); }
 .page-header__brand {
   font-family: var(--font-title);
