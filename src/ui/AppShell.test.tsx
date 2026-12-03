@@ -170,6 +170,13 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
         aside={<div>map</div>} history={<div>bank</div>} intensity={2} soak={0} />,
     );
     expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'open');
+    // ...and when write mode comes back, its default applies, not the old choice.
+    rerender(
+      <AppShell mode="write" write={<textarea aria-label="entry" defaultValue="kept text" />} stage={<div>book</div>}
+        aside={<div>map</div>} history={<div>bank</div>} intensity={2} soak={0} />,
+    );
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
+    expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
   });
 
   it('Esc closes the drawer that has focus and returns focus to its handle', () => {

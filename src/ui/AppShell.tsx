@@ -109,6 +109,9 @@ export function AppShell({
   // until the visitor opens or closes one; their choice holds until the mode
   // next changes.
   const [choice, setChoice] = useState<{ mode: LayoutMode; drawers: Drawers } | null>(null);
+  // A mode change drops the choice, so an old one never comes back when the
+  // same mode returns later (React's reset-state-on-prop-change pattern).
+  if (choice && choice.mode !== mode) setChoice(null);
   const drawers = choice && choice.mode === mode ? choice.drawers : drawersFor(mode);
   const setDrawers = (next: Drawers) => setChoice({ mode, drawers: next });
   const toggleLeft = (panel: Exclude<LeftDrawer, null>) =>
