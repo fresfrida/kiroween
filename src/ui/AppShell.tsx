@@ -12,7 +12,7 @@
  *     .region-map    — the required 6-character school MAP.
  *     .region-bank   — the Story Bank shelf (history).
  *
- * Wide (>=1024 wide AND >=640 tall): map | BOOK | write, bank across the bottom.
+ * Wide (>=1100 wide AND >=640 tall): map | BOOK | write, bank across the bottom.
  * Narrower or shorter: one column, book -> write -> map -> bank (the DOM order,
  * so screen readers and phones read the book first, then the form). A soft
  * full-bleed background sits on the lowest layer (`position:fixed; z-index:-1`)

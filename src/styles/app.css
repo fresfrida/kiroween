@@ -39,7 +39,7 @@ body {
  * The OPEN BOOK is the hero: a <header> holds only the small wordmark (the h1);
  * <main> is a grid with NAMED AREAS whose DOM/reading order is
  *   BOOK (the diary) -> WRITE (the form) -> MAP -> BANK (history).
- * Wide (>=1024 wide AND >=640 tall) the cards SURROUND the book:
+ * Wide (>=1100 wide AND >=640 tall) the cards SURROUND the book:
  *   [ map ][   BOOK   ][ write ]
  *   [ bank across the full width ]
  * Narrower or shorter it is one column in the DOM order.
@@ -54,11 +54,13 @@ body {
 :root {
   --page-gutter: clamp(var(--space-4), 3vw, var(--space-8));
   --page-max: 72rem;
-  /* Wide layout: the side columns (map | write) and the room the page keeps
+  /* Wide layout: the side columns (map | write: the form needs a usable
+     textarea, so its column is a little wider) and the room the page keeps
      around the book vertically (header + meta + playback controls), so the
      open book fits the viewport height without the page scrolling. */
   --side-col: clamp(13rem, 16vw, 20rem);
-  --book-chrome: 12rem;
+  --write-col: clamp(17rem, 21vw, 23rem);
+  --book-chrome: 13.5rem;
   --book-max: 120rem;
 }
 
@@ -173,17 +175,20 @@ body {
   border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
 }
 
-/* WIDE (>=1024 wide AND >=640 tall): the cards SURROUND the book. Map on the
+/* WIDE (>=1100 wide AND >=640 tall): the cards SURROUND the book. (1100, not
+   1024: below it the centre column is narrower than the two-leaf threshold of
+   the story container query, so the book would fold to one leaf; one column
+   with a full two-leaf book reads better there.) Map on the
    left, the BOOK in the centre column (the hero, it takes the rest), the form on
    the right, the shelf across the bottom. The book is sized to the viewport
    height so both leaves show without scrolling the page. */
-@media (min-width: 1024px) and (min-height: 640px) {
+@media (min-width: 1100px) and (min-height: 640px) {
   .page-header { max-width: none; padding-inline: var(--space-4); }
   .page-main {
     max-width: none;
     padding: var(--space-4);
     gap: var(--space-4);
-    grid-template-columns: var(--side-col) minmax(0, 1fr) var(--side-col);
+    grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
     grid-template-areas:
       'map  story write'
       'bank bank  bank';
@@ -199,6 +204,18 @@ body {
   /* Taller leaves on a wide desk so the spread fills the stage height. */
   .region-story .diary__leaf {
     min-height: clamp(22rem, calc(100dvh - var(--book-chrome)), 44rem);
+  }
+  /* A COMPACT write card beside the book, so the submit button sits above the
+     fold: tighter plate and option padding, and a 4-line entry box (the same
+     height `rows=4` gives). Copy and behaviour are unchanged. */
+  .region-write { gap: var(--space-3); padding: var(--space-4); }
+  .region-write .journal-form { gap: var(--space-3); }
+  .region-write .mode-toggle__row { margin-block: var(--space-1); }
+  .region-write .mode-toggle__option { padding: var(--space-2); }
+  .region-write .journal-form__text {
+    min-height: 0;
+    height: calc(4lh + 2 * var(--space-3) + 4px);
+    padding: var(--space-3);
   }
 }
 
