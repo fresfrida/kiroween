@@ -437,9 +437,10 @@ body {
 /* PAPER TEXTURE (R17), all by code, no image file: a fine fibre GRAIN from an
    SVG feTurbulence noise (brown, low alpha) and a few FOXING spots (small warm
    radial blooms). Both are background layers, so they always paint UNDER the
-   ink. Worst-case grain pixel keeps ink at >= 6:1; the average stays ~11:1. */
+   ink. Grain alpha tops out at 0.18, so even the darkest grain pixel keeps
+   ink >= 8.9:1 and the dim ink >= 4.7:1 (WCAG AA); the paper averages ~11.9:1. */
 .diary {
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0.55 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0.28 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --paper-foxing:
     radial-gradient(1.4rem 1.1rem at 14% 78%, color-mix(in srgb, var(--diary-paper-edge) 70%, transparent), transparent 70%),
     radial-gradient(0.9rem 0.8rem at 82% 18%, color-mix(in srgb, var(--diary-paper-edge) 65%, transparent), transparent 70%),
