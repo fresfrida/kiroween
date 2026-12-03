@@ -68,6 +68,21 @@
    */
   --damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%234a8fe7' stroke-width='2' stroke-opacity='0.5'%3E%3Cpath d='M60 6c-10 14-10 26 0 36 10-10 10-22 0-36zM6 60c14-10 26-10 36 0-10 10-22 10-36 0zM60 114c10-14 10-26 0-36-10 10-10 22 0 36zM114 60c-14 10-26 10-36 0 10-10 22-10 36 0z'/%3E%3Cpath d='M30 30q15 0 30 15M90 30q-15 0-30 15M30 90q15 0 30-15M90 90q-15 0-30-15'/%3E%3C/g%3E%3Cg fill='%23c9a24a' fill-opacity='0.55'%3E%3Ccircle cx='60' cy='60' r='6'/%3E%3Ccircle cx='30' cy='30' r='3'/%3E%3Ccircle cx='90' cy='30' r='3'/%3E%3Ccircle cx='30' cy='90' r='3'/%3E%3Ccircle cx='90' cy='90' r='3'/%3E%3C/g%3E%3C/svg%3E");
 
+  /*
+   * School map tokens (brief 01f). The map is the Owner's painting of the
+   * school, graded dark grey ("gloomy and sinister"); these keep everything
+   * drawn over it cold and grey so nothing warms it back up.
+   */
+  --map-ground: #141417; /* under the picture (shows only if it fails to load) */
+  --map-plate: #26262b; /* room name plates: dark grey */
+  --map-plate-edge: #4a4a52; /* plate hairline */
+  --map-plate-ink: #e6e3dc; /* plate text: off-white, >= 4.5:1 on --map-plate */
+  --map-window-light: #b9c8d6; /* the faint cold light each figure stands in */
+  --map-sky: #0e2a2c; /* dark teal over the sky band (the storm reads in it) */
+  --map-room-active: #d8d4cc; /* thin pale outline round the active room */
+  --map-grate: #6b6b73; /* the boiler-room grate bars */
+  --map-dark: #050507; /* the room light going out (flicker) */
+
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);
      each falls back to a close system stack if a face fails to load. */

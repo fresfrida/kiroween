@@ -1009,12 +1009,12 @@ body {
   transition: background var(--t-slow);
 }
 .school-map { position: relative; width: 100%; z-index: var(--z-map); overflow: hidden; }
-/* The map camera (SchoolMap + mapFocus.ts): the whole map in its own 600:240
-   shape, moved and scaled to frame the active beat's rooms. The frame above
-   clips it, so nothing spills over the card; weather and vignette sit outside
-   and stay unzoomed. Instant under reduced motion (global transition gate). */
+/* The map camera (SchoolMap + mapFocus.ts): the whole map in its own shape
+   (aspect-ratio set inline from MAP_VIEWBOX), moved and scaled to frame the
+   active beat's rooms. The frame above clips it, so nothing spills over the
+   card; weather and vignette sit outside and stay unzoomed. Instant under
+   reduced motion (global transition gate). */
 .school-map__camera {
-  aspect-ratio: 600 / 240;
   transform-origin: 0 0;
   transition: transform 600ms ease;
 }

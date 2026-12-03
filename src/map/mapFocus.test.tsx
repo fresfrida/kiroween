@@ -67,9 +67,9 @@ describe('focusBox', () => {
   });
 
   it('falls back to the whole map when the rooms span it', () => {
-    expect(focusBox(['map.classroom', 'map.boilerRoom'])).toEqual(FULL_MAP);
-    // Both bottom rooms would be a barely-there zoom: the whole map instead.
-    expect(focusBox(['map.backRow', 'map.boilerRoom'])).toEqual(FULL_MAP);
+    // The tower and the basement span the picture top to bottom: a zoom under
+    // MIN_ZOOM would be a barely-there nudge, so the whole map instead.
+    expect(focusBox(['map.office', 'map.boilerRoom'])).toEqual(FULL_MAP);
   });
 
   it('pads the rooms', () => {
@@ -84,7 +84,8 @@ describe('cameraTransform', () => {
     expect(cameraTransform(FULL_MAP)).toBe('scale(1) translate(0%, 0%)');
   });
   it('scales up and moves the frame corner to the origin', () => {
-    expect(cameraTransform({ x: 150, y: 60, w: 300, h: 120 })).toBe('scale(2) translate(-25%, -25%)');
+    const { width: W, height: H } = MAP_VIEWBOX;
+    expect(cameraTransform({ x: W / 4, y: H / 4, w: W / 2, h: H / 2 })).toBe('scale(2) translate(-25%, -25%)');
   });
 });
 

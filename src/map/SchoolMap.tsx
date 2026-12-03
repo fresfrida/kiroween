@@ -18,7 +18,7 @@ import { CAST, getCharacter } from '../shared/cast';
 import type { Intensity, MapEffect } from '../shared/timeline';
 import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
-import { MAP_ROOMS, roomSlot } from '../assets/MapSvg';
+import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/MapSvg';
 import { MapCharacter } from './MapCharacter';
 import { cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm } from './EffectPrimitives';
@@ -39,7 +39,10 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
 
   return (
     <div className="school-map" style={{ zIndex: 'var(--z-map)' }}>
-      <div className="school-map__camera" style={{ transform: cameraTransform(focus) }}>
+      <div
+        className="school-map__camera"
+        style={{ transform: cameraTransform(focus), aspectRatio: `${MAP_VIEWBOX.width} / ${MAP_VIEWBOX.height}` }}
+      >
         <MapVisual>
           {CAST.map((c) => {
             const slot = SLOT_BY_POSITION[c.mapPositionId];
