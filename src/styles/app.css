@@ -196,15 +196,31 @@ body {
   .region-map { align-self: start; max-width: none; }
   .region-write { align-self: start; max-width: none; }
   .region-story { align-self: start; }
-  /* The book: as wide as the column allows, but never wider than the height
-     can carry (a two-leaf spread is ~1.5x as wide as it is tall), and capped. */
+  /* The book: as wide as the column allows, but never taller than the height
+     can carry, and capped. The photo is 16:9 and bleeds out by its desk margins
+     (below), so a column of width C shows a book (C + 2 gaps) / (1 - covers)
+     wide and 9/16 of that tall: C <= (100dvh - chrome) x 16/9 x 0.828 ~ x1.45. */
   .region-story .diary {
-    max-width: min(100%, calc((100dvh - var(--book-chrome)) * 1.5), var(--book-max));
+    max-width: min(100%, calc((100dvh - var(--book-chrome)) * 1.45), var(--book-max));
   }
-  /* Taller leaves on a wide desk so the spread fills the stage height. */
-  .region-story .diary__leaf {
-    min-height: clamp(22rem, calc(100dvh - var(--book-chrome)), 44rem);
+  /* The photo book reaches OUT under the side cards by exactly its desk margin
+     on each side (+ the grid gap), so each card's inner edge meets the book's
+     cover edge and never reaches the gold page frame: the cards look laid ON the
+     book. With column C and gap g the book is (C + 2g) / (1 - left - right). */
+  .region-story .diary__book--photo {
+    --pic-bleed-base: calc((100% + 2 * var(--space-4)) / (1 - var(--pic-cover-l) - var(--pic-cover-r)));
+    margin-left: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-l) + var(--space-4)));
+    margin-right: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-r) + var(--space-4)));
   }
+  .region-map,
+  .region-write {
+    position: relative;
+    z-index: calc(var(--z-ui) + 1);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.55),
+      0 2px 10px color-mix(in srgb, var(--gilt-deep) 35%, transparent);
+  }
+  .region-map { border-radius: var(--radius-lg); }
   /* A COMPACT write card beside the book, so the submit button sits above the
      fold: tighter plate and option padding, and a 4-line entry box (the same
      height `rows=4` gives). Copy and behaviour are unchanged. */
