@@ -1,9 +1,13 @@
 /**
- * Past entries — ONE card of uniform, hairline-separated rows (never N separate
- * cards). Every row shares one height and the SAME column rhythm: title + a
- * tinted rating pill + Singapore-style date on the left, and ONE fixed action
- * slot (Hide) in the same position on the right of every row. Opening is one
- * tap on the row; hiding uses the repo's hide marker (never deletes).
+ * Past entries — the "Story Bank" uniform NAV-CARD ROW. A horizontally even
+ * grid of same-size cards (title + intensity badge + date), one per saved
+ * story, like the reference's bottom strip. Each card is one open target; a
+ * quiet Hide control sits in the same corner of every card (the repo's hide
+ * marker, never a delete). The <ul> of <button>s keeps list semantics and
+ * keyboard operability — only the visual rhythm changes from rows to cards.
+ *
+ * A brand-new visitor has NO entries, so the empty state is mandatory: a single
+ * full-width inviting prompt, never a row of empty skeletons.
  *
  * Lists saved entries from the data layer (newest first); selecting one replays
  * its stored timeline without a new API call.
@@ -12,7 +16,6 @@
 import type { DiaryEntry } from '../data/historyRepo';
 import { INTENSITY_LABELS } from '../shared/timeline';
 import { Button } from './Button';
-import { Card } from './Card';
 
 interface HistoryDrawerProps {
   entries: DiaryEntry[];
@@ -28,14 +31,16 @@ function formatDate(iso: string): string {
 
 export function HistoryDrawer({ entries, activeId, onOpen, onHide }: HistoryDrawerProps) {
   return (
-    <Card className="history" aria-label="Past diary entries">
-      <h2 className="history__title">Past entries</h2>
+    <div className="history" aria-label="Past diary entries">
+      <h2 className="history__title">Story Bank</h2>
       {entries.length === 0 ? (
-        <p className="history__empty">No entries yet. Your first story appears here.</p>
+        <p className="history__empty">
+          No entries yet. Write tonight&rsquo;s entry above and your first story is kept here.
+        </p>
       ) : (
-        <ul className="history__list">
+        <ul className="history__grid">
           {entries.map((e) => (
-            <li key={e.id} className={`history__row ${e.id === activeId ? 'is-active' : ''}`}>
+            <li key={e.id} className={`history__card ${e.id === activeId ? 'is-active' : ''}`}>
               <button
                 type="button"
                 className="history__open"
@@ -57,6 +62,6 @@ export function HistoryDrawer({ entries, activeId, onOpen, onHide }: HistoryDraw
           ))}
         </ul>
       )}
-    </Card>
+    </div>
   );
 }
