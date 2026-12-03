@@ -13,7 +13,7 @@
  * viewBox never change.
  */
 
-import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/MapSvg';
+import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { getCharacter } from '../shared/cast';
 import type { MapEffect } from '../shared/timeline';
 

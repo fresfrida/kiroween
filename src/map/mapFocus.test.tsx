@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/MapSvg';
+import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { CAST } from '../shared/cast';
 import type { MapEffect } from '../shared/timeline';
 import { MapCharacter } from './MapCharacter';

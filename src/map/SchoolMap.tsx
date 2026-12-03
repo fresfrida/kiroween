@@ -18,7 +18,7 @@ import { CAST, getCharacter } from '../shared/cast';
 import type { Intensity, MapEffect } from '../shared/timeline';
 import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
-import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/MapSvg';
+import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { MapCharacter } from './MapCharacter';
 import { cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, FlickerLight, KaputEyes, LockedDoorCracks, Storm } from './EffectPrimitives';

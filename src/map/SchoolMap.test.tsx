@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SchoolMap } from './SchoolMap';
 import { cameraTransform, focusBox } from './mapFocus';
-import { MAP_VIEWBOX } from '../assets/MapSvg';
+import { MAP_VIEWBOX } from '../assets/mapGeometry';
 
 describe('SchoolMap', () => {
   it('renders only the effects a beat names, and gated by intensity', () => {

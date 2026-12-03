@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MAP_PICTURE_SRC, MAP_ROOMS, MAP_VIEWBOX, MapSvg, roomPlate, roomSlot } from './MapSvg';
+import { MapSvg } from './MapSvg';
+import { MAP_PICTURE_SRC, MAP_ROOMS, MAP_VIEWBOX, roomPlate, roomSlot } from './mapGeometry';
 import { SLOT_REACH } from '../map/mapFocus';
 import { CAST } from '../shared/cast';
 

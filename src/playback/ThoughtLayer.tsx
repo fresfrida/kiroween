@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Thought } from '../shared/timeline';
-import { MAP_ROOMS, roomSlot, MAP_VIEWBOX } from '../assets/MapSvg';
+import { MAP_ROOMS, roomSlot, MAP_VIEWBOX } from '../assets/mapGeometry';
 import { placeBubbles, type SlotPositions, type Viewport } from './placeBubbles';
 import { ThoughtBubble } from './ThoughtBubble';
 
