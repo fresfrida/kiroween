@@ -24,12 +24,40 @@ export function BankLoadingState() {
   );
 }
 
+/**
+ * The opening invitation: a CLOSED ornate fairy-tale book sitting where the
+ * diary will open. Pure presentation — an ornate cover with a gilt frame and
+ * corner flourishes, a spine on the gutter (left) side, a gilt title, and a
+ * soft stack of closed page edges down the fore-edge. Every layer is decorative
+ * (`aria-hidden`); the real copy stays in the text block for screen readers.
+ * Static under reduced motion (the gentle cover sheen is gated in effects.css).
+ */
 export function EmptyState() {
   return (
-    <Card className="state state--empty">
-      <p className="state__title">Dear diary&hellip;</p>
-      <p className="state__body">Write an ordinary school day. Pick how dark it turns. The diary writes back.</p>
-    </Card>
+    <div className="state state--empty closed-book" role="status">
+      <div className="closed-book__volume" aria-hidden="true">
+        <span className="closed-book__pages" />
+        <span className="closed-book__spine" />
+        <span className="closed-book__cover">
+          <span className="closed-book__frame" />
+          <span className="closed-book__corner closed-book__corner--tl" />
+          <span className="closed-book__corner closed-book__corner--tr" />
+          <span className="closed-book__corner closed-book__corner--bl" />
+          <span className="closed-book__corner closed-book__corner--br" />
+          <span className="closed-book__sheen" />
+          <span className="closed-book__plate">
+            <span className="closed-book__plate-rule" />
+            <span className="closed-book__title">My Horror Diary</span>
+            <span className="closed-book__plate-rule" />
+          </span>
+          <span className="closed-book__clasp" />
+        </span>
+      </div>
+      <div className="closed-book__invite">
+        <p className="state__title">Dear diary&hellip;</p>
+        <p className="state__body">Write an ordinary school day. Pick how dark it turns. The diary writes back.</p>
+      </div>
+    </div>
   );
 }
 

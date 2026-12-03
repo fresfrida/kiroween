@@ -1,14 +1,15 @@
 /**
- * Website layout shell — a full-width hero over a calm, two-tier composition,
+ * Website layout shell — a full-width hero over a calm, stacked composition,
  * no app chrome (no tab bar, no phone frame, no narrow centred column).
  *
- * Tier 1 (`.app-main`): the working surface. A slim control RAIL (`.app-write`)
- * beside the STAGE (`.app-stage`), where the vintage diary is the centrepiece
- * and the school map is a supporting element. Columns/placement come from
- * app.css; this only names the regions.
+ * Tier 1 (`.app-stage`): the HERO. The vintage-diary storybook, large and
+ * centred-ish, with the school map as a supporting panel beside/below it.
+ * Tier 2 (`.app-write`): the entry controls as a secondary BAND under the
+ * diary — the "Your school day" box and the mode toggle read as a quieter
+ * working strip, not a competing side column.
+ * Tier 3 (`.app-history`): "Past entries" as a quiet shelf under everything.
  *
- * Tier 2 (`.app-history`): "Past entries" as a secondary shelf UNDER the stage,
- * full width but visually quieter — never a fourth column fighting the diary.
+ * Columns/placement come from app.css; this only names and orders the regions.
  */
 
 import type { ReactNode } from 'react';
@@ -25,11 +26,11 @@ export function AppShell({ hero, write, stage, history }: AppShellProps) {
     <div className="app-shell">
       <header className="app-hero">{hero}</header>
       <main className="app-main">
-        <section className="app-write" aria-label="Write your diary entry">
-          {write}
-        </section>
         <section className="app-stage" aria-label="Story and school map">
           {stage}
+        </section>
+        <section className="app-write" aria-label="Write your diary entry">
+          {write}
         </section>
       </main>
       <aside className="app-history" aria-label="Past entries">
