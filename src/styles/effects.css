@@ -144,6 +144,7 @@
  * becomes a static overcast: rain holds still, lightning holds OFF (no strobe).
  */
 @media (prefers-reduced-motion: reduce) {
+  .blood-drop,
   .fx-fade,
   .fx-flicker,
   .fx-drip,

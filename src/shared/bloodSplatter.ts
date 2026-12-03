@@ -30,7 +30,7 @@ export type DropKind = 'drop' | 'spray' | 'drip';
 export type DropTone = 'blood' | 'bright';
 
 export interface Satellite {
-  /** Offset from the drop centre, % of page width / height. */
+  /** Offset from the drop centre, both axes in % of the page WIDTH. */
   dx: number;
   dy: number;
   /** Radius, % of page width. */

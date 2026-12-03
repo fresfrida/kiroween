@@ -39,6 +39,8 @@ import { useDiaryReveal } from '../playback/useDiaryReveal';
 import { accumulate } from '../playback/DiaryWriter';
 import { useBookPages, type BookItem } from '../playback/useBookPages';
 import { PersonaDrawer } from '../playback/PersonaDrawer';
+import { BloodSplatter } from '../playback/BloodSplatter';
+import { splatterPlan } from '../shared/bloodSplatter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
 import { PageState } from './states';
@@ -178,6 +180,13 @@ export function ReadingView({
   }, [left.pages.length]);
 
   const freshKey = flat.length ? flat[flat.length - 1].key : null;
+  // Blood on the pages, only while a story plays: more with every beat that has
+  // started to show, from the one splatter rule (seeded by the story title).
+  const beatsRevealed = flat.length ? pb.index + 1 : 0;
+  const splatter = useMemo(
+    () => (story ? splatterPlan({ intensity, beatsRevealed, seed: story.title }) : null),
+    [story, intensity, beatsRevealed],
+  );
   // The state copy written on the right page when no story is playing.
   const pageState = status === 'empty' || status === 'playing' ? null : status;
 
@@ -253,6 +262,12 @@ export function ReadingView({
           />
           <span className="diary__soak diary__soak--left" aria-hidden="true" />
           <span className="diary__soak diary__soak--right" aria-hidden="true" />
+          {splatter && (
+            <>
+              <BloodSplatter side="left" drops={splatter.left} />
+              <BloodSplatter side="right" drops={splatter.right} />
+            </>
+          )}
           {/* LEFT leaf — the date + the visitor's own plain entry. */}
           <div className="diary__leaf diary__leaf--left">
             <span className="diary__corner diary__corner--tl" aria-hidden="true" />

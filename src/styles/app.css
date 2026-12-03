@@ -905,20 +905,42 @@ body {
   left: calc((var(--pic-r-x0) + var(--page-inset-x) - var(--pic-shift)) * var(--pic-scale));
   width: calc((var(--pic-r-x1) - var(--pic-r-x0) - 2 * var(--page-inset-x)) * var(--pic-scale));
 }
-/* The soak tint, clipped to the two page frames (not the desk or the coil). */
-.diary__book--photo .diary__soak {
+/* THE PAGE AREAS (the two gold page frames, not the desk or the coil): the
+   soak tint and the blood splatter both sit exactly here, ABOVE the paper and
+   BELOW the text (leaves are z 3). */
+.diary__book--photo .diary__soak,
+.diary__book--photo .blood-splatter {
+  position: absolute;
   inset: auto;
   top: var(--pic-y0);
   height: calc(var(--pic-y1) - var(--pic-y0));
   border-radius: 4px;
 }
-.diary__book--photo .diary__soak--left {
+.diary__book--photo .diary__soak--left,
+.diary__book--photo .blood-splatter--left {
   left: calc((var(--pic-l-x0) - var(--pic-shift)) * var(--pic-scale));
   width: calc((var(--pic-l-x1) - var(--pic-l-x0)) * var(--pic-scale));
 }
-.diary__book--photo .diary__soak--right {
+.diary__book--photo .diary__soak--right,
+.diary__book--photo .blood-splatter--right {
   left: calc((var(--pic-r-x0) - var(--pic-shift)) * var(--pic-scale));
   width: calc((var(--pic-r-x1) - var(--pic-r-x0)) * var(--pic-scale));
+}
+/* The splatter SVG: above the soak, below the text, never interactive. */
+.blood-splatter {
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* A new drop LANDS: a quick scale-in when its beat is revealed (off under
+   reduced motion, see effects.css). */
+.blood-drop {
+  transform-box: view-box;
+  animation: blood-land 180ms ease-out both;
+}
+@keyframes blood-land {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); }
 }
 /* Type on the picture: every diary size follows the book (--fs-page). */
 .diary__book--photo .diary__body { font-size: var(--fs-page); }
@@ -1403,7 +1425,9 @@ body {
   .diary__book--photo[data-visible-leaf='right'] { --pic-shift: 51.5%; }
   .diary__book--photo .diary__leaf { border-top: 0; border-radius: 0; }
   .diary__book--photo[data-visible-leaf='right'] .diary__soak--left,
-  .diary__book--photo[data-visible-leaf='left'] .diary__soak--right { display: none; }
+  .diary__book--photo[data-visible-leaf='left'] .diary__soak--right,
+  .diary__book--photo[data-visible-leaf='right'] .blood-splatter--left,
+  .diary__book--photo[data-visible-leaf='left'] .blood-splatter--right { display: none; }
   /* The single-page toggle appears above the leaf (its own row, no overlap). */
   .diary__spread-toggle {
     display: flex;

@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReadingView } from './ReadingView';
 import { diarySoak } from '../shared/diarySoak';
 import { CAST } from '../shared/cast';
+import { splatterPlan } from '../shared/bloodSplatter';
 import type { Intensity, Timeline } from '../shared/timeline';
 
 function timelineWithThought(): Timeline {
@@ -264,5 +265,35 @@ describe('ReadingView — the photo book (brief 01c)', () => {
     // The text still lives in the two leaves laid over the picture.
     expect(within(book.querySelector('.diary__leaf--left') as HTMLElement).getByText('I went to class.')).toBeInTheDocument();
     expect(within(book.querySelector('.diary__leaf--right') as HTMLElement).getByText(/dear diary, today began\./i)).toBeInTheDocument();
+  });
+});
+
+describe('ReadingView — blood splatter on the pages (brief 01 Part B)', () => {
+  it('splatters both page areas while a story plays at level 2 and up', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={5} />);
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    const left = book.querySelector('svg.blood-splatter--left') as SVGSVGElement;
+    const right = book.querySelector('svg.blood-splatter--right') as SVGSVGElement;
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    // Exactly the drops the one rule hands out for one revealed beat.
+    const plan = splatterPlan({ intensity: 5, beatsRevealed: 1, seed: 'A quiet day that was not' });
+    expect(left.querySelectorAll('g.blood-drop')).toHaveLength(plan.left.length);
+    expect(right.querySelectorAll('g.blood-drop')).toHaveLength(plan.right.length);
+  });
+
+  it('has no splatter at level 1', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={1} />);
+    expect(container.querySelector('.blood-splatter')).toBeNull();
+  });
+
+  it('has no splatter while the book waits (empty, loading, error)', () => {
+    for (const status of ['empty', 'loading', 'error'] as const) {
+      const { container, unmount } = render(<ReadingView status={status} intensity={5} entry="x" />);
+      expect(container.querySelector('.blood-splatter')).toBeNull();
+      unmount();
+    }
   });
 });
