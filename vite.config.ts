@@ -50,7 +50,7 @@ export default defineConfig({
         // title, toy labels and diary ink), so precaching them keeps the shell
         // whole offline. The story API is still NEVER cached (denylist below +
         // no runtime rule), so no key or story response is ever held.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2,webmanifest}'],
         // Belt-and-braces: never let a navigation fallback or any route serve
         // /api/* from the cache. Story generation stays strictly online-only.
         navigateFallbackDenylist: [/^\/api\//],

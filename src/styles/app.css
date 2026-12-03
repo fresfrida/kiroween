@@ -833,6 +833,23 @@ body {
   overflow: hidden;
   border-radius: 6px;
 }
+/* FALLBACK PAPER under the picture (fail visibly, never ink on the dark
+   backdrop): if /journal-open.webp is missing, slow or blocked, this plain
+   parchment fills the book from cover edge to cover edge, so the text keeps its
+   AA pair (ink on --diary-paper ~11.9:1). It stops at the cover edges, so the
+   desk margins still fade into the backdrop. The picture paints over it. */
+.diary__book--photo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--pic-cover-l) * 100% - var(--pic-shift)) * var(--pic-scale));
+  width: calc((1 - var(--pic-cover-l) - var(--pic-cover-r)) * 100% * var(--pic-scale));
+  z-index: 0;
+  background: var(--diary-paper);
+  border-radius: 4px;
+  pointer-events: none;
+}
 .diary__photo {
   position: absolute;
   top: 0;
