@@ -1,49 +1,72 @@
 /**
- * Reading view: the story playing out beside/above the school map. It owns the
- * playback hook for the given timeline and composes the diary writer, the map
- * (with the active beat's effects), the thought layer and the controls. No
- * story logic beyond wiring the hook's output to presentational components.
+ * Reading view — the DIARY stage (hero). It owns the playback hook for the
+ * given timeline and composes the diary writer, the persona drawer and the
+ * controls. The school MAP is NOT here: it lives in the persistent map rail
+ * (AppShell `aside`), driven by the same playback via `onBeatChange`, so there
+ * is ONE map on the page in every phase.
  *
- * Layout: the map sits on the lower layer; diary text and controls on the upper
- * layer (z-index tokens + app.css grid). The data-intensity attribute drives the
- * atmosphere palette tokens.
+ * Layout: this is the stage column; the diary text and controls ride the upper
+ * (`--z-ui`) layer. The data-intensity attribute drives the atmosphere palette.
  */
 
 import { useEffect, useRef } from 'react';
-import type { Intensity, Timeline } from '../shared/timeline';
-import { useStoryPlayback } from '../playback/useStoryPlayback';
+import type { Intensity, MapEffect, Thought, Timeline } from '../shared/timeline';
+import { useStoryPlayback, type Playback } from '../playback/useStoryPlayback';
 import { useDiaryReveal } from '../playback/useDiaryReveal';
 import { DiaryWriter } from '../playback/DiaryWriter';
 import { PersonaDrawer } from '../playback/PersonaDrawer';
 import { PlaybackControls } from '../playback/PlaybackControls';
-import { ThoughtLayer } from '../playback/ThoughtLayer';
-import { SchoolMap } from '../map/SchoolMap';
-import { getWeatherVisual } from '../assets/assetSource';
 import { Badge } from './Badge';
 import type { StorySource } from '../data/storyApi';
 
 interface ReadingViewProps {
   timeline: Timeline;
   intensity: Intensity;
+  /** The lifted playback (App drives the one map rail from it). Optional: when
+   *  omitted (e.g. in isolation tests) the view runs its own playback. */
+  playback?: Playback;
   /** Which mode produced this story (badge). Carried outside the Timeline. */
   source?: StorySource;
   /** In-theme note explaining an approximate Story-Bank match, if any. */
   note?: string;
+  /** Lifts the active beat's map effects + thoughts up to the persistent map rail. */
+  onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[] }): void;
 }
+
+const NOOP = () => {};
 
 const SOURCE_LABEL: Record<StorySource, string> = {
   live: 'Live AI',
   bank: 'Story Bank',
 };
 
-export function ReadingView({ timeline, intensity, source, note }: ReadingViewProps) {
-  const pb = useStoryPlayback(timeline);
+export function ReadingView({
+  timeline,
+  intensity,
+  playback,
+  source,
+  note,
+  onBeatChange = NOOP,
+}: ReadingViewProps) {
+  // Always call the hook (rules of hooks); use the lifted playback when App
+  // supplies one, else fall back to a self-owned playback for isolation tests.
+  const ownPlayback = useStoryPlayback(playback ? null : timeline);
+  const pb = playback ?? ownPlayback;
   const reveal = useDiaryReveal(intensity, pb.reducedMotion);
-  const Weather = getWeatherVisual();
-  const activeEffects = pb.beat?.mapEffects ?? [];
-  const activeThoughts = pb.isSurprise || pb.revealedLines >= (pb.beat?.diaryLines.length ?? 0)
-    ? pb.beat?.thoughts ?? []
-    : [];
+  const beat = pb.beat;
+  const lineCount = beat?.diaryLines.length ?? 0;
+  const thoughtsRevealed = pb.isSurprise || pb.revealedLines >= lineCount;
+
+  // Feed the persistent map rail with this beat's effects + thoughts. The map
+  // itself lives in AppShell `aside`; this keeps a single map on the page. The
+  // effect depends on the primitive playback cursor (not freshly-built arrays)
+  // so it fires once per real beat/reveal change, never on every render.
+  useEffect(() => {
+    onBeatChange({
+      mapEffects: beat?.mapEffects ?? [],
+      thoughts: thoughtsRevealed ? beat?.thoughts ?? [] : [],
+    });
+  }, [onBeatChange, beat, thoughtsRevealed]);
 
   // Keep the newest diary line in view as the entry accumulates. The scroll is
   // confined to the diary panel (overflow in CSS), so the page itself never
@@ -61,11 +84,7 @@ export function ReadingView({ timeline, intensity, source, note }: ReadingViewPr
       {/* The story card, re-skinned as a blood-soakable vintage diary. The
           paper / soak / shimmer / binding are decorative layers BELOW the text;
           the chapter and controls ride the top layer so nothing covers them. */}
-      <section
-        className="reading-view__story diary"
-        data-reveal={reveal.phase}
-        style={reveal.style}
-      >
+      <section className="reading-view__story diary" data-reveal={reveal.phase} style={reveal.style}>
         <div className="diary__grain" aria-hidden="true" />
         <div className="diary__binding" aria-hidden="true" />
         <div className="diary__soak" aria-hidden="true" />
@@ -107,24 +126,6 @@ export function ReadingView({ timeline, intensity, source, note }: ReadingViewPr
 
         <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
       </section>
-
-      <div className="reading-view__map">
-        <div className="map-stage">
-          {/* Weather: the lowest, intensity-driven atmosphere layer, behind the
-              school map. Decorative only (pointer-events none in CSS). */}
-          <div className="weather-layer" aria-hidden="false">
-            <Weather intensity={intensity} />
-          </div>
-          <SchoolMap
-            intensity={intensity}
-            mapEffects={activeEffects}
-            affectedCharacterIds={timeline.affectedCharacterIds}
-          />
-          <ThoughtLayer thoughts={activeThoughts} />
-        </div>
-        {/* creeping red vignette scaled by intensity (pointer-events none in CSS) */}
-        <div className="vignette" aria-hidden="true" />
-      </div>
     </div>
   );
 }

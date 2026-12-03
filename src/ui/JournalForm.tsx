@@ -1,7 +1,11 @@
 /**
  * The "Dear diary..." form: a text box, the intensity selector, and submit. It
  * emits { entry, intensity } upward and does NO fetching itself — the parent
- * owns the call to generateStory. Fully keyboard operable and labelled.
+ * owns the call to produceStory. Fully keyboard operable and labelled.
+ *
+ * Intensity is CONTROLLED by the parent so turning the dial drives the live
+ * preview (the landing map + book cover curdle before submit); the form keeps
+ * only the entry text locally.
  */
 
 import { useState } from 'react';
@@ -12,12 +16,13 @@ import { IntensitySelector } from './IntensitySelector';
 
 interface JournalFormProps {
   pending: boolean;
+  intensity: Intensity;
+  onIntensityChange(value: Intensity): void;
   onSubmit(value: { entry: string; intensity: Intensity }): void;
 }
 
-export function JournalForm({ pending, onSubmit }: JournalFormProps) {
+export function JournalForm({ pending, intensity, onIntensityChange, onSubmit }: JournalFormProps) {
   const [entry, setEntry] = useState('');
-  const [intensity, setIntensity] = useState<Intensity>(2);
 
   const canSubmit = entry.trim().length > 0 && !pending;
 
@@ -40,7 +45,7 @@ export function JournalForm({ pending, onSubmit }: JournalFormProps) {
           aria-describedby="entry-hint"
         />
       </Field>
-      <IntensitySelector value={intensity} onChange={setIntensity} />
+      <IntensitySelector value={intensity} onChange={onIntensityChange} />
       <Button type="submit" disabled={!canSubmit}>
         {pending ? 'Writing…' : 'Let the diary write back'}
       </Button>

@@ -31,7 +31,12 @@ export default defineConfig({
       // explicitly NOT cached here and gets NO runtime caching rule below, so
       // the service worker never holds /api/story or any value it returns.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // App-shell assets only — JS/CSS/HTML/icons AND the self-hosted
+        // variable fonts (woff2). The fonts are part of the shell (the gilt
+        // title, toy labels and diary ink), so precaching them keeps the shell
+        // whole offline. The story API is still NEVER cached (denylist below +
+        // no runtime rule), so no key or story response is ever held.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         // Belt-and-braces: never let a navigation fallback or any route serve
         // /api/* from the cache. Story generation stays strictly online-only.
         navigateFallbackDenylist: [/^\/api\//],
