@@ -58,7 +58,7 @@ body {
      textarea, so its column is a little wider) and the room the page keeps
      around the book vertically (header + meta + playback controls), so the
      open book fits the viewport height without the page scrolling. */
-  --side-col: clamp(15rem, 20vw, 24rem);
+  --side-col: clamp(18rem, 24vw, 26rem);
   --write-col: clamp(17rem, 21vw, 23rem);
   --book-chrome: 13.5rem;
   --book-max: 120rem;
@@ -171,7 +171,25 @@ body {
     'write'
     'bank';
 }
+/* PLAY mode, one column (anything not wide): book -> map -> the "Write another
+   entry" button -> bank. The thoughts live in the book's own tab + drawer here,
+   so the panel shows only its button. */
+@media not all and (min-width: 1100px), not all and (min-height: 640px) {
+  .app-shell[data-mode='play'] .page-main:not(.page-main--no-map) {
+    grid-template-areas:
+      'story'
+      'map'
+      'write'
+      'bank';
+  }
+  .persona-panel__title,
+  .persona-panel__status,
+  .persona-panel__scroll { display: none; }
+}
 .region { min-width: 0; }
+/* The write card's content keeps the region's own flex layout (the wrapper is
+   only there so play mode can hide the form without unmounting it). */
+.write-card:not([hidden]) { display: contents; }
 .region-story { grid-area: story; justify-self: center; width: 100%; }
 .region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
 .region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }
@@ -1148,14 +1166,58 @@ body {
 .persona-card__thought { margin-top: var(--space-1); color: var(--ink); line-height: 1.4; }
 .persona-card__thought.is-resting { color: var(--ink-dim); font-style: italic; }
 
-/* Phone: the drawer drops to a full-width panel below the diary, never over it. */
-@media (max-width: 759px) {
+/* Below the wide layout (phone AND 760-1099px) the drawer drops to a
+   full-width panel below the diary, never beside or over it. */
+@media not all and (min-width: 1100px), not all and (min-height: 640px) {
   .persona-drawer {
     position: static;
     width: 100%;
     max-height: none;
     margin-top: var(--space-3);
   }
+}
+/* Wide: no tab on the book; the thoughts are the right column's panel in play
+   mode (brief 01h). */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .persona { display: none; }
+}
+
+/* ---- Thoughts panel (wide, PLAY mode): the write column's place ---- */
+.persona-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+.persona-panel__write { width: 100%; }
+.persona-panel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-body) * 1.3);
+  color: var(--glow);
+}
+.persona-panel__status { margin: 0; color: var(--glow); font-family: var(--font-display); }
+.persona-panel__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--space-1);
+}
+/* This beat's speakers: listed first (PersonaDrawer) and lit. */
+.persona-card.is-speaking {
+  border-color: var(--glow);
+  box-shadow: inset 3px 0 0 var(--glow);
+  background: var(--surface-raised);
+}
+@media (min-width: 1100px) and (min-height: 640px) {
+  /* The panel holds to the book's height and scrolls inside itself. */
+  .app-shell[data-mode='play'] .region-write {
+    max-height: calc(100dvh - var(--book-chrome));
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .app-shell[data-mode='play'] .persona-panel { flex: 1 1 auto; overflow: hidden; }
 }
 
 /* ---- States ---- */

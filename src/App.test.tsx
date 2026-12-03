@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { HistoryRepo } from './data/historyRepo';
@@ -77,6 +77,43 @@ describe('App', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
     });
+  });
+});
+
+describe('App — write mode and play mode', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('goes to play mode with the story, and "Write another entry" returns to the form as left, focused', async () => {
+    const { container } = render(<App repo={fakeRepo()} />);
+    const shell = container.querySelector('.app-shell') as HTMLElement;
+    expect(shell).toHaveAttribute('data-mode', 'write');
+
+    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    await screen.findByRole('heading', { name: /a test day at school/i });
+    expect(shell).toHaveAttribute('data-mode', 'play');
+    const panel = screen.getByRole('group', { name: 'Their thoughts' });
+    expect(panel.querySelectorAll('.persona-card')).toHaveLength(6);
+
+    fireEvent.click(within(panel).getByRole('button', { name: /write another entry/i }));
+    expect(shell).toHaveAttribute('data-mode', 'write');
+    const entry = screen.getByLabelText(/your school day/i);
+    expect(entry).toHaveValue('I went to class.');
+    expect(entry).toHaveFocus();
+    // The story stays in the book.
+    expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+  });
+
+  it('while the story loads, the panel shows the loading line and the button is disabled', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(() => new Promise(() => {}));
+    const { container } = render(<App repo={fakeRepo()} />);
+    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'play');
+    const panel = screen.getByRole('group', { name: 'Their thoughts' });
+    expect(within(panel).getByRole('button', { name: /write another entry/i })).toBeDisabled();
+    expect(within(panel).getByRole('status')).toHaveTextContent(/writing back|searching/i);
   });
 });
 

@@ -22,13 +22,25 @@
  * purely as decoration; it never participates in flow, so it covers nothing.
  * `data-intensity` + `--soak` ride the shell so the scene + map curdle together
  * as the dial turns.
+ *
+ * MODES (brief 01h, `data-mode` on the shell; layoutMode.ts maps phase -> mode):
+ *   write — the write card beside the book (as above).
+ *   play  — the write card steps aside: on wide its column shows the THOUGHTS
+ *           PANEL (`thoughts`); on one column the region shows only the panel's
+ *           "Write another entry" button and moves below the map. The write card
+ *           stays MOUNTED (hidden), so the form keeps what the visitor typed.
  */
 
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
+import type { LayoutMode } from './layoutMode';
 
 interface AppShellProps {
   write: ReactNode;
+  /** The thoughts panel, shown in the write column in play mode. */
+  thoughts?: ReactNode;
+  /** write: the write card beside the book; play: the thoughts panel instead. */
+  mode?: LayoutMode;
   stage: ReactNode;
   /** The book region, so the app can scroll it into view after a submit. */
   stageRef?: RefObject<HTMLElement>;
@@ -41,10 +53,10 @@ interface AppShellProps {
   soak: number;
 }
 
-export function AppShell({ write, stage, stageRef, aside, history, intensity, soak }: AppShellProps) {
+export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, aside, history, intensity, soak }: AppShellProps) {
   const shellStyle = { '--soak': String(soak) } as CSSProperties;
   return (
-    <div className="app-shell" data-intensity={intensity} style={shellStyle} id="top">
+    <div className="app-shell" data-intensity={intensity} data-mode={mode} style={shellStyle} id="top">
       {/* Decoration only: a soft full-bleed backdrop on the lowest layer. It is
           `position:fixed; z-index:-1; pointer-events:none`, so it is OUTSIDE the
           document flow and covers no content. If the art fails to load the CSS
@@ -70,9 +82,16 @@ export function AppShell({ write, stage, stageRef, aside, history, intensity, so
           {stage}
         </section>
 
-        {/* WRITE — the compose form: beside the book when wide, under it when not. */}
-        <section className="region region-write" aria-label="Write tonight's entry">
-          {write}
+        {/* WRITE — the compose form: beside the book when wide, under it when not.
+            PLAY mode: the thoughts panel takes its place; the form stays mounted. */}
+        <section
+          className="region region-write"
+          aria-label={mode === 'play' ? 'Their thoughts' : "Write tonight's entry"}
+        >
+          {mode === 'play' && thoughts}
+          <div className="write-card" hidden={mode === 'play'}>
+            {write}
+          </div>
         </section>
 
         {/* MAP — the school map, on the other side of the book when wide. */}

@@ -31,6 +31,9 @@ import { ReadingView } from './ui/ReadingView';
 import { MapStage } from './ui/MapStage';
 import { isSchoolMapEnabled } from './lib/featureFlags';
 import { HistoryDrawer } from './ui/HistoryDrawer';
+import { modeForPhase } from './ui/layoutMode';
+import { PersonaDrawer } from './playback/PersonaDrawer';
+import { STATE_COPY } from './ui/states';
 import { useReducedMotion } from './playback/useReducedMotion';
 
 /** The visitor's raw entry rides every post-submit phase so the LEFT page keeps it. */
@@ -72,6 +75,10 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const reducedMotion = useReducedMotion();
   // The book's region (rendered by AppShell), scrolled into view after submit.
   const bookRef = useRef<HTMLElement>(null);
+  // "Write another entry": the visitor chose to write while a story is (or was)
+  // on the page. Overrides the phase's mode until the next story starts.
+  const [writeAgain, setWriteAgain] = useState(false);
+  const layoutMode = writeAgain ? 'write' : modeForPhase(phase.kind);
 
   useEffect(() => {
     setEntries(repo.list());
@@ -86,6 +93,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
 
   async function handleSubmit({ entry, intensity }: { entry: string; intensity: Intensity }) {
     setActive(EMPTY_ACTIVE);
+    setWriteAgain(false);
     setPhase({ kind: 'loading', mode, entry });
     revealBook();
     const result = await produceStory(mode, entry, intensity);
@@ -121,6 +129,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
 
   function openEntry(e: DiaryEntry) {
     setActive(EMPTY_ACTIVE);
+    setWriteAgain(false);
     setActiveId(e.id);
     setPhase({
       kind: 'playing',
@@ -157,8 +166,20 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
 
   const pending = phase.kind === 'loading';
 
+  // Going back to WRITE mode puts the visitor in the entry box (the form kept
+  // what they typed); going to PLAY mode leaves focus where it is.
+  const prevMode = useRef(layoutMode);
+  useEffect(() => {
+    if (prevMode.current === 'play' && layoutMode === 'write') {
+      document.getElementById('entry')?.focus();
+    }
+    prevMode.current = layoutMode;
+  }, [layoutMode]);
+  const playing = layoutMode === 'play';
+
   // The intensity the map rail shows: the playing story's level, else the dial.
-  const railIntensity = phase.kind === 'playing' ? phase.intensity : draftIntensity;
+  // In WRITE mode the map is calm at the dial, even with a finished story open.
+  const railIntensity = phase.kind === 'playing' && playing ? phase.intensity : draftIntensity;
   // Soak the preview map (and the landing book cover) react to BEFORE submit.
   const railSoak = diarySoak(railIntensity).strength;
 
@@ -208,6 +229,25 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           />
         </>
       }
+      mode={layoutMode}
+      thoughts={
+        <PersonaDrawer
+          presentation="panel"
+          thoughts={active.thoughts}
+          status={
+            phase.kind === 'loading' ? (
+              <p className="persona-panel__status" role="status">
+                {phase.mode === 'bank' ? STATE_COPY.bankLoading.title : STATE_COPY.loading.title}
+              </p>
+            ) : undefined
+          }
+          action={
+            <button type="button" className="btn btn--primary persona-panel__write" disabled={pending} onClick={() => setWriteAgain(true)}>
+              Write another entry
+            </button>
+          }
+        />
+      }
       stage={stage}
       stageRef={bookRef}
       aside={
@@ -216,9 +256,9 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         showMap ? (
           <MapStage
             intensity={railIntensity}
-            mapEffects={active.mapEffects}
-            affectedCharacterIds={phase.kind === 'playing' ? phase.timeline.affectedCharacterIds : []}
-            thoughts={active.thoughts}
+            mapEffects={playing ? active.mapEffects : []}
+            affectedCharacterIds={playing && phase.kind === 'playing' ? phase.timeline.affectedCharacterIds : []}
+            thoughts={playing ? active.thoughts : []}
           />
         ) : undefined
       }
