@@ -25,20 +25,24 @@ export function BankLoadingState() {
 }
 
 /**
- * The opening invitation: a CLOSED ornate fairy-tale book sitting where the
- * diary will open. Pure presentation — an ornate cover with a gilt frame and
- * corner flourishes, a spine on the gutter (left) side, a gilt title, and a
- * soft stack of closed page edges down the fore-edge. Every layer is decorative
- * (`aria-hidden`); the real copy stays in the text block for screen readers.
- * Static under reduced motion (the gentle cover sheen is gated in effects.css).
+ * The opening invitation: a CLOSED spiral journal sitting where the diary will
+ * open — the dominant hero on the landing (ref1 mood: a damask cover with a
+ * gilt WIRE-O COIL down the LEFT edge and gilt frame/corners). Pure
+ * presentation — an original damask tile (our tokens, not the ref art), a gilt
+ * frame + corner flourishes, the gilt coil on the gutter (left) side, a gilt
+ * title, and a soft stack of closed page edges down the fore-edge. Every layer
+ * is decorative (`aria-hidden`); the real copy stays in the text block for
+ * screen readers. Static under reduced motion (the cover sheen is gated in
+ * effects.css).
  */
 export function EmptyState() {
   return (
     <div className="state state--empty closed-book" role="status">
       <div className="closed-book__volume" aria-hidden="true">
         <span className="closed-book__pages" />
-        <span className="closed-book__spine" />
+        <span className="closed-book__coil" />
         <span className="closed-book__cover">
+          <span className="closed-book__damask" />
           <span className="closed-book__frame" />
           <span className="closed-book__corner closed-book__corner--tl" />
           <span className="closed-book__corner closed-book__corner--tr" />

@@ -41,6 +41,8 @@ type Phase =
       kind: 'playing';
       timeline: Timeline;
       intensity: Intensity;
+      /** The visitor's own raw entry — surfaced on the LEFT page of the spread. */
+      entry: string;
       source?: StorySource;
       note?: string;
     };
@@ -100,6 +102,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       kind: 'playing',
       timeline: result.timeline,
       intensity,
+      entry,
       source: result.source,
       note: result.note,
     });
@@ -108,7 +111,14 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   function openEntry(e: DiaryEntry) {
     setActive(EMPTY_ACTIVE);
     setActiveId(e.id);
-    setPhase({ kind: 'playing', timeline: e.timeline, intensity: e.intensity, source: e.source, note: e.note });
+    setPhase({
+      kind: 'playing',
+      timeline: e.timeline,
+      intensity: e.intensity,
+      entry: e.entry,
+      source: e.source,
+      note: e.note,
+    });
   }
 
   function hideEntry(id: string) {
@@ -142,6 +152,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           <ReadingView
             timeline={phase.timeline}
             intensity={phase.intensity}
+            entry={phase.entry}
             playback={playback}
             source={phase.source}
             note={phase.note}

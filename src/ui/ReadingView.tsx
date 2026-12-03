@@ -22,6 +22,9 @@ import type { StorySource } from '../data/storyApi';
 interface ReadingViewProps {
   timeline: Timeline;
   intensity: Intensity;
+  /** The visitor's own raw entry, shown on the LEFT page of the open spread.
+   *  Optional so isolation tests can render without it. */
+  entry?: string;
   /** The lifted playback (App drives the one map rail from it). Optional: when
    *  omitted (e.g. in isolation tests) the view runs its own playback. */
   playback?: Playback;
@@ -43,6 +46,7 @@ const SOURCE_LABEL: Record<StorySource, string> = {
 export function ReadingView({
   timeline,
   intensity,
+  entry,
   playback,
   source,
   note,
@@ -86,7 +90,7 @@ export function ReadingView({
           the chapter and controls ride the top layer so nothing covers them. */}
       <section className="reading-view__story diary" data-reveal={reveal.phase} style={reveal.style}>
         <div className="diary__grain" aria-hidden="true" />
-        <div className="diary__binding" aria-hidden="true" />
+        <div className="diary__damask" aria-hidden="true" />
         <div className="diary__soak" aria-hidden="true" />
         <div className="diary__shimmer" aria-hidden="true" />
 
@@ -95,33 +99,50 @@ export function ReadingView({
           {`The diary is ${reveal.soak.label} (level ${intensity}).`}
         </p>
 
+        {/* The open TWO-PAGE SPREAD: left page = the visitor's own raw entry
+            (static), a gilt wire-o coil down the centre gutter, right page =
+            the accumulating horror story. On phone this collapses to the single
+            story column (see app.css). */}
         <div className="diary__page">
-          {source && (
-            <p className="reading-view__meta">
-              <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
-              {note && <span className="reading-view__note">{note}</span>}
-            </p>
-          )}
-          <h2 className="reading-view__title">{timeline.title}</h2>
-          <div className="reading-view__diary">
-            <DiaryWriter
-              beats={timeline.beats}
-              activeIndex={pb.index}
-              revealedLines={pb.revealedLines}
-              isSurprise={pb.isSurprise}
-              reducedMotion={pb.reducedMotion}
-            />
-            <div ref={diaryEndRef} aria-hidden="true" />
+          {/* LEFT page — the plain day the visitor wrote, beside its rewrite. */}
+          <div className="diary__col diary__col--entry">
+            <h3 className="diary__page-label">Your entry</h3>
+            <p className="diary__entry-text">{entry?.trim() || 'Dear diary…'}</p>
           </div>
-          <PlaybackControls
-            isPlaying={pb.isPlaying}
-            atEnd={pb.atEnd}
-            index={pb.index}
-            total={pb.total}
-            onPlay={pb.play}
-            onPause={pb.pause}
-            onSkip={pb.skip}
-          />
+
+          {/* CENTRE — the gilt wire-o coil in its own gutter track. Decorative. */}
+          <div className="diary__coil" aria-hidden="true" />
+
+          {/* RIGHT page — the written horror story; the self-scroll is confined
+              to this column so nothing clips and the page never jumps. */}
+          <div className="diary__col diary__col--story">
+            {source && (
+              <p className="reading-view__meta">
+                <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
+                {note && <span className="reading-view__note">{note}</span>}
+              </p>
+            )}
+            <h2 className="reading-view__title">{timeline.title}</h2>
+            <div className="reading-view__diary">
+              <DiaryWriter
+                beats={timeline.beats}
+                activeIndex={pb.index}
+                revealedLines={pb.revealedLines}
+                isSurprise={pb.isSurprise}
+                reducedMotion={pb.reducedMotion}
+              />
+              <div ref={diaryEndRef} aria-hidden="true" />
+            </div>
+            <PlaybackControls
+              isPlaying={pb.isPlaying}
+              atEnd={pb.atEnd}
+              index={pb.index}
+              total={pb.total}
+              onPlay={pb.play}
+              onPause={pb.pause}
+              onSkip={pb.skip}
+            />
+          </div>
         </div>
 
         <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
