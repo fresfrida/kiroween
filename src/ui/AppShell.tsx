@@ -46,9 +46,9 @@
  * the bands around a non-16:9 stage continue the desk. The flow is unchanged.
  */
 
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
-import type { LayoutMode } from './layoutMode';
+import { drawersFor, type Drawers, type LayoutMode, type LeftDrawer } from './layoutMode';
 import { DIARY_DESIGN_PX, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
@@ -59,9 +59,10 @@ const FLOW_BACKDROP = '/journal-cover.png';
 
 interface AppShellProps {
   write: ReactNode;
-  /** The thoughts panel, shown in the write column in play mode. */
+  /** The thoughts panel: in play mode, under the map in the School drawer on
+   *  the stage; in the write column's place in the flow. */
   thoughts?: ReactNode;
-  /** write: the write card beside the book; play: the thoughts panel instead. */
+  /** write: the write card is up; play: the story plays (drawersFor, the flow). */
   mode?: LayoutMode;
   stage: ReactNode;
   /** The book region, so the app can scroll it into view after a submit. */
@@ -73,11 +74,69 @@ interface AppShellProps {
   intensity: Intensity;
   /** The 0..1 soak the scene + map curdle to (shared diarySoak). */
   soak: number;
+  /** "Write another entry" (App's override): the write handle in play mode. */
+  onWriteAgain?(): void;
+  /** The write handle is disabled while a story is being written. */
+  writeAgainDisabled?: boolean;
 }
 
-export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, aside, history, intensity, soak }: AppShellProps) {
+/** Handle copy. "Write another entry" is the existing action; "School" and
+ *  "Story Bank" are brief 02c's; the write-mode handle reuses the write
+ *  region's existing label (TENTATIVE, brief 02c report). */
+const HANDLE = {
+  school: 'School',
+  bank: 'Story Bank',
+  write: "Write tonight's entry",
+  writeAgain: 'Write another entry',
+} as const;
+
+export function AppShell({
+  write,
+  thoughts,
+  mode = 'write',
+  stage,
+  stageRef,
+  aside,
+  history,
+  intensity,
+  soak,
+  onWriteAgain,
+  writeAgainDisabled = false,
+}: AppShellProps) {
   const shellStyle = { '--soak': String(soak) } as CSSProperties;
   const fit = useStageScale();
+  // THE DRAWERS (stage only): the mode's default (drawersFor, the one rule)
+  // until the visitor opens or closes one; their choice holds until the mode
+  // next changes.
+  const [choice, setChoice] = useState<{ mode: LayoutMode; drawers: Drawers } | null>(null);
+  const drawers = choice && choice.mode === mode ? choice.drawers : drawersFor(mode);
+  const setDrawers = (next: Drawers) => setChoice({ mode, drawers: next });
+  const toggleLeft = (panel: Exclude<LeftDrawer, null>) =>
+    setDrawers({ ...drawers, left: drawers.left === panel ? null : panel });
+  const toggleWrite = () => setDrawers({ ...drawers, right: drawers.right ? null : 'write' });
+  const handleRefs = {
+    school: useRef<HTMLButtonElement>(null),
+    bank: useRef<HTMLButtonElement>(null),
+    write: useRef<HTMLButtonElement>(null),
+  };
+  // Esc closes the drawer the focus is in (or whose handle has focus) and
+  // returns focus to its handle. The drawers are not modal.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!fit.on || e.key !== 'Escape' || !(e.target instanceof Element)) return;
+    const side = e.target.closest('[data-side]')?.getAttribute('data-side');
+    if (side === 'left' && drawers.left) {
+      const handle = handleRefs[drawers.left].current;
+      setDrawers({ ...drawers, left: null });
+      handle?.focus();
+    } else if (side === 'right' && drawers.right) {
+      setDrawers({ ...drawers, right: null });
+      handleRefs.write.current?.focus();
+    }
+  };
+  // On the stage the thoughts join the map in the School drawer; in the flow
+  // they take the write column's place, as before.
+  const schoolPanel = fit.on && (aside || mode === 'play');
+  const drawerState = (open: boolean) => (fit.on ? (open ? 'open' : 'closed') : undefined);
   // Same element in both layouts (only its class/style change), so nothing
   // inside remounts when the window crosses the threshold.
   const stageStyle = (
@@ -113,7 +172,7 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
         <span className="page-bg__soak" />
       </div>
 
-      <div className={fit.on ? 'stage' : 'stage-flow'} style={stageStyle}>
+      <div className={fit.on ? 'stage' : 'stage-flow'} style={stageStyle} onKeyDown={onKeyDown}>
       {/* The wordmark is the page's one h1; the book below is the hero. */}
       <header className="page-header">
         <h1 className="page-header__title">
@@ -123,35 +182,110 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
         </h1>
       </header>
 
+      {/* THE HANDLES (stage only): tabs on each drawer's inner edge. Each opens
+          its drawer; the open panel's handle closes it. */}
+      {fit.on && (
+        <>
+          <div className="drawer-handles drawer-handles--left" data-side="left" data-drawer={drawerState(drawers.left !== null)}>
+            {schoolPanel && (
+              <button
+                type="button"
+                className="drawer-handle"
+                ref={handleRefs.school}
+                aria-expanded={drawers.left === 'school'}
+                aria-controls="drawer-school"
+                onClick={() => toggleLeft('school')}
+              >
+                {HANDLE.school}
+              </button>
+            )}
+            <button
+              type="button"
+              className="drawer-handle"
+              ref={handleRefs.bank}
+              aria-expanded={drawers.left === 'bank'}
+              aria-controls="drawer-bank"
+              onClick={() => toggleLeft('bank')}
+            >
+              {HANDLE.bank}
+            </button>
+          </div>
+          <div className="drawer-handles drawer-handles--right" data-side="right" data-drawer={drawerState(drawers.right !== null)}>
+            {mode === 'play' && onWriteAgain ? (
+              <button
+                type="button"
+                className="drawer-handle"
+                ref={handleRefs.write}
+                aria-expanded={false}
+                aria-controls="drawer-write"
+                disabled={writeAgainDisabled}
+                onClick={onWriteAgain}
+              >
+                {HANDLE.writeAgain}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="drawer-handle"
+                ref={handleRefs.write}
+                aria-expanded={drawers.right === 'write'}
+                aria-controls="drawer-write"
+                onClick={toggleWrite}
+              >
+                {HANDLE.write}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
       <main className={aside ? 'page-main' : 'page-main page-main--no-map'}>
         {/* BOOK — the open diary, the hero, first in reading order. */}
         <section className="region region-story" aria-label="The diary" ref={stageRef}>
           {stage}
         </section>
 
-        {/* WRITE — the compose form: beside the book when wide, under it when not.
-            PLAY mode: the thoughts panel takes its place; the form stays mounted. */}
+        {/* WRITE — the compose form. Stage: the right drawer. Flow: under the
+            book; in PLAY mode the thoughts panel takes its place. The form
+            stays mounted either way, so the entry text is never lost. */}
         <section
+          id="drawer-write"
           className="region region-write"
-          aria-label={mode === 'play' ? 'Their thoughts' : "Write tonight's entry"}
+          data-side="right"
+          data-drawer={drawerState(drawers.right === 'write')}
+          aria-label={mode === 'play' && !fit.on ? 'Their thoughts' : "Write tonight's entry"}
         >
-          {mode === 'play' && thoughts}
+          {mode === 'play' && !fit.on && thoughts}
           <div className="write-card" hidden={mode === 'play'}>
             {write}
           </div>
         </section>
 
-        {/* MAP — the school map, on the other side of the book when wide. */}
-        {aside && (
-          <section className="region region-map" aria-label="School map">
+        {/* SCHOOL — the map (and on the stage, the thoughts in play mode):
+            the left drawer's School panel on the stage. */}
+        {(aside || schoolPanel) && (
+          <section
+            id="drawer-school"
+            className="region region-map"
+            data-side="left"
+            data-drawer={drawerState(drawers.left === 'school')}
+            aria-label={aside ? 'School map' : 'Their thoughts'}
+          >
             {aside}
+            {schoolPanel && mode === 'play' && thoughts}
           </section>
         )}
 
-        {/* STORY BANK — on the stage the left rail's card under the map (the
+        {/* STORY BANK — on the stage the left drawer's Story Bank panel (the
             list inline); in the flow the pill + panel. It reads the layout
             from StageLayoutContext. */}
-        <section className="region region-bank" aria-label="Story bank">
+        <section
+          id="drawer-bank"
+          className="region region-bank"
+          data-side="left"
+          data-drawer={drawerState(drawers.left === 'bank')}
+          aria-label="Story bank"
+        >
           <StageLayoutContext.Provider value={fit.on}>{history}</StageLayoutContext.Provider>
         </section>
       </main>

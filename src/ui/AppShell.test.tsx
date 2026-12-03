@@ -1,10 +1,18 @@
-import { render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DiaryEntry } from '../data/historyRepo';
 import { AppShell } from './AppShell';
 import { HistoryDrawer } from './HistoryDrawer';
 
-const shell = (mode?: 'write' | 'play') =>
+const withWindow = (width: number, height: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+};
+const original = { w: window.innerWidth, h: window.innerHeight };
+afterEach(() => withWindow(original.w, original.h));
+
+const shell = (mode?: 'write' | 'play', extra: Partial<ComponentProps<typeof AppShell>> = {}) =>
   render(
     <AppShell
       mode={mode}
@@ -15,11 +23,13 @@ const shell = (mode?: 'write' | 'play') =>
       history={<div>bank</div>}
       intensity={2}
       soak={0}
+      {...extra}
     />,
   );
 
-describe('AppShell modes', () => {
-  it('write mode (the default): the write card beside the book, no thoughts panel', () => {
+describe('AppShell modes (the portrait flow)', () => {
+  it('write mode (the default): the write card under the book, no thoughts panel', () => {
+    withWindow(390, 844);
     const { container } = shell();
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'write');
     expect(screen.getByRole('region', { name: "Write tonight's entry" })).toBeInTheDocument();
@@ -28,6 +38,7 @@ describe('AppShell modes', () => {
   });
 
   it('play mode: the thoughts panel takes the write column; the form stays mounted but hidden', () => {
+    withWindow(390, 844);
     const { container } = shell('play');
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'play');
     const region = screen.getByRole('region', { name: 'Their thoughts' });
@@ -48,13 +59,6 @@ describe('AppShell Story Bank: stage card vs flow drawer (brief 02)', () => {
     createdAt: '2026-12-03T10:00:00.000Z',
     timeline: { title: 'The locked music room' } as DiaryEntry['timeline'],
   } as DiaryEntry;
-
-  const withWindow = (width: number, height: number) => {
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
-  };
-  const original = { w: window.innerWidth, h: window.innerHeight };
-  afterEach(() => withWindow(original.w, original.h));
 
   const bankShell = () =>
     render(
@@ -87,5 +91,71 @@ describe('AppShell Story Bank: stage card vs flow drawer (brief 02)', () => {
     expect(details.open).toBe(false);
     expect(details.querySelector('summary.bank__trigger')).toHaveTextContent('Story Bank');
     expect(details.querySelectorAll('.history__card')).toHaveLength(1);
+  });
+});
+
+describe('AppShell drawers on the stage (brief 02c)', () => {
+  const panel = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLElement;
+
+  it('the flow has no drawers or handles', () => {
+    withWindow(390, 844);
+    const { container } = shell();
+    expect(container.querySelector('.drawer-handles')).toBeNull();
+    expect(container.querySelector('[data-drawer]')).toBeNull();
+  });
+
+  it('write mode: the write drawer is open, the left drawer closed', () => {
+    withWindow(1440, 810);
+    const { container } = shell('write');
+    expect(container.querySelector('.app-shell')).toHaveAttribute('data-layout', 'stage');
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
+    expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
+    expect(screen.getByRole('button', { name: "Write tonight's entry" })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'School' })).toHaveAttribute('aria-controls', 'drawer-school');
+  });
+
+  it('play mode: the school drawer opens with the map and the thoughts; the write card stays mounted', () => {
+    withWindow(1440, 810);
+    const onWriteAgain = vi.fn();
+    const { container } = shell('play', { onWriteAgain });
+    const school = panel(container, 'drawer-school');
+    expect(school).toHaveAttribute('data-drawer', 'open');
+    expect(within(school).getByText('map')).toBeInTheDocument();
+    expect(within(school).getByTestId('panel')).toBeInTheDocument();
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
+    expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('kept text');
+    fireEvent.click(screen.getByRole('button', { name: 'Write another entry' }));
+    expect(onWriteAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('a handle toggles its drawer and aria-expanded; the visitor choice holds until the mode changes', () => {
+    withWindow(1440, 810);
+    const { container, rerender } = shell('write');
+    const bank = screen.getByRole('button', { name: 'Story Bank' });
+    expect(bank).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(bank);
+    expect(bank).toHaveAttribute('aria-expanded', 'true');
+    expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'open');
+    fireEvent.click(bank);
+    expect(bank).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: "Write tonight's entry" }));
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
+    // The mode changes: the default for the new mode applies again.
+    rerender(
+      <AppShell mode="play" write={<textarea aria-label="entry" defaultValue="kept text" />} stage={<div>book</div>}
+        aside={<div>map</div>} history={<div>bank</div>} intensity={2} soak={0} />,
+    );
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'open');
+  });
+
+  it('Esc closes the drawer that has focus and returns focus to its handle', () => {
+    withWindow(1440, 810);
+    const { container } = shell('write');
+    const entry = container.querySelector('textarea') as HTMLTextAreaElement;
+    entry.focus();
+    fireEvent.keyDown(entry, { key: 'Escape' });
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
+    expect(screen.getByRole('button', { name: "Write tonight's entry" })).toHaveFocus();
   });
 });
