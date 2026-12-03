@@ -60,40 +60,52 @@ body {
   text-wrap: balance;
 }
 
-/* ---- Main grid: desktop side-by-side; portrait stacked ---- */
-.app-main {
-  display: grid;
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
-  grid-template-columns: 1fr;
-  max-width: 1500px;
+/* ======================================================================
+ * Page composition — two calm tiers, one shared measure.
+ *
+ *   Tier 1 (.app-main):  control RAIL  |  STAGE (diary centrepiece + map)
+ *   Tier 2 (.app-history): a quieter "past entries" shelf UNDER the stage.
+ *
+ * The diary is the hero: the stage column takes the lion's share of the width
+ * and the rail is a fixed-ish sidebar. History no longer sits as a fourth
+ * top-row column — it drops below, full width but secondary in weight. Both
+ * tiers share the same max-width + centre line so the page reads as one grid.
+ * ====================================================================== */
+.app-main,
+.app-history {
+  max-width: 1400px;
   margin-inline: auto;
 }
 
+.app-main {
+  display: grid;
+  gap: clamp(var(--space-4), 2.5vw, var(--space-6));
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+/* Tablet and up: rail beside stage. The rail is bounded so the stage (and the
+   diary inside it) always keeps the dominant share of the width. */
 @media (min-width: 760px) {
   .app-main {
-    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.6fr);
-    grid-template-areas: 'write stage' 'history stage';
-    align-items: start;
+    grid-template-columns: minmax(280px, 22rem) minmax(0, 1fr);
+    grid-template-areas: 'write stage';
   }
   .app-write { grid-area: write; }
   .app-stage { grid-area: stage; }
-  .app-history { grid-area: history; }
 }
 
+/* Desktop: the rail holds at a comfortable reading width while the stage grows
+   with the viewport — the diary gets real presence, never squeezed. */
 @media (min-width: 1280px) {
   .app-main {
-    grid-template-columns: minmax(320px, 0.8fr) minmax(0, 2fr) minmax(240px, 0.7fr);
-    grid-template-areas: 'write stage history';
+    grid-template-columns: minmax(300px, 24rem) minmax(0, 1fr);
+    gap: var(--space-6);
   }
 }
 
-/* Phone landscape: short + wide — keep write and stage side by side. */
-@media (max-width: 759px) and (orientation: landscape) {
-  .app-main { grid-template-columns: 1fr 1fr; grid-template-areas: 'write stage' 'history history'; }
-  .app-write { grid-area: write; }
-  .app-stage { grid-area: stage; }
-  .app-history { grid-area: history; }
-}
+/* ---- Tier 2: the "past entries" shelf, spaced off the working tier ---- */
+.app-history { margin-top: clamp(var(--space-5), 3vw, var(--space-8)); }
 
 /* ---- Cards / primitives ---- */
 .card {
@@ -233,14 +245,32 @@ body {
 .intensity__option.is-selected { background: var(--toy-red); border-color: var(--blood-bright); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--toy-red) 40%, transparent); }
 .intensity__option:focus-within { outline: 3px solid var(--glow); outline-offset: 2px; }
 
-/* ---- Reading view: story + map ---- */
+/* ---- Reading view: the diary is the hero, the map supports it ----
+ * Stacked by default (diary over map). Once the stage is wide enough they sit
+ * side by side, but the DIARY keeps the dominant column and the map is a
+ * narrower supporting panel beside it — not a co-equal column. Container
+ * queries measure the stage itself, so the split tracks the real space the
+ * stage has (independent of viewport), which keeps the diary from ever being
+ * squeezed when the rail is present. */
+.app-stage { container-type: inline-size; container-name: stage; }
+
 .reading-view {
   display: grid;
-  gap: var(--space-4);
+  gap: clamp(var(--space-4), 2vw, var(--space-5));
   grid-template-columns: 1fr;
 }
-@media (min-width: 980px) {
-  .reading-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+@container stage (min-width: 720px) {
+  .reading-view {
+    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+    align-items: start;
+  }
+}
+/* Fallback for engines without container queries: match on viewport so the
+   side-by-side split still appears on desktop. */
+@supports not (container-type: inline-size) {
+  @media (min-width: 1100px) {
+    .reading-view { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); align-items: start; }
+  }
 }
 .reading-view__title {
   font-family: var(--font-display);
@@ -609,10 +639,33 @@ body {
 .state--loading .state__title { color: var(--glow); text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 45%, transparent); }
 .state--error .state__title { color: var(--danger-text); }
 
-/* ---- History ---- */
-.history__title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-h2); margin: 0 0 var(--space-3); }
+/* ---- History: a quiet "shelf" of past diaries under the stage ----
+ * Secondary weight: a smaller, dimmer heading and a card wrapper that reads as
+ * a shelf rather than a loud column. The list flows as a responsive grid of
+ * compact cards (auto-fill) so many entries wrap into rows instead of stacking
+ * into one tall rail that competes with the diary. */
+.history {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-color: color-mix(in srgb, var(--border-glow) 0%, #241f30); /* quieter than the stage */
+}
+.history__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  /* One step below the stage headings — present, not shouting. */
+  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+  color: var(--ink-dim);
+  letter-spacing: 0.3px;
+  margin: 0 0 var(--space-4);
+}
 .history__empty { color: var(--ink-dim); }
-.history__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
 .history__item { display: flex; gap: var(--space-2); align-items: stretch; }
 .history__item.is-active .history__open { border-color: var(--glow); box-shadow: var(--glow-ring); }
 .history__open {
