@@ -39,6 +39,29 @@ export function FlickerLight({ x, y, strength, label }: EffectProps) {
   );
 }
 
+/**
+ * The room's light stutters: a near-black veil over the whole room that pulses
+ * (faster as it strengthens). It is drawn UNDER the figures, so the figure in
+ * its cold window light stays readable while the room goes dark around it.
+ * Reduced motion: a steady dim (effects.css). Room-sized, not slot-relative.
+ */
+export function RoomFlicker({
+  room,
+  strength,
+  label,
+}: {
+  room: { x: number; y: number; w: number; h: number };
+  strength: number;
+  label: string;
+}) {
+  return (
+    <g className="fx fx-room-flicker" style={{ ['--fx-rate' as string]: `${1.4 - strength * 0.8}s` }} pointerEvents="none">
+      <title>{label}</title>
+      <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={8} fill="var(--map-dark)" />
+    </g>
+  );
+}
+
 /** X-X "kaput" eyes floating above a character, drained ring. */
 export function KaputEyes({ x, y, strength, label }: EffectProps) {
   const s = 4 + strength * 3;

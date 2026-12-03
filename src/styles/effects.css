@@ -26,6 +26,15 @@
   70% { opacity: 0.2; }
 }
 
+/* A room's light stuttering on the school map: the dark veil pulses in and out. */
+.fx-room-flicker { opacity: 0; animation: fx-room-flicker var(--fx-rate, 0.9s) steps(2, jump-none) infinite; }
+@keyframes fx-room-flicker {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 0.65; }
+  48% { opacity: 0.1; }
+  70% { opacity: 0.55; }
+}
+
 /* Blood drip trickling downward. */
 .fx-drip { animation: fx-drip 2.4s ease-in-out infinite; transform-origin: top; }
 @keyframes fx-drip {
@@ -147,6 +156,7 @@
   .blood-drop,
   .fx-fade,
   .fx-flicker,
+  .fx-room-flicker,
   .fx-drip,
   .fx-storm-rain,
   .fx-storm-bolt,
@@ -168,6 +178,8 @@
   .diary__soak { opacity: var(--soak) !important; transform: none !important; }
   /* Flicker becomes a steady dim rather than a stutter. */
   .fx-flicker { opacity: 0.7 !important; }
+  /* A stuttering room becomes a steadily dimmed room. */
+  .fx-room-flicker { opacity: 0.35 !important; }
   /* Storm bolt holds steady and visible (no strobe) rather than flashing. */
   .fx-storm-bolt { opacity: 0.6 !important; }
   /* Weather settles to a static overcast: no falling rain, no flash. */

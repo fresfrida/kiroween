@@ -26,6 +26,9 @@ export function MapCharacter({ character, x, y, affected, kaput, drained }: MapC
   const Visual = getCharacterVisual(character.id as Parameters<typeof getCharacterVisual>[0]);
   return (
     <g>
+      {/* The faint, COLD window light the figure stands in, so it reads on the
+          dark painting without warming it (gradient defined in MapSvg). */}
+      <ellipse className="map-character__light" cx={x} cy={y + 2} rx={30} ry={40} fill="url(#map-window-light)" />
       <foreignObject x={x - SLOT_W / 2} y={y - SLOT_H / 2} width={SLOT_W} height={SLOT_H} pointerEvents="none">
         <div style={{ width: '100%', height: '100%' }} aria-hidden="true">
           <Visual affected={affected} kaput={kaput} drained={drained} />
