@@ -945,7 +945,7 @@ body {
 }
 .diary__turn:hover:not(:disabled) { transform: translateY(-1px); background: color-mix(in srgb, var(--gilt) 24%, var(--diary-paper)); }
 .diary__turn:disabled { opacity: 0.4; cursor: not-allowed; }
-.diary__turn:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+.diary__turn:focus-visible { outline: 3px solid var(--blood-bright); outline-offset: 2px; }
 .diary__pageno { font-size: var(--fs-small); color: var(--diary-ink-dim); font-variant-numeric: tabular-nums; }
 
 /* The blood soak: masked radial blotches over the WHOLE book, scaled by
@@ -1014,7 +1014,10 @@ body {
 .diary .reading-view__note { color: var(--diary-ink-dim); }
 .diary .playback-controls { position: relative; z-index: 4; border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
 .diary .playback-pos { color: var(--diary-ink-dim); }
-.diary .playback-controls .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
+/* Paper buttons in the flow only: on the stage the controls sit in the dock
+   card and keep the base .btn tokens. */
+.app-shell:not([data-layout='stage']) .diary .playback-controls .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
+.app-shell:not([data-layout='stage']) .diary .playback-controls .btn:focus-visible { outline-color: var(--blood-bright); }
 .diary .playback-controls .btn:disabled { opacity: 0.45; }
 
 /* Diary ink. Dark ink on light parchment — AA proven (see
@@ -1056,6 +1059,7 @@ body {
 }
 .page-state--error .page-state__title { color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink)); }
 .page-state .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
+.page-state .btn:focus-visible { outline-color: var(--blood-bright); }
 
 .playback-controls {
   display: flex;
@@ -1220,9 +1224,11 @@ body {
     linear-gradient(to bottom, #000, transparent var(--page-text-y), transparent calc(100% - var(--page-text-y)), #000);
           mask-composite: add;
 }
-/* The splatter SVG: above the soak, below the text, never interactive. */
+/* The splatter SVG: above the soak, below the text, never interactive. It
+   MULTIPLIES into the paper, so the grain shows through like a real stain. */
 .blood-splatter {
   z-index: 2;
+  mix-blend-mode: multiply;
   pointer-events: none;
   overflow: hidden;
 }
