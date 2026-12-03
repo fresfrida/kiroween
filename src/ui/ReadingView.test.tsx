@@ -49,6 +49,54 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('ReadingView — open spiral book (R16)', () => {
+  it('splits content: the visitor entry on the LEFT leaf, the story on the RIGHT leaf', () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <ReadingView
+        timeline={timelineWithThought()}
+        intensity={2}
+        entry={'I went to class.\n\nThen I walked home.'}
+      />,
+    );
+    const left = container.querySelector('.diary__leaf--left') as HTMLElement;
+    const right = container.querySelector('.diary__leaf--right') as HTMLElement;
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    // The visitor's own entry text is on the LEFT leaf (the "Your entry" page).
+    expect(within(left).getByText('Your entry')).toBeInTheDocument();
+    expect(within(left).getByText(/I went to class\./)).toBeInTheDocument();
+    // The story (the beat's diary line + the title) is on the RIGHT leaf.
+    expect(within(right).getByRole('heading', { name: /a quiet day that was not/i })).toBeInTheDocument();
+    expect(within(right).getByText(/dear diary, today began\./i)).toBeInTheDocument();
+    // The LEFT leaf never shows the story line (no text-over-text / no bleed).
+    expect(within(left).queryByText(/dear diary, today began\./i)).not.toBeInTheDocument();
+  });
+
+  it('renders the CSS spiral + gold corners (recreated look, not a baked photo)', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={1} />);
+    // No photographic backdrop <img> ships (the old journal-spread.png is gone).
+    expect(container.querySelector('.diary__backdrop')).toBeNull();
+    // The CSS spiral spine + at least one gold corner flourish are present.
+    expect(container.querySelector('.diary__spiral')).not.toBeNull();
+    expect(container.querySelector('.diary__corner')).not.toBeNull();
+  });
+
+  it('offers a real page-turn toggle between the entry and story leaves', () => {
+    stubReducedMotion(true);
+    render(<ReadingView timeline={timelineWithThought()} intensity={3} entry="hi" />);
+    // The single-page (phone) toggle buttons are real, keyboard-operable controls.
+    const story = screen.getByRole('button', { name: /^the story$/i });
+    const entry = screen.getByRole('button', { name: /^your entry$/i });
+    // Default shows the story leaf; clicking flips the aria-pressed state.
+    expect(story).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute('aria-pressed', 'true');
+    expect(story).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
 describe('ReadingView — vintage diary soak', () => {
   it('sets the --soak custom property from the shared diarySoak rule for each level', () => {
     stubReducedMotion(true);

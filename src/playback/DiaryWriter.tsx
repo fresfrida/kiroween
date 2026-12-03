@@ -24,7 +24,7 @@ interface DiaryWriterProps {
   reducedMotion: boolean;
 }
 
-interface RenderLine {
+export interface RenderLine {
   key: string;
   text: string;
   /** True for the single most-recently-revealed line (gets the ink animation). */
@@ -37,9 +37,10 @@ interface RenderLine {
  * Fully-played beats contribute all their lines (plus surprise if the beat is
  * past); the active beat contributes only its revealed lines and, if shown, its
  * surprise. Only the final revealed item is marked `fresh` so just that line
- * animates; everything above it is settled ink.
+ * animates; everything above it is settled ink. Exported so the paginator in
+ * ReadingView packs the SAME flat list into pages.
  */
-function accumulate(
+export function accumulate(
   beats: Beat[],
   activeIndex: number,
   revealedLines: number,
