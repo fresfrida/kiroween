@@ -376,19 +376,33 @@ body {
 .badge--blood { background: var(--blood); color: #ffeaea; border-color: var(--blood-bright); }
 .badge--glow { color: var(--glow); border-color: var(--glow); box-shadow: var(--glow-ring); }
 
-/* ---- Write banner (the floating .stage-write layer): mode toggle -> entry ->
-   intensity -> submit on ONE opaque plate so NO control is ever bare over the
-   backdrop. The plate is near-opaque (AA for its own labels/hints). ---- */
+/* ---- THE CARD (brief 02): ONE glass panel for every floating card, read only
+   from the --card-* tokens (tokens.css), on the stage and in the portrait flow:
+   the wordmark plate (stage), the map card, the Story Bank (stage card; flow
+   panel), the write card (and the thoughts panel that takes its place) and the
+   dock (stage). ---- */
+.app-shell[data-layout='stage'] .page-header,
+.map-stage,
+.app-shell[data-layout='stage'] .region-bank,
+.bank__panel,
+.region-write {
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--card-pad);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--card-blur);
+          backdrop-filter: var(--card-blur);
+}
+
+/* ---- Write card: mode toggle -> entry -> intensity -> submit on the card, so
+   NO control is ever bare over the scene. Its edge keeps the card's gilt but
+   tarnishes with the soak (--gilt-live). ---- */
 .region-write {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
-  border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), calc(2.2 * var(--vw)), var(--space-5));
-  box-shadow: var(--shadow-raised);
-  backdrop-filter: blur(4px);
+  border-color: color-mix(in srgb, var(--gilt-live) 22%, transparent);
 }
 
 /* ---- Mode toggle (Live AI / Story Bank) ---- */
@@ -1072,15 +1086,12 @@ body {
    spotlight UNDER its figures (SchoolMap), so nothing washes a figure ---- */
 .reading-view__map { position: relative; }
 .map-stage {
+  /* The card look (bg, border, radius, padding, blur, shadow) is THE CARD rule;
+     the weather layer inside fills it with the level's atmosphere. */
   position: relative;
   width: 100%;
-  border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--atmos, var(--surface-raised));
-  border: var(--border);
-  box-shadow: var(--shadow);
   z-index: var(--z-map);
-  transition: background var(--t-slow);
 }
 .school-map { position: relative; width: 100%; z-index: var(--z-map); overflow: hidden; }
 /* One column: the portrait painting would be taller than the screen, so it is
@@ -1262,12 +1273,6 @@ body {
   background: var(--surface-raised);
 }
 /* stage layout (was the wide media query) */
-  /* The panel holds to the book's height and scrolls inside itself. */
-  .app-shell[data-layout='stage'][data-mode='play'] .region-write {
-    max-height: calc(calc(100 * var(--dvh)) - var(--book-chrome));
-    background: var(--surface);
-    backdrop-filter: none;
-  }
   .app-shell[data-layout='stage'][data-mode='play'] .persona-panel { flex: 1 1 auto; overflow: hidden; }
 
 
@@ -1389,12 +1394,14 @@ body {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   color: var(--ink);
-  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt) 30%, #2c2638);
+  /* The card's glass, on a pill (the flow's Story Bank trigger). */
+  background: var(--card-bg);
+  border: var(--card-border);
   border-radius: 999px;
   padding: var(--space-2) var(--space-4);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(4px);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--card-blur);
+          backdrop-filter: var(--card-blur);
   transition: border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
 }
 .bank__trigger::-webkit-details-marker { display: none; }
@@ -1427,11 +1434,7 @@ body {
   max-height: min(calc(66 * var(--vh)), 40rem);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--surface-raised);
-  border: 1px solid color-mix(in srgb, var(--gilt) 20%, #2c2638);
-  border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
-  box-shadow: var(--shadow-raised);
+  /* The card look is THE CARD rule. */
 }
 /* On the stage the Story Bank pill sits at the bottom-left of the scene, so the
    list opens UP from it and aligns to its left edge (it would otherwise run off

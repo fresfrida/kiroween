@@ -145,6 +145,16 @@
   --shadow-raised: 0 14px 44px rgba(0, 0, 0, 0.55);
   --glow-ring: 0 0 0 1px color-mix(in srgb, var(--glow) 50%, transparent), 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent);
 
+  /* THE CARD (brief 02): one glass panel for every floating card (wordmark
+     plate, map, Story Bank, write card, thoughts panel, dock), on the stage and
+     in the portrait flow. Nothing one-off: every card reads these. */
+  --card-bg: color-mix(in srgb, var(--surface) 86%, transparent);
+  --card-border: 1px solid color-mix(in srgb, var(--gilt) 22%, transparent);
+  --card-blur: blur(16px);
+  --card-shadow: var(--shadow-raised);
+  --card-radius: var(--radius-lg);
+  --card-pad: var(--space-4);
+
   /* Z layers: weather lowest, then map/bubbles, text/controls above (steering). */
   --z-weather: 0;
   --z-map: 1;
