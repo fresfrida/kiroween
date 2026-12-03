@@ -13,6 +13,9 @@
  *     .region-bank   — the Story Bank shelf (history).
  *
  * Wide (>=1100 wide AND >=640 tall): map | BOOK | write, bank across the bottom.
+ * Without a map (VITE_SHOW_SCHOOL_MAP off, so no `aside`): the map region is
+ * left out; wide is BOOK | write with the book centred, one column is
+ * book -> write -> bank.
  * Narrower or shorter: one column, book -> write -> map -> bank (the DOM order,
  * so screen readers and phones read the book first, then the form). A soft
  * full-bleed background sits on the lowest layer (`position:fixed; z-index:-1`)
@@ -29,7 +32,8 @@ interface AppShellProps {
   stage: ReactNode;
   /** The book region, so the app can scroll it into view after a submit. */
   stageRef?: RefObject<HTMLElement>;
-  aside: ReactNode;
+  /** The school map; omitted when the map feature is off. */
+  aside?: ReactNode;
   history: ReactNode;
   /** The level the page reflects now (the dial before submit; the story after). */
   intensity: Intensity;
@@ -60,7 +64,7 @@ export function AppShell({ write, stage, stageRef, aside, history, intensity, so
         </h1>
       </header>
 
-      <main className="page-main">
+      <main className={aside ? 'page-main' : 'page-main page-main--no-map'}>
         {/* BOOK — the open diary, the hero, first in reading order. */}
         <section className="region region-story" aria-label="The diary" ref={stageRef}>
           {stage}
@@ -72,9 +76,11 @@ export function AppShell({ write, stage, stageRef, aside, history, intensity, so
         </section>
 
         {/* MAP — the school map, on the other side of the book when wide. */}
-        <section className="region region-map" aria-label="School map">
-          {aside}
-        </section>
+        {aside && (
+          <section className="region region-map" aria-label="School map">
+            {aside}
+          </section>
+        )}
 
         {/* STORY BANK — past entries shelf, across the bottom. */}
         <section className="region region-bank" aria-label="Story bank">

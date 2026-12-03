@@ -163,6 +163,14 @@ body {
   gap: clamp(var(--space-5), 3vw, var(--space-8));
   align-items: start;
 }
+/* No school map: one column is book -> write -> bank (the wide override sits
+   in the wide block below, after this rule). */
+.page-main--no-map {
+  grid-template-areas:
+    'story'
+    'write'
+    'bank';
+}
 .region { min-width: 0; }
 .region-story { grid-area: story; justify-self: center; width: 100%; }
 .region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
@@ -191,6 +199,15 @@ body {
     grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
     grid-template-areas:
       'map  story write'
+      'bank bank  bank';
+  }
+  /* No school map (VITE_SHOW_SCHOOL_MAP off): BOOK | write, the book centred
+     (an empty column the width of the write card balances it on the left). The
+     book still bleeds under the write card to its right cover edge. */
+  .page-main--no-map {
+    grid-template-columns: var(--write-col) minmax(0, 1fr) var(--write-col);
+    grid-template-areas:
+      '.    story write'
       'bank bank  bank';
   }
   .region-map { align-self: start; max-width: none; }

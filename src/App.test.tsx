@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { HistoryRepo } from './data/historyRepo';
 import type { Timeline } from './shared/timeline';
@@ -77,5 +77,25 @@ describe('App', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
     });
+  });
+});
+
+describe('App — school map switch (VITE_SHOW_SCHOOL_MAP)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows the school map by default', () => {
+    const { container } = render(<App repo={fakeRepo()} />);
+    expect(screen.getByRole('region', { name: /school map/i })).toBeInTheDocument();
+    expect(container.querySelector('.page-main--no-map')).toBeNull();
+  });
+
+  it('with the switch off, leaves the map out and keeps book -> write -> bank', () => {
+    vi.stubEnv('VITE_SHOW_SCHOOL_MAP', 'false');
+    const { container } = render(<App repo={fakeRepo()} />);
+    expect(screen.queryByRole('region', { name: /school map/i })).not.toBeInTheDocument();
+    expect(container.querySelector('.school-map')).toBeNull();
+    expect(container.querySelector('.page-main--no-map')).not.toBeNull();
+    const regions = Array.from(container.querySelectorAll('.page-main > .region')).map((r) => r.getAttribute('aria-label'));
+    expect(regions).toEqual(['The diary', "Write tonight's entry", 'Story bank']);
   });
 });

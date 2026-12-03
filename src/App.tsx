@@ -29,6 +29,7 @@ import { JournalForm } from './ui/JournalForm';
 import { ModeToggle } from './ui/ModeToggle';
 import { ReadingView } from './ui/ReadingView';
 import { MapStage } from './ui/MapStage';
+import { isSchoolMapEnabled } from './lib/featureFlags';
 import { HistoryDrawer } from './ui/HistoryDrawer';
 import { useReducedMotion } from './playback/useReducedMotion';
 
@@ -57,6 +58,7 @@ const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[] } = { mapEffe
 
 export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
+  const showMap = isSchoolMapEnabled();
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
   const [mode, setMode] = useMode();
@@ -209,12 +211,16 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       stage={stage}
       stageRef={bookRef}
       aside={
-        <MapStage
-          intensity={railIntensity}
-          mapEffects={active.mapEffects}
-          affectedCharacterIds={phase.kind === 'playing' ? phase.timeline.affectedCharacterIds : []}
-          thoughts={active.thoughts}
-        />
+        // The school map is a build feature (VITE_SHOW_SCHOOL_MAP, default on).
+        // Off: no map region; the story still plays and saves the same way.
+        showMap ? (
+          <MapStage
+            intensity={railIntensity}
+            mapEffects={active.mapEffects}
+            affectedCharacterIds={phase.kind === 'playing' ? phase.timeline.affectedCharacterIds : []}
+            thoughts={active.thoughts}
+          />
+        ) : undefined
       }
       history={<HistoryDrawer entries={entries} activeId={activeId} onOpen={openEntry} onHide={hideEntry} />}
       intensity={railIntensity}
