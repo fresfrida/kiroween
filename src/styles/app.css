@@ -61,15 +61,17 @@ body {
 }
 
 /* ======================================================================
- * Page composition — two calm tiers, one shared measure.
+ * Page composition — the diary storybook is the HERO; the entry is a band
+ * beneath it; past entries are a quiet shelf under that.
  *
- *   Tier 1 (.app-main):  control RAIL  |  STAGE (diary centrepiece + map)
- *   Tier 2 (.app-history): a quieter "past entries" shelf UNDER the stage.
+ *   Tier 1 (.app-stage):  STAGE — the diary (hero) + the school map beside it.
+ *   Tier 2 (.app-write):  the entry controls, a secondary BAND under the diary.
+ *   Tier 3 (.app-history): a quieter "past entries" shelf under everything.
  *
- * The diary is the hero: the stage column takes the lion's share of the width
- * and the rail is a fixed-ish sidebar. History no longer sits as a fourth
- * top-row column — it drops below, full width but secondary in weight. Both
- * tiers share the same max-width + centre line so the page reads as one grid.
+ * The stage spans the full working width so the diary carries the page. The
+ * write band is centred and width-capped so it reads as a secondary strip, not
+ * a co-equal column. All tiers share one max-width + centre line so the page
+ * reads as a single composition and never scrolls horizontally.
  * ====================================================================== */
 .app-main,
 .app-history {
@@ -78,34 +80,22 @@ body {
 }
 
 .app-main {
-  display: grid;
-  gap: clamp(var(--space-4), 2.5vw, var(--space-6));
-  grid-template-columns: 1fr;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(var(--space-5), 3vw, var(--space-8));
 }
 
-/* Tablet and up: rail beside stage. The rail is bounded so the stage (and the
-   diary inside it) always keeps the dominant share of the width. */
-@media (min-width: 760px) {
-  .app-main {
-    grid-template-columns: minmax(280px, 22rem) minmax(0, 1fr);
-    grid-template-areas: 'write stage';
-  }
-  .app-write { grid-area: write; }
-  .app-stage { grid-area: stage; }
+/* ---- Tier 2: the entry band. A quieter working strip under the diary,
+   centred and width-capped so the diary stays the hero and the form reads as
+   support. On phones it fills the column. (Panel chrome is set below.) */
+.app-write {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
 }
 
-/* Desktop: the rail holds at a comfortable reading width while the stage grows
-   with the viewport — the diary gets real presence, never squeezed. */
-@media (min-width: 1280px) {
-  .app-main {
-    grid-template-columns: minmax(300px, 24rem) minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-}
-
-/* ---- Tier 2: the "past entries" shelf, spaced off the working tier ---- */
-.app-history { margin-top: clamp(var(--space-5), 3vw, var(--space-8)); }
+/* ---- Tier 3: the "past entries" shelf, spaced off the working tier ---- */
+.app-history { margin-top: clamp(var(--space-4), 2vw, var(--space-6)); }
 
 /* ---- Cards / primitives ---- */
 .card {
@@ -308,13 +298,73 @@ body {
   color: var(--diary-ink);
   border: 1px solid var(--diary-paper-edge);
   border-radius: 6px 14px 14px 6px; /* spine edge squarer than the fore-edge */
-  /* The binding/spine runs down the left as a padded gutter. */
-  padding: clamp(var(--space-4), 2.4vw, var(--space-6));
-  padding-left: clamp(var(--space-6), 4vw, var(--space-8));
+  /* The binding/spine runs down the left as a padded gutter. The padding is
+     generous enough that the ornate gilt frame (inset ~8-14px from the edge)
+     sits in the margin, never under the chapter text in `.diary__page`. */
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+  padding-left: clamp(var(--space-6), 4.5vw, var(--space-8));
   box-shadow:
     inset 0 0 60px color-mix(in srgb, var(--diary-paper-edge) 70%, transparent), /* page vignette */
     inset 0 2px 6px color-mix(in srgb, #fff 35%, transparent), /* top page curl */
     var(--shadow-raised);
+  /*
+   * `--gilt-live` is the ornament's CURDLING colour: fresh gilt mixed toward the
+   * blood `--soak-color` by the SAME `--soak` 0..1 driver the soak uses. At
+   * --soak:0 it is pure gilt (fairy-tale); as --soak rises 1->5 the gold
+   * tarnishes toward blood. No second ladder — it reads the one shared value.
+   * `--gilt-ink` is a near-black tarnish for the fine engraved lines.
+   */
+  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 62%), var(--gilt));
+  --gilt-ink: color-mix(in srgb, #1c1206 72%, var(--gilt-deep));
+}
+
+/* ====================================================================== */
+/* Ornate fairy-tale FRAME. A crafted gilt border + corner flourishes drawn    */
+/* with pseudo-elements on .diary — no new DOM. Both sit ABOVE the paper but    */
+/* BELOW .diary__page (z-index 4) and the soak text mask, and are decorative    */
+/* (the ::before/::after carry no text and no pointer target). The gilt         */
+/* CURDLES: its colour is `--gilt-live`, mixed toward the blood soak by the     */
+/* shared `--soak` driver, so the gold corrodes as intensity rises 1->5.        */
+/* ====================================================================== */
+
+/* The decorated gilt border, inset from the page edge, with an engraved
+   double rule (outer gilt band + inner hairline) and a soft bevel. */
+.diary::before {
+  content: '';
+  position: absolute;
+  z-index: 2; /* above paper/grain (0,1), below soak-mask (2) visual + page (4) */
+  pointer-events: none;
+  inset: clamp(8px, 1.1vw, 14px);
+  /* leave the spine/gutter clear so the binding still reads */
+  left: clamp(18px, 2.6vw, 30px);
+  border-radius: 3px 10px 10px 3px;
+  border: 2px solid var(--gilt-live);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--gilt-hi) 55%, transparent), /* bright inner bevel */
+    inset 0 0 0 5px transparent,
+    inset 0 0 0 6px color-mix(in srgb, var(--gilt-ink) 60%, transparent), /* fine engraved hairline */
+    0 0 10px color-mix(in srgb, var(--gilt-live) 28%, transparent); /* gentle gilt glow */
+  transition: border-color var(--t-slow) ease, box-shadow var(--t-slow) ease;
+}
+
+/* Corner flourishes: four small filigree marks set at the frame corners, drawn
+   as gilt arcs via layered conic/radial gradients on a single pseudo-element. */
+.diary::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  inset: clamp(8px, 1.1vw, 14px);
+  left: clamp(18px, 2.6vw, 30px);
+  border-radius: 3px 10px 10px 3px;
+  --fl: clamp(18px, 2.4vw, 30px); /* flourish size */
+  background:
+    radial-gradient(var(--fl) var(--fl) at 0 0, transparent 58%, var(--gilt-live) 60%, var(--gilt-live) 66%, transparent 68%) top left / calc(var(--fl) * 1.6) calc(var(--fl) * 1.6) no-repeat,
+    radial-gradient(var(--fl) var(--fl) at 100% 0, transparent 58%, var(--gilt-live) 60%, var(--gilt-live) 66%, transparent 68%) top right / calc(var(--fl) * 1.6) calc(var(--fl) * 1.6) no-repeat,
+    radial-gradient(var(--fl) var(--fl) at 0 100%, transparent 58%, var(--gilt-live) 60%, var(--gilt-live) 66%, transparent 68%) bottom left / calc(var(--fl) * 1.6) calc(var(--fl) * 1.6) no-repeat,
+    radial-gradient(var(--fl) var(--fl) at 100% 100%, transparent 58%, var(--gilt-live) 60%, var(--gilt-live) 66%, transparent 68%) bottom right / calc(var(--fl) * 1.6) calc(var(--fl) * 1.6) no-repeat;
+  opacity: 0.9;
+  transition: background var(--t-slow) ease, opacity var(--t-slow) ease;
 }
 
 /* Optional static fibre grain (gold-plating). Cached static SVG background;
@@ -638,6 +688,178 @@ body {
 .state__body { color: var(--ink-dim); margin: 0 0 var(--space-3); line-height: var(--lh-body); }
 .state--loading .state__title { color: var(--glow); text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 45%, transparent); }
 .state--error .state__title { color: var(--danger-text); }
+
+/* ====================================================================== */
+/* CLOSED-BOOK empty state — a shut ornate fairy-tale book sitting where the   */
+/* diary will open. Pure CSS: an aged-paper cover with a gilt frame + corner   */
+/* flourishes, a dark leather spine on the gutter (left), a gilt title plate,  */
+/* and a soft stack of closed page edges down the fore-edge (right). All       */
+/* decorative; the real invitation copy sits beside/below for screen readers.  */
+/* Static by default; a slow cover sheen is allowed, gated OFF in effects.css  */
+/* under prefers-reduced-motion. Nothing here animates layout.                 */
+/* ====================================================================== */
+.closed-book {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(var(--space-4), 2vw, var(--space-6));
+  padding-block: clamp(var(--space-4), 3vw, var(--space-6));
+}
+
+/* The book volume: a width-capped portrait block with depth. The gilt here
+   curdles with the SAME --soak driver as the open diary; at rest (--soak:0 on
+   the empty page) it reads as fresh fairy-tale gold. */
+.closed-book__volume {
+  position: relative;
+  width: min(26rem, 72%);
+  aspect-ratio: 4 / 5;
+  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 62%), var(--gilt));
+  filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.55));
+}
+
+/* Closed page edges stacked down the fore-edge (right) — thin cream laminations
+   peeking out past the cover, giving the book real thickness. */
+.closed-book__pages {
+  position: absolute;
+  z-index: 0;
+  top: 2.5%;
+  bottom: 2.5%;
+  right: -2.5%;
+  width: 9%;
+  border-radius: 2px 6px 6px 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--diary-paper) 92%, #000 8%) 0 2px,
+    var(--diary-paper) 2px 4px
+  );
+  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* The spine: a worn leather band on the gutter (left) side, matching the open
+   diary's .diary__binding so the closed and open books read as one object. */
+.closed-book__spine {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: clamp(18px, 4%, 34px);
+  border-radius: 7px 2px 2px 7px;
+  background:
+    linear-gradient(90deg, #3a2416 0%, #5a3a22 34%, #4a2f1b 62%, color-mix(in srgb, #2a1a10 70%, transparent) 100%);
+  box-shadow: inset -3px 0 7px rgba(0, 0, 0, 0.55), inset 2px 0 3px rgba(255, 255, 255, 0.12);
+}
+
+/* The cover face: aged paper/leather with a layered foxing, carrying the gilt
+   frame, corner flourishes, title plate and a clasp. */
+.closed-book__cover {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  left: clamp(14px, 3%, 28px); /* clear the spine */
+  border-radius: 3px 10px 10px 3px;
+  background:
+    radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 46%),
+    radial-gradient(130% 100% at 85% 94%, color-mix(in srgb, var(--diary-paper-edge) 66%, transparent), transparent 48%),
+    radial-gradient(90% 70% at 50% 46%, color-mix(in srgb, #fff 8%, transparent), transparent 70%),
+    var(--diary-paper);
+  border: 1px solid var(--diary-paper-edge);
+  box-shadow:
+    inset 0 0 60px color-mix(in srgb, var(--diary-paper-edge) 65%, transparent),
+    inset 0 2px 6px color-mix(in srgb, #fff 35%, transparent);
+  overflow: hidden;
+}
+
+/* Gilt double-rule border, inset from the cover edge (mirrors .diary::before). */
+.closed-book__frame {
+  position: absolute;
+  inset: clamp(10px, 4%, 22px);
+  border-radius: 2px 7px 7px 2px;
+  border: 2px solid var(--gilt-live);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--gilt-hi) 55%, transparent),
+    inset 0 0 0 6px transparent,
+    inset 0 0 0 7px color-mix(in srgb, #1c1206 55%, var(--gilt-deep));
+}
+
+/* Four gilt corner flourishes on the cover frame. */
+.closed-book__corner {
+  position: absolute;
+  width: clamp(22px, 9%, 46px);
+  height: clamp(22px, 9%, 46px);
+  --fl-edge: clamp(12px, 4%, 22px);
+  border: 0 solid var(--gilt-live);
+  border-radius: 40%;
+  background:
+    radial-gradient(120% 120% at var(--fx) var(--fy), transparent 60%, var(--gilt-live) 62%, var(--gilt-live) 70%, transparent 72%);
+  opacity: 0.92;
+}
+.closed-book__corner--tl { top: var(--fl-edge); left: var(--fl-edge); --fx: 0%; --fy: 0%; }
+.closed-book__corner--tr { top: var(--fl-edge); right: var(--fl-edge); --fx: 100%; --fy: 0%; }
+.closed-book__corner--bl { bottom: var(--fl-edge); left: var(--fl-edge); --fx: 0%; --fy: 100%; }
+.closed-book__corner--br { bottom: var(--fl-edge); right: var(--fl-edge); --fx: 100%; --fy: 100%; }
+
+/* The gilt title plate, centred on the cover. */
+.closed-book__plate {
+  position: absolute;
+  inset-inline: clamp(16%, 18%, 22%);
+  top: 34%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.closed-book__plate-rule {
+  width: 60%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gilt-live), transparent);
+  border-radius: 2px;
+}
+.closed-book__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 3.4cqw, 1.9rem);
+  line-height: 1.1;
+  letter-spacing: 0.4px;
+  /* Gilt lettering with a dark engraved edge for legibility on the paper. */
+  color: var(--gilt-deep);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--gilt-hi) 70%, transparent), 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* A little clasp on the fore-edge, hinting the book is shut. */
+.closed-book__clasp {
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: clamp(14px, 5%, 26px);
+  height: clamp(26px, 10%, 48px);
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--gilt-hi), var(--gilt-live) 55%, var(--gilt-deep));
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+}
+
+/* The slow cover sheen — a faint diagonal highlight. Motion gated in effects.css. */
+.closed-book__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, color-mix(in srgb, #fff 22%, transparent) 50%, transparent 62%);
+  background-size: 240% 100%;
+  background-position: 120% 0;
+  opacity: 0.6;
+  animation: closed-book-sheen 7s ease-in-out 1.2s infinite;
+}
+@keyframes closed-book-sheen {
+  0%, 18% { background-position: 120% 0; }
+  40%, 100% { background-position: -40% 0; }
+}
+
+/* The invitation copy under the book. */
+.closed-book__invite { max-width: 34rem; }
+.closed-book .state__title { font-family: var(--font-diary); font-size: clamp(1.6rem, 3vw, 2.4rem); color: var(--ink); }
 
 /* ---- History: a quiet "shelf" of past diaries under the stage ----
  * Secondary weight: a smaller, dimmer heading and a card wrapper that reads as
