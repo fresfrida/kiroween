@@ -190,6 +190,24 @@ body {
 /* The write card's content keeps the region's own flex layout (the wrapper is
    only there so play mode can hide the form without unmounting it). */
 .write-card:not([hidden]) { display: contents; }
+/* "Back to the story": a small text link at the top of the write card, shown
+   only after "Write another entry" while a story is still in the book. */
+.write-card__back {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--glow);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.write-card__back:hover { color: var(--ink); }
+.write-card__back:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; border-radius: 2px; }
 .region-story { grid-area: story; justify-self: center; width: 100%; }
 .region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
 .region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }

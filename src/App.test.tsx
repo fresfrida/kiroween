@@ -104,6 +104,25 @@ describe('App — write mode and play mode', () => {
     expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
   });
 
+  it('"Back to the story" returns to play mode without submitting, and only shows after "Write another entry"', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    const { container } = render(<App repo={fakeRepo()} />);
+    const shell = container.querySelector('.app-shell') as HTMLElement;
+    // Not offered before any story.
+    expect(screen.queryByRole('button', { name: /back to the story/i })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    await screen.findByRole('heading', { name: /a test day at school/i });
+    fireEvent.click(screen.getByRole('button', { name: /write another entry/i }));
+    expect(shell).toHaveAttribute('data-mode', 'write');
+
+    fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
+    expect(shell).toHaveAttribute('data-mode', 'play');
+    expect(screen.getByRole('group', { name: 'Their thoughts' })).toBeInTheDocument();
+    expect(produceStory).toHaveBeenCalledTimes(1);
+  });
+
   it('while the story loads, the panel shows the loading line and the button is disabled', async () => {
     const { produceStory } = await import('./lib/produceStory');
     vi.mocked(produceStory).mockImplementationOnce(() => new Promise(() => {}));

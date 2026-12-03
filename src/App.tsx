@@ -220,6 +220,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     <AppShell
       write={
         <>
+          {/* Changed their mind: back to the story still in the book (play mode,
+              the thoughts panel) without submitting. Clears the same one flag. */}
+          {writeAgain && phase.kind === 'playing' && (
+            <button type="button" className="write-card__back" onClick={() => setWriteAgain(false)}>
+              ← Back to the story
+            </button>
+          )}
           <ModeToggle value={mode} onChange={setMode} disabled={pending} />
           <JournalForm
             pending={pending}
