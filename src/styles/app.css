@@ -86,11 +86,16 @@ body {
   transform-origin: 50% 50%;
 }
 /* The stage's fixed composition (design px): side cards 340 wide, 32 from the
-   stage's edges; the book takes the centre column. */
+   stage's edges; the book takes the centre column. Design text sizes come from
+   useStageScale.ts (via AppShell) so a small landscape window still reads: no
+   text under --stage-text-min, and the diary at --stage-diary. */
 .app-shell[data-layout='stage'] .stage {
   --side-col: 340px;
   --write-col: 340px;
+  --fs-small: var(--stage-text-min);
+  font-size: var(--stage-text-min);
 }
+.app-shell[data-layout='stage'] .diary__book--photo { --fs-page: var(--stage-diary); }
 /* The gilt gold curdles toward blood with the shared --soak driver (1 ladder).
    ONE rule, resolved on two elements: the shell (the desk cards follow the
    page's soak) and the diary (the book follows its own story's soak). */
@@ -256,9 +261,11 @@ body {
     padding: var(--space-4) var(--space-6);
     gap: var(--space-4);
     grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
+    /* The write card spans both rows, so its height (it grows by the "Back to
+       the story" link) never pushes the shelf off the stage (01j). */
     grid-template-areas:
       'map  story write'
-      'bank bank  bank';
+      'bank bank  write';
   }
   /* No school map (VITE_SHOW_SCHOOL_MAP off): BOOK | write, the book centred
      (an empty column the width of the write card balances it on the left). The
@@ -267,8 +274,14 @@ body {
     grid-template-columns: var(--write-col) minmax(0, 1fr) var(--write-col);
     grid-template-areas:
       '.    story write'
-      'bank bank  bank';
+      'bank bank  write';
   }
+  /* The grid fills the stage under the header and the shelf sits on its floor,
+     at the same place in write and play mode. */
+  .app-shell[data-layout='stage'] .stage { display: flex; flex-direction: column; }
+  .app-shell[data-layout='stage'] :is(.page-header, .page-main) { width: 100%; }
+  .app-shell[data-layout='stage'] .page-main { flex: 1 1 auto; min-height: 0; grid-template-rows: auto 1fr; }
+  .app-shell[data-layout='stage'] .region-bank { align-self: end; }
   .app-shell[data-layout='stage'] .region-map { align-self: start; max-width: none; }
   .app-shell[data-layout='stage'] .region-write { align-self: start; max-width: none; }
   .app-shell[data-layout='stage'] .region-story { align-self: start; }
@@ -297,16 +310,17 @@ body {
       0 2px 10px color-mix(in srgb, var(--gilt-deep) 35%, transparent);
   }
   .app-shell[data-layout='stage'] .region-map { border-radius: var(--radius-lg); }
-  /* A COMPACT write card beside the book, so the submit button sits above the
-     fold: tighter plate and option padding, and a 4-line entry box (the same
-     height `rows=4` gives). Copy and behaviour are unchanged. */
+  /* A COMPACT write card beside the book, so the whole card fits the stage:
+     tighter plate and option padding, and a 3-line entry box (it scrolls; 01j:
+     the stage's larger design text needs the room). Copy and behaviour are
+     unchanged. */
   .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); padding: var(--space-4); }
   .app-shell[data-layout='stage'] .region-write .journal-form { gap: var(--space-3); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
   .app-shell[data-layout='stage'] .region-write .journal-form__text {
     min-height: 0;
-    height: calc(4lh + 2 * var(--space-3) + 4px);
+    height: calc(3lh + 2 * var(--space-3) + 4px);
     padding: var(--space-3);
   }
 

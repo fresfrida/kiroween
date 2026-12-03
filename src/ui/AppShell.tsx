@@ -43,7 +43,7 @@
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
 import type { LayoutMode } from './layoutMode';
-import { STAGE, useStageScale } from './useStageScale';
+import { DIARY_DESIGN_PX, STAGE, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 interface AppShellProps {
   write: ReactNode;
@@ -77,6 +77,8 @@ export function AppShell({ write, thoughts, mode = 'write', stage, stageRef, asi
           '--vw': `${STAGE.width / 100}px`,
           '--vh': `${STAGE.height / 100}px`,
           '--dvh': `${STAGE.height / 100}px`,
+          '--stage-diary': `${DIARY_DESIGN_PX}px`,
+          '--stage-text-min': `${UI_TEXT_MIN_DESIGN_PX}px`,
         }
       : undefined
   ) as CSSProperties | undefined;

@@ -1,14 +1,14 @@
 /**
- * The desktop is ONE fixed stage (brief 01i), like a game scene: a designed
- * 1440 x 810 (16:9) canvas laid out in fixed design px, scaled AS A WHOLE to
- * fit the window, so every card keeps the same place and size relative to the
- * book on every desktop. This module is the ONE place that knows the design
- * size and computes the scale.
+ * The desktop is ONE fixed stage (briefs 01i, 01j), like a game scene: a
+ * designed 1440 x 810 (16:9) canvas laid out in fixed design px, scaled AS A
+ * WHOLE to fit the window, so every card keeps the same place and size relative
+ * to the book on every landscape window, large or small. This module is the ONE
+ * place that knows the design size, the stage's design text sizes and computes
+ * the scale.
  *
- * When the scaled stage would be too small to read (the diary text under about
- * 18 screen px), or the window is portrait, the app does not use the stage and
- * falls back to the normal one-column flow (phones, tablets portrait, small
- * windows).
+ * Every landscape window gets the stage (01j: a window of ANY landscape size
+ * shows the same scene, only smaller or larger). Only portrait screens (phones,
+ * tablets held upright) use the one-column flow.
  */
 
 import { useEffect, useState } from 'react';
@@ -17,12 +17,12 @@ import { useEffect, useState } from 'react';
 export const STAGE = { width: 1440, height: 810 } as const;
 
 /**
- * Smallest usable scale: the stage's diary text is DIARY_DESIGN_PX design px;
- * below this scale it would drop under MIN_DIARY_SCREEN_PX on screen.
+ * The stage's design text sizes, in design px (AppShell hands them to the
+ * stage's CSS). Chosen so a 1000 x 540 window (scale 0.667) still reads: the
+ * diary at >= 16 screen px and every card label/button at >= 12 screen px.
  */
-export const DIARY_DESIGN_PX = 21.9; // measured on the stage (Chrome, 01i)
-export const MIN_DIARY_SCREEN_PX = 18;
-export const MIN_STAGE_SCALE = MIN_DIARY_SCREEN_PX / DIARY_DESIGN_PX;
+export const DIARY_DESIGN_PX = 24.5;
+export const UI_TEXT_MIN_DESIGN_PX = 18;
 
 export interface StageFit {
   /** Use the fixed stage (false -> the one-column flow layout). */
@@ -33,9 +33,9 @@ export interface StageFit {
 
 export function stageFit(width: number, height: number): StageFit {
   const scale = Math.min(width / STAGE.width, height / STAGE.height);
-  // Portrait windows (tablets held upright) keep the flow layout: a 16:9 stage
-  // would leave most of the screen empty.
-  return { on: scale >= MIN_STAGE_SCALE && width > height, scale };
+  // Landscape -> the stage, at any size. Portrait keeps the flow layout: a
+  // 16:9 stage would leave most of an upright screen empty.
+  return { on: width > height, scale };
 }
 
 const read = (): StageFit =>

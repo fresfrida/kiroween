@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_STAGE_SCALE, STAGE, stageFit } from './useStageScale';
+import { DIARY_DESIGN_PX, STAGE, UI_TEXT_MIN_DESIGN_PX, stageFit } from './useStageScale';
 
 describe('stageFit (the one place the stage scale is computed)', () => {
   it('is 1 at the design size, and the smaller of the two ratios otherwise', () => {
@@ -10,14 +10,33 @@ describe('stageFit (the one place the stage scale is computed)', () => {
     expect(stageFit(2560, 1080).scale).toBeCloseTo(1080 / 810, 5); // height-bound
   });
 
-  it('keeps the diary text >= 18 screen px: below the minimum scale it falls back to the flow layout', () => {
-    expect(MIN_STAGE_SCALE).toBeCloseTo(18 / 21.9, 5);
-    expect(stageFit(1280, 720).on).toBe(true);
-    expect(stageFit(1366, 768).on).toBe(true);
-    expect(stageFit(1100, 640).on).toBe(false); // the stage would put the diary at ~16.7px
-    expect(stageFit(1180, 800).on).toBe(false); // too narrow
-    expect(stageFit(1440, 660).on).toBe(false); // too short
-    expect(stageFit(390, 844).on).toBe(false); // phone
-    expect(stageFit(1024, 1366).on).toBe(false); // tablet portrait
+  it.each([
+    [2560, 1440],
+    [1920, 1080],
+    [1440, 900],
+    [1280, 720],
+    [1100, 640],
+    [1024, 600],
+    [1000, 540],
+    [800, 450],
+    [640, 360],
+    [844, 390], // a phone turned sideways
+  ])('uses the stage on every landscape window, at any size (%i x %i)', (w, h) => {
+    expect(stageFit(w, h).on).toBe(true);
+  });
+
+  it.each([
+    [390, 844], // phone
+    [768, 1024], // tablet portrait
+    [1024, 1366],
+    [800, 800], // square: not landscape
+  ])('keeps the one-column flow on portrait (and square) screens (%i x %i)', (w, h) => {
+    expect(stageFit(w, h).on).toBe(false);
+  });
+
+  it('reads at a 1000 x 540 window: diary >= 16 screen px, every card label >= 12', () => {
+    const { scale } = stageFit(1000, 540);
+    expect(DIARY_DESIGN_PX * scale).toBeGreaterThanOrEqual(16);
+    expect(UI_TEXT_MIN_DESIGN_PX * scale).toBeGreaterThanOrEqual(12);
   });
 });
