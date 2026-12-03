@@ -168,8 +168,36 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     <AppShell
       hero={
         <>
-          <h1 className="app-hero__title">My Horror Diary</h1>
-          <p className="app-hero__tag">Write an ordinary school day. Choose how dark it turns.</p>
+          {/* Full-bleed cinematic hero: the cover art is the lowest layer, a
+              scrim guarantees AA for the text above it, and the editorial copy
+              anchors low-left (reference grammar). The art has a real alt; if it
+              fails to load, the CSS --bg->--surface fallback band shows through
+              behind it (no broken <img> box). */}
+          <img
+            className="app-hero__art"
+            src="/journal-cover.png"
+            alt="A spiral-bound diary with a blue-and-gold damask cover, shut on a sunlit desk — waiting to be opened."
+            width={1200}
+            height={675}
+            decoding="async"
+            fetchPriority="high"
+          />
+          <span className="app-hero__scrim" aria-hidden="true" />
+          <div className="app-hero__content">
+            <p className="app-hero__eyebrow">A Kiroween Diary</p>
+            {/* Editorial headline (Cinzel, --font-title) with ONE italicised
+                word — the diary-ish line, not a repeat of the wordmark (that
+                lives in the top bar). */}
+            <h1 className="app-hero__title">
+              Dear diary, it <em>turns</em>
+            </h1>
+            <p className="app-hero__subtitle">
+              Write an ordinary school day. Choose how dark it turns.
+            </p>
+            <a className="btn btn--primary app-hero__cta" href="#write">
+              Open the diary
+            </a>
+          </div>
         </>
       }
       write={
