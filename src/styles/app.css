@@ -860,6 +860,24 @@ body {
   z-index: 0;
   user-select: none;
   pointer-events: none;
+  /* FEATHERED DESK: the desk strips outside the cover edges fade into the dark
+     backdrop (sideways AND toward the top/bottom), so the photo never ends in a
+     hard rectangle. Layer 1 keeps the book itself (cover edge to cover edge)
+     fully opaque; layers 2 x 3 (intersected) are the fading desk. Stops are the
+     cover-edge custom properties, in picture coordinates (the img is the
+     picture), so the same mask serves the spread and the phone crop. */
+  --desk-l: calc(var(--pic-cover-l) * 100%);
+  --desk-r: calc((1 - var(--pic-cover-r)) * 100%);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent var(--desk-l), #000 var(--desk-l), #000 var(--desk-r), transparent var(--desk-r)),
+    linear-gradient(90deg, transparent 0%, #000 var(--desk-l), #000 var(--desk-r), transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-over, source-in;
+          mask-image:
+    linear-gradient(90deg, transparent var(--desk-l), #000 var(--desk-l), #000 var(--desk-r), transparent var(--desk-r)),
+    linear-gradient(90deg, transparent 0%, #000 var(--desk-l), #000 var(--desk-r), transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+          mask-composite: add, intersect;
 }
 /* The CSS chrome the picture replaces: hidden on the photo book only. */
 .diary__book--photo .diary__spiral,
