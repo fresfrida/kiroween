@@ -21,6 +21,15 @@
  * Responsive: phone portrait shows ONE page at a time with a real page-turn
  * button; landscape + tablet + desktop show BOTH pages side by side. The
  * decorations (spiral, corners, soak) sit BELOW the text and never cover it.
+ *
+ * Every phase (R17): the open book is the hero in EVERY app phase, not only
+ * while a story plays. `status` says what the right page holds:
+ *   'empty'                     — a blank page waiting (left: date + "Dear diary…")
+ *   'loading' | 'bank-loading'  — the loading copy, written on the paper
+ *   'offline' | 'error'         — the offline/error copy (+ "Try again"), on the paper
+ *   'playing'                   — the story, exactly as before (needs `timeline`)
+ * The playback controls, persona drawer and source badge only exist while a
+ * story plays; the reveal (shimmer/bloom) only runs for a playing story.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,12 +39,21 @@ import { useDiaryReveal } from '../playback/useDiaryReveal';
 import { accumulate } from '../playback/DiaryWriter';
 import { useBookPages, type BookItem } from '../playback/useBookPages';
 import { PersonaDrawer } from '../playback/PersonaDrawer';
+import { BloodSplatter } from '../playback/BloodSplatter';
+import { splatterPlan } from '../shared/bloodSplatter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
+import { PageState } from './states';
 import type { StorySource } from '../data/storyApi';
 
+/** What the open book is showing right now (one per App phase). */
+export type ReadingStatus = 'empty' | 'loading' | 'bank-loading' | 'offline' | 'error' | 'playing';
+
 interface ReadingViewProps {
-  timeline: Timeline;
+  /** Which phase the book is in. Defaults to 'playing' when a timeline is given. */
+  status?: ReadingStatus;
+  /** The story to play. Required (and only used) when status is 'playing'. */
+  timeline?: Timeline;
   intensity: Intensity;
   /** The visitor's own raw entry, shown on the LEFT page of the open spread. */
   entry?: string;
@@ -47,6 +65,10 @@ interface ReadingViewProps {
   note?: string;
   /** Lifts the active beat's map effects + thoughts up to the map region. */
   onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[] }): void;
+  /** The error message written on the page in the 'error' status. */
+  message?: string;
+  /** "Try again" on the page in the 'error' status. */
+  onRetry?(): void;
 }
 
 const NOOP = () => {};
@@ -62,6 +84,7 @@ function diaryDate(): string {
 }
 
 export function ReadingView({
+  status: statusProp,
   timeline,
   intensity,
   entry,
@@ -69,10 +92,17 @@ export function ReadingView({
   source,
   note,
   onBeatChange = NOOP,
+  message,
+  onRetry,
 }: ReadingViewProps) {
-  const ownPlayback = useStoryPlayback(playback ? null : timeline);
+  // A story only plays when there is one to play; anything else is a waiting book.
+  const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
+  const story = status === 'playing' && timeline ? timeline : null;
+  const ownPlayback = useStoryPlayback(playback ? null : story);
   const pb = playback ?? ownPlayback;
-  const reveal = useDiaryReveal(intensity, pb.reducedMotion);
+  // The magical -> sinister reveal belongs to a story arriving; a waiting book
+  // just shows the static soak for the dial's level (no shimmer per dial turn).
+  const reveal = useDiaryReveal(intensity, pb.reducedMotion || !story);
   const beat = pb.beat;
   const lineCount = beat?.diaryLines.length ?? 0;
   const thoughtsRevealed = pb.isSurprise || pb.revealedLines >= lineCount;
@@ -114,7 +144,7 @@ export function ReadingView({
   // RIGHT page items: the accumulating story lines + surprise, as a flat list
   // (the same flattening the live writer uses), so pagination packs exactly what
   // is revealed. Fresh/surprise flags drive the per-line ink animation in CSS.
-  const flat = accumulate(timeline.beats, pb.index, pb.revealedLines, pb.isSurprise);
+  const flat = story ? accumulate(story.beats, pb.index, pb.revealedLines, pb.isSurprise) : [];
   const rightItems: BookItem[] = flat.map((l) => ({
     key: l.key,
     text: l.text,
@@ -131,7 +161,14 @@ export function ReadingView({
   const [rightPage, setRightPage] = useState(0);
   // On a narrow book only one leaf shows; default to the story so live writing
   // is visible. On a wide book both show (CSS ignores this).
-  const [visibleLeaf, setVisibleLeaf] = useState<'left' | 'right'>('right');
+  // While the book waits for a first entry, the right page is blank, so the
+  // narrow book shows the "Dear diary…" leaf instead; otherwise the right leaf
+  // (loading/error copy or the live story) is what matters.
+  const preferredLeaf = status === 'empty' ? 'left' : 'right';
+  const [visibleLeaf, setVisibleLeaf] = useState<'left' | 'right'>(preferredLeaf);
+  useEffect(() => {
+    setVisibleLeaf(preferredLeaf);
+  }, [preferredLeaf]);
   const lastRightCount = right.pages.length;
   useEffect(() => {
     // Keep the freshest story page in view as pages are added/removed.
@@ -143,18 +180,25 @@ export function ReadingView({
   }, [left.pages.length]);
 
   const freshKey = flat.length ? flat[flat.length - 1].key : null;
+  // Blood on the pages, only while a story plays: more with every beat that has
+  // started to show, from the one splatter rule (seeded by the story title).
+  const beatsRevealed = flat.length ? pb.index + 1 : 0;
+  const splatter = useMemo(
+    () => (story ? splatterPlan({ intensity, beatsRevealed, seed: story.title }) : null),
+    [story, intensity, beatsRevealed],
+  );
+  // The state copy written on the right page when no story is playing.
+  const pageState = status === 'empty' || status === 'playing' ? null : status;
 
   return (
-    <div className="reading-view" data-intensity={intensity}>
+    <div className="reading-view" data-intensity={intensity} data-status={status}>
       <section
         className="reading-view__story diary"
         data-reveal={reveal.phase}
         style={reveal.style}
       >
-        {/* Decorative layers BELOW the text: soak blotches + one-time shimmer.
-            The parchment, spiral and gold corners are drawn in CSS on the book
-            and its pages (see app.css), never as an <img> with baked-in text. */}
-        <div className="diary__soak" aria-hidden="true" />
+        {/* Decorative layer BELOW the text: the one-time reveal shimmer. (The
+            soak tint lives inside the book, clipped to the two page areas.) */}
         <div className="diary__shimmer" aria-hidden="true" />
 
         {/* Text alternative for the soak level — never colour alone. */}
@@ -162,7 +206,7 @@ export function ReadingView({
           {`The diary is ${reveal.soak.label} (level ${intensity}).`}
         </p>
 
-        {source && (
+        {story && source && (
           <p className="reading-view__meta">
             <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
             {note && <span className="reading-view__note">{note}</span>}
@@ -194,13 +238,36 @@ export function ReadingView({
           </button>
         </div>
 
-        {/* THE OPEN BOOK: two parchment leaves + a gold spiral spine between. */}
+        {/* THE OPEN BOOK (R17): the Owner's blank journal picture IS the book —
+            parchment, gold frames, corners and coil are in the photo (it has no
+            baked-in text). The two leaves are text areas laid over its pages;
+            the soak tints only the page areas. Decorative layers are hidden from
+            assistive tech; the CSS spiral/corners stay in the markup but are
+            hidden on the photo book. */}
         <div
-          className="diary__book"
+          className="diary__book diary__book--photo"
           data-left-page={leftPage}
           data-right-page={rightPage}
           data-visible-leaf={visibleLeaf}
         >
+          <img
+            className="diary__photo"
+            src="/journal-open.webp"
+            alt=""
+            aria-hidden="true"
+            width={1920}
+            height={1080}
+            decoding="async"
+            draggable={false}
+          />
+          <span className="diary__soak diary__soak--left" aria-hidden="true" />
+          <span className="diary__soak diary__soak--right" aria-hidden="true" />
+          {splatter && (
+            <>
+              <BloodSplatter side="left" drops={splatter.left} />
+              <BloodSplatter side="right" drops={splatter.right} />
+            </>
+          )}
           {/* LEFT leaf — the date + the visitor's own plain entry. */}
           <div className="diary__leaf diary__leaf--left">
             <span className="diary__corner diary__corner--tl" aria-hidden="true" />
@@ -227,31 +294,42 @@ export function ReadingView({
           <div className="diary__leaf diary__leaf--right">
             <span className="diary__corner diary__corner--tr" aria-hidden="true" />
             <span className="diary__corner diary__corner--br" aria-hidden="true" />
-            <h2 className="reading-view__title">{timeline.title}</h2>
-            <div className="diary__body" ref={rightBodyRef} aria-live="polite">
-              {renderPage(right.pages[rightPage] ?? [], freshKey, pb.reducedMotion)}
+            {story && <h2 className="reading-view__title">{story.title}</h2>}
+            {/* One page body in every status (pagination measures this node).
+                Not playing: the state copy is written straight on the paper
+                (PageState carries its own live region); an empty book leaves
+                the page blank, waiting for the first entry. */}
+            <div className="diary__body" ref={rightBodyRef} aria-live={story ? 'polite' : undefined}>
+              {story
+                ? renderPage(right.pages[rightPage] ?? [], freshKey, pb.reducedMotion)
+                : pageState && <PageState kind={pageState} message={message} onRetry={onRetry} />}
             </div>
-            <PageFooter
-              page={rightPage}
-              total={right.pages.length}
-              onPrev={() => setRightPage((p) => Math.max(0, p - 1))}
-              onNext={() => setRightPage((p) => Math.min(right.pages.length - 1, p + 1))}
-              label="story"
-            />
+            {story && (
+              <PageFooter
+                page={rightPage}
+                total={right.pages.length}
+                onPrev={() => setRightPage((p) => Math.max(0, p - 1))}
+                onNext={() => setRightPage((p) => Math.min(right.pages.length - 1, p + 1))}
+                label="story"
+              />
+            )}
           </div>
         </div>
 
-        <PlaybackControls
-          isPlaying={pb.isPlaying}
-          atEnd={pb.atEnd}
-          index={pb.index}
-          total={pb.total}
-          onPlay={pb.play}
-          onPause={pb.pause}
-          onSkip={pb.skip}
-        />
-
-        <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
+        {story && (
+          <>
+            <PlaybackControls
+              isPlaying={pb.isPlaying}
+              atEnd={pb.atEnd}
+              index={pb.index}
+              total={pb.total}
+              onPlay={pb.play}
+              onPause={pb.pause}
+              onSkip={pb.skip}
+            />
+            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
+          </>
+        )}
       </section>
     </div>
   );

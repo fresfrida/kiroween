@@ -1,6 +1,7 @@
 /**
  * The school-map stage: the intensity-driven weather atmosphere, the school map
- * itself, an optional thought layer, and the red vignette — composed in ONE
+ * itself (its red edge is drawn inside it, under the figures) and an optional
+ * thought panel under the painting — composed in ONE
  * place so every phase (landing, playing) shows the SAME map rail. The map now
  * lives in a persistent right rail and must render in every phase, including the
  * empty/landing state (the quiet, un-soaked toy school at the selected level).
@@ -48,8 +49,6 @@ export function MapStage({
         />
         <ThoughtLayer thoughts={thoughts} />
       </div>
-      {/* creeping red vignette scaled by intensity (pointer-events none in CSS) */}
-      <div className="vignette" aria-hidden="true" />
     </div>
   );
 }

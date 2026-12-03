@@ -1,5 +1,31 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { is3dBookEnabled, can3dBookRun, hasWebGL } from './featureFlags';
+import { is3dBookEnabled, can3dBookRun, hasWebGL, isSchoolMapEnabled } from './featureFlags';
+
+describe('isSchoolMapEnabled', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('is ON when unset or empty', () => {
+    expect(isSchoolMapEnabled()).toBe(true);
+    vi.stubEnv('VITE_SHOW_SCHOOL_MAP', '');
+    expect(isSchoolMapEnabled()).toBe(true);
+  });
+
+  it('is ON for "true" and "1" (and anything that is not an off value)', () => {
+    for (const v of ['true', '1', 'TRUE', 'yes', 'on']) {
+      vi.stubEnv('VITE_SHOW_SCHOOL_MAP', v);
+      expect(isSchoolMapEnabled()).toBe(true);
+    }
+  });
+
+  it('is OFF only for "false" and "0" (case-insensitive, trimmed)', () => {
+    for (const v of ['false', '0', 'FALSE', ' False ', ' 0']) {
+      vi.stubEnv('VITE_SHOW_SCHOOL_MAP', v);
+      expect(isSchoolMapEnabled()).toBe(false);
+    }
+  });
+});
 
 describe('is3dBookEnabled', () => {
   afterEach(() => {

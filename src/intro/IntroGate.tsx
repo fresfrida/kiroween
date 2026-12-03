@@ -1,21 +1,30 @@
 /**
- * IntroGate — a thin wrapper that shows the cinematic Intro first, then renders
- * the existing <App /> UNCHANGED once the intro finishes.
+ * IntroGate — shows the Intro first, then the existing <App /> UNCHANGED.
  *
- * This is the one "flag in the app entry" the brief asks for: a single boolean
- * state. The app that renders after the intro is byte-for-byte the current one —
- * App.tsx is not touched. main.tsx mounts this instead of <App /> directly.
+ * Three stages: 'intro' (only the intro), 'handoff' (the app is mounted UNDER
+ * the intro while the video's last frame shrinks onto the book and fades, and
+ * the app's cards fade in — CSS in app.css keys off the intro's data-phase),
+ * and 'app' (only the app). The intro is always rendered first so it keeps its
+ * place in the tree (and its video) across the handoff.
  */
 
 import { useState } from 'react';
 import { App } from '../App';
 import { Intro } from './Intro';
 
-export function IntroGate() {
-  const [introDone, setIntroDone] = useState(false);
+type Stage = 'intro' | 'handoff' | 'app';
 
-  if (!introDone) {
-    return <Intro onFinish={() => setIntroDone(true)} />;
-  }
-  return <App />;
+export function IntroGate() {
+  const [stage, setStage] = useState<Stage>('intro');
+  return (
+    <>
+      {stage !== 'app' && (
+        <Intro
+          onEnter={() => setStage((s) => (s === 'intro' ? 'handoff' : s))}
+          onDone={() => setStage('app')}
+        />
+      )}
+      {stage !== 'intro' && <App />}
+    </>
+  );
 }

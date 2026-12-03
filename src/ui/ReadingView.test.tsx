@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReadingView } from './ReadingView';
 import { diarySoak } from '../shared/diarySoak';
 import { CAST } from '../shared/cast';
+import { splatterPlan } from '../shared/bloodSplatter';
 import type { Intensity, Timeline } from '../shared/timeline';
 
 function timelineWithThought(): Timeline {
@@ -73,7 +74,7 @@ describe('ReadingView — open spiral book (R16)', () => {
     expect(within(left).queryByText(/dear diary, today began\./i)).not.toBeInTheDocument();
   });
 
-  it('renders the CSS spiral + gold corners (recreated look, not a baked photo)', () => {
+  it('keeps the CSS spiral + gold corner markup (shown only on a non-photo book)', () => {
     stubReducedMotion(true);
     const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={1} />);
     // No photographic backdrop <img> ships (the old journal-spread.png is gone).
@@ -172,5 +173,127 @@ describe('ReadingView — persona bookmark drawer', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('group', { name: /thinking/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('ReadingView — the open book in every status (R17)', () => {
+  it('empty: the two-leaf book with the date + "Dear diary…" left and a blank right page', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="empty" intensity={2} />);
+    const left = container.querySelector('.diary__leaf--left') as HTMLElement;
+    const right = container.querySelector('.diary__leaf--right') as HTMLElement;
+    expect(container.querySelector('.diary__spiral')).not.toBeNull();
+    expect(left).toHaveTextContent('Dear diary…');
+    // The right page waits: no title, no state copy, no story.
+    expect(within(right).queryByRole('heading')).not.toBeInTheDocument();
+    expect(right.querySelector('.page-state')).toBeNull();
+    // No playback controls or persona drawer for a story that does not exist.
+    expect(screen.queryByRole('group', { name: /story playback/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /their thoughts/i })).not.toBeInTheDocument();
+    // On a narrow book, the leaf with words on it is the one shown.
+    expect(screen.getByRole('button', { name: /^your entry$/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('loading: the entry on the left, the loading copy written on the right page as a status', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="loading" intensity={3} entry="I ate lunch." />);
+    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('I ate lunch.');
+    const right = container.querySelector('.diary__leaf--right') as HTMLElement;
+    const status = within(right).getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('the diary is writing back…');
+    expect(status).toHaveTextContent('Ink is bleeding onto the page.');
+    // Written on the paper, not in a Card box.
+    expect(right.querySelector('.card')).toBeNull();
+  });
+
+  it('bank-loading and offline: their existing copy on the right page', () => {
+    stubReducedMotion(true);
+    const bank = render(<ReadingView status="bank-loading" intensity={1} entry="x" />);
+    expect(within(bank.container).getByRole('status')).toHaveTextContent('searching the diary’s old pages…');
+    bank.unmount();
+
+    render(<ReadingView status="offline" intensity={1} entry="x" />);
+    expect(screen.getByRole('status')).toHaveTextContent('You are offline.');
+  });
+
+  it('error: the message as an alert on the page, with a working "Try again"', () => {
+    stubReducedMotion(true);
+    const onRetry = vi.fn();
+    render(<ReadingView status="error" intensity={2} entry="x" message="The ink ran dry." onRetry={onRetry} />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('The diary refused to write.');
+    expect(alert).toHaveTextContent('The ink ran dry.');
+    fireEvent.click(within(alert).getByRole('button', { name: /try again/i }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('a waiting book still carries the soak for its level, with no reveal animation', () => {
+    stubReducedMotion(false);
+    const { container } = render(<ReadingView status="empty" intensity={4} />);
+    const diary = container.querySelector('.diary') as HTMLElement;
+    expect(diary.style.getPropertyValue('--soak')).toBe(String(diarySoak(4).strength));
+    expect(diary.getAttribute('data-reveal')).toBe('done');
+  });
+
+  it('playing: the story plays exactly as before (title, lines, controls, drawer)', () => {
+    stubReducedMotion(true);
+    render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="hi" />);
+    expect(screen.getByRole('heading', { name: /a quiet day that was not/i })).toBeInTheDocument();
+    expect(screen.getByText(/dear diary, today began\./i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /story playback/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /their thoughts/i })).toBeInTheDocument();
+  });
+});
+
+describe('ReadingView — the photo book (brief 01c)', () => {
+  it("uses the Owner's blank journal picture as a decorative base under two text areas", () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="I went to class." />,
+    );
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    expect(book).toHaveClass('diary__book--photo');
+    const photo = book.querySelector('img.diary__photo') as HTMLImageElement;
+    expect(photo).not.toBeNull();
+    expect(photo.getAttribute('src')).toBe('/journal-open.webp');
+    // Decoration only: empty alt and hidden from assistive tech (the text is real text).
+    expect(photo).toHaveAttribute('alt', '');
+    expect(photo).toHaveAttribute('aria-hidden', 'true');
+    // The soak tints the two page areas only, one span per page, inside the book.
+    expect(book.querySelectorAll('.diary__soak')).toHaveLength(2);
+    // The text still lives in the two leaves laid over the picture.
+    expect(within(book.querySelector('.diary__leaf--left') as HTMLElement).getByText('I went to class.')).toBeInTheDocument();
+    expect(within(book.querySelector('.diary__leaf--right') as HTMLElement).getByText(/dear diary, today began\./i)).toBeInTheDocument();
+  });
+});
+
+describe('ReadingView — blood splatter on the pages (brief 01 Part B)', () => {
+  it('splatters both page areas while a story plays at level 2 and up', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={5} />);
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    const left = book.querySelector('svg.blood-splatter--left') as SVGSVGElement;
+    const right = book.querySelector('svg.blood-splatter--right') as SVGSVGElement;
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    // Exactly the drops the one rule hands out for one revealed beat.
+    const plan = splatterPlan({ intensity: 5, beatsRevealed: 1, seed: 'A quiet day that was not' });
+    expect(left.querySelectorAll('g.blood-drop')).toHaveLength(plan.left.length);
+    expect(right.querySelectorAll('g.blood-drop')).toHaveLength(plan.right.length);
+  });
+
+  it('has no splatter at level 1', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={1} />);
+    expect(container.querySelector('.blood-splatter')).toBeNull();
+  });
+
+  it('has no splatter while the book waits (empty, loading, error)', () => {
+    for (const status of ['empty', 'loading', 'error'] as const) {
+      const { container, unmount } = render(<ReadingView status={status} intensity={5} entry="x" />);
+      expect(container.querySelector('.blood-splatter')).toBeNull();
+      unmount();
+    }
   });
 });

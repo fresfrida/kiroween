@@ -35,29 +35,73 @@ body {
 }
 
 /* ======================================================================
- * THE PAGE (R16). NORMAL DOCUMENT FLOW — no fixed/floating stage, no overlap.
- * A <header> holds the title card; <main> is a plain grid. Reading order is
- * MAP (large, centred) -> STORY (the diary) -> WRITE (the form, right column on
- * desktop) -> BANK (history). On phone it is one column in that same order.
+ * THE PAGE (R17). NORMAL DOCUMENT FLOW — no fixed/floating stage, no overlap.
+ * The OPEN BOOK is the hero: a <header> holds only the small wordmark (the h1);
+ * <main> is a grid with NAMED AREAS whose DOM/reading order is
+ *   BOOK (the diary) -> WRITE (the form) -> MAP -> BANK (history).
+ * Wide (>=1100 wide AND >=640 tall) the cards SURROUND the book:
+ *   [ map ][   BOOK   ][ write ]
+ *   [ bank across the full width ]
+ * Narrower or shorter it is one column in the DOM order.
  *
  * `.page-bg`     decoration only: `position:fixed; inset:0; z-index:-1;
  *                pointer-events:none`, so it sits BEHIND everything and covers
  *                no content.
- * `.page-header` the title card, in flow.
- * `.page-main`   the normal-flow grid of regions; nothing is absolutely placed.
- *
- * The hard invariant is "no horizontal scroll, no text-over-text" at 1440 /
- * 1024 / 768 / 390 (portrait + landscape): normal flow guarantees it because no
- * region is removed from the layout to float over another.
+ * `.page-header` the wordmark, in flow.
+ * `.page-main`   the grid of regions; nothing is absolutely placed, so nothing
+ *                covers anything at any size.
  * ====================================================================== */
-:root {
-  --page-gutter: clamp(var(--space-4), 3vw, var(--space-8));
+:root,
+.stage {
+  --page-gutter: clamp(var(--space-4), calc(3 * var(--vw)), var(--space-8));
   --page-max: 72rem;
+  /* Wide layout: the side columns (map | write: the form needs a usable
+     textarea, so its column is a little wider) and the room the page keeps
+     around the book vertically (header + meta + playback controls), so the
+     open book fits the viewport height without the page scrolling. */
+  --side-col: clamp(18rem, calc(24 * var(--vw)), 26rem);
+  --write-col: clamp(17rem, calc(21 * var(--vw)), 23rem);
+  --book-chrome: 13.5rem;
+  --book-max: 120rem;
 }
 
 .app-shell {
-  min-height: 100dvh;
+  min-height: calc(100 * var(--dvh));
   overflow-x: clip; /* belt-and-braces: never a horizontal scrollbar */
+}
+/* THE STAGE (brief 01i): one fixed 1440 x 810 canvas, centred in the window and
+   scaled to fit as a whole (AppShell sets its size, design units and
+   --stage-scale from useStageScale.ts). The window itself never scrolls; the
+   backdrop (.page-bg, outside the stage) fills it. */
+.app-shell[data-layout='stage'] {
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+.stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transform-origin: 50% 50%;
+}
+/* The stage's fixed composition (design px): side cards 340 wide, 32 from the
+   stage's edges; the book takes the centre column. Design text sizes come from
+   useStageScale.ts (via AppShell) so a small landscape window still reads: no
+   text under --stage-text-min, and the diary at --stage-diary. */
+.app-shell[data-layout='stage'] .stage {
+  --side-col: 340px;
+  --write-col: 340px;
+  --fs-small: var(--stage-text-min);
+  font-size: var(--stage-text-min);
+}
+.app-shell[data-layout='stage'] .diary__book--photo { --fs-page: var(--stage-diary); }
+/* The gilt gold curdles toward blood with the shared --soak driver (1 ladder).
+   ONE rule, resolved on two elements: the shell (the desk cards follow the
+   page's soak) and the diary (the book follows its own story's soak). */
+.app-shell,
+.diary {
+  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 55%), var(--gilt));
 }
 
 /* ----------------------------------------------------------------------
@@ -104,30 +148,19 @@ body {
   transition: opacity var(--t-slow) ease;
 }
 
-/* ----------------------------------------------------------------------
- * NORMAL-FLOW PAGE (R16). No fixed/floating stage, no overlap. A header holds
- * the title card; <main> is a plain grid whose reading order is:
- *   MAP (large, centred, >=60% of content width) -> STORY (the diary) ->
- *   WRITE (the compose form, right column on desktop) -> BANK (history).
- * On phone it collapses to one column in that same order. Every region is a
- * block in flow; nothing is absolutely positioned, so nothing covers anything.
- * -------------------------------------------------------------------- */
-
-/* HEADER — the title card lives here, in flow (not floating). */
+/* HEADER — only the wordmark, in flow (not floating). It is the page's h1. */
 .page-header {
   position: relative;
   z-index: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   max-width: var(--page-max);
   margin-inline: auto;
-  padding: clamp(var(--space-4), 3vw, var(--space-6)) var(--page-gutter) 0;
+  padding: clamp(var(--space-3), calc(2 * var(--vw)), var(--space-5)) var(--page-gutter) 0;
 }
+.page-header__title { margin: 0; font-size: inherit; line-height: var(--lh-tight); }
 .page-header__brand {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1rem, 1.5vw, 1.4rem);
+  font-size: clamp(1rem, calc(1.5 * var(--vw)), 1.4rem);
   letter-spacing: 1px;
   color: var(--gilt-hi);
   text-decoration: none;
@@ -136,15 +169,12 @@ body {
           background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
-  align-self: start;
 }
 .page-header__brand:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; border-radius: 2px; }
-.page-header__card { width: 100%; max-width: 44rem; }
 
-/* MAIN — a normal grid. Desktop (>=980): two columns, the left one wider; the
-   MAP and STORY span the full width (centred), the FORM sits in the right
-   column beside the story, the BANK after. Reading order in the DOM is map ->
-   story -> write -> bank, so a screen reader and phone both get map first. */
+/* MAIN — ONE COLUMN by default (phone, tablet, short landscape): the DOM order
+   book -> write -> map -> bank. The form sits directly under the book so the
+   next action is obvious; the map and the shelf follow. */
 .page-main {
   position: relative;
   z-index: 0;
@@ -153,135 +183,154 @@ body {
   padding: var(--page-gutter);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(var(--space-5), 3vw, var(--space-8));
+  grid-template-areas:
+    'story'
+    'write'
+    'map'
+    'bank';
+  gap: clamp(var(--space-5), calc(3 * var(--vw)), var(--space-8));
   align-items: start;
 }
-.region { min-width: 0; }
-
-/* MAP — reads first, LARGE and centred. On desktop it spans the full content
-   width (well over the required 60%); capped so it never sprawls absurdly. */
-.region-map {
-  justify-self: center;
-  width: 100%;
-  max-width: min(60rem, 100%);
+/* No school map: one column is book -> write -> bank (the wide override sits
+   in the wide block below, after this rule). */
+.page-main--no-map {
+  grid-template-areas:
+    'story'
+    'write'
+    'bank';
 }
-/* STORY (the diary) — centred below the map. */
-.region-story {
-  justify-self: center;
-  width: 100%;
-}
-/* WRITE (the form) — full width on phone; on desktop it moves to a right column
-   (see the >=980 block). BANK — the history shelf, after the form. */
-.region-write { justify-self: center; width: 100%; max-width: 48rem; }
-.region-bank { justify-self: center; width: 100%; }
-
-/* DESKTOP / wide tablet (>=980): two columns. Map + story span both columns and
-   centre; the form takes the right column alongside the story's row; the bank
-   follows full width. This keeps "map first (big, centred) -> story below ->
-   form in the right column" with NO overlap. */
-@media (min-width: 980px) {
-  .page-main {
-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+/* PLAY mode, one column (anything not wide): book -> map -> the "Write another
+   entry" button -> bank. The thoughts live in the book's own tab + drawer here,
+   so the panel shows only its button. */
+/* flow layout (was: not wide) */
+  .app-shell:not([data-layout='stage'])[data-mode='play'] .page-main:not(.page-main--no-map) {
     grid-template-areas:
-      'map   map'
-      'story write'
-      'bank  bank';
+      'story'
+      'map'
+      'write'
+      'bank';
   }
-  .region-map { grid-area: map; max-width: min(64rem, 100%); }
-  .region-story { grid-area: story; justify-self: stretch; }
-  .region-write { grid-area: write; justify-self: stretch; align-self: start; max-width: none; position: sticky; top: var(--page-gutter); }
-  .region-bank { grid-area: bank; }
-}
+  .app-shell:not([data-layout='stage']) .persona-panel__title,
+  .app-shell:not([data-layout='stage']) .persona-panel__status,
+  .app-shell:not([data-layout='stage']) .persona-panel__scroll { display: none; }
 
-/* (Legacy .stage-title styles kept below only to style the hero CARD content
-   inside .page-header__card; the floating layout they belonged to is gone.) */
-/* ---- The TITLE CARD content inside .page-header__card (hero slot from
-   App.tsx: cover <img> + scrim + eyebrow + headline + subtitle + CTA). The
-   page backdrop already carries the cover art, so the duplicate full-bleed
-   <img> + edge scrim are suppressed and the copy is presented as a titled
-   cluster on its own readable plate (AA guaranteed by the plate). App.tsx is
-   untouched; only presentation changes here. ---- */
-.page-header__card .app-hero,
-.page-header__card .app-hero__art,
-.page-header__card .app-hero__scrim {
-  all: unset;
-}
-.page-header__card .app-hero__art,
-.page-header__card .app-hero__scrim { display: none; }
-.page-header__card .app-hero {
-  display: block;
-  position: static;
-  width: 100%;
-  min-height: 0;
-  overflow: visible;
-  background: none;
-}
-.page-header__card .app-hero__content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  width: 100%;
-  margin: 0;
-  padding: clamp(var(--space-3), 1.6vw, var(--space-5));
-  /* Opaque plate so the title copy is never bare over the backdrop (>=0.9). */
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt) 18%, #241f30);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(4px);
-}
-.page-header__card .app-hero__eyebrow {
-  margin: 0;
+.region { min-width: 0; }
+/* The write card's content keeps the region's own flex layout (the wrapper is
+   only there so play mode can hide the form without unmounting it). */
+.write-card:not([hidden]) { display: contents; }
+/* "Back to the story": a small text link at the top of the write card, shown
+   only after "Write another entry" while a story is still in the book. */
+.write-card__back {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
   font-family: var(--font-ui);
   font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--toy-yellow);
+  font-weight: 600;
+  color: var(--glow);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
-.page-header__card .app-hero__title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-weight: 700;
-  font-size: clamp(1.6rem, 3vw, 2.6rem);
-  line-height: var(--lh-tight);
-  letter-spacing: 0.5px;
-  color: var(--gilt-hi);
-  background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt-hi) 40%, var(--gilt) 100%);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
-}
-.page-header__card .app-hero__title em { font-style: italic; }
-.page-header__card .app-hero__subtitle {
-  margin: 0;
-  max-width: 48ch;
-  font-family: var(--font-body);
-  font-style: italic;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  color: var(--ink);
-}
-.page-header__card .app-hero__cta {
-  margin-top: var(--space-1);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
+.write-card__back:hover { color: var(--ink); }
+.write-card__back:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; border-radius: 2px; }
+.region-story { grid-area: story; justify-self: center; width: 100%; }
+.region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
+.region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }
+.region-bank { grid-area: bank; justify-self: center; width: 100%; display: block; }
+
+/* The desk cards around the book: the existing card surface with a thin gilt
+   edge that tarnishes with the soak, so they read as things ON the desk. */
+.region-map .map-stage {
+  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
 }
 
-/* STORY BANK shelf (history) — a block in flow after the form, full width. */
-.region-bank { display: block; }
+/* WIDE (>=1100 wide AND >=640 tall): the cards SURROUND the book. (1100, not
+   1024: below it the centre column is narrower than the two-leaf threshold of
+   the story container query, so the book would fold to one leaf; one column
+   with a full two-leaf book reads better there.) Map on the
+   left, the BOOK in the centre column (the hero, it takes the rest), the form on
+   the right, the shelf across the bottom. The book is sized to the viewport
+   height so both leaves show without scrolling the page. */
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .page-header { max-width: none; padding-inline: var(--space-6); }
+  .app-shell[data-layout='stage'] .page-main {
+    max-width: none;
+    padding: var(--space-4) var(--space-6);
+    gap: var(--space-4);
+    grid-template-columns: var(--side-col) minmax(0, 1fr) var(--write-col);
+    /* The write card spans both rows, so its height (it grows by the "Back to
+       the story" link) never pushes the shelf off the stage (01j). */
+    grid-template-areas:
+      'map  story write'
+      'bank bank  write';
+  }
+  /* No school map (VITE_SHOW_SCHOOL_MAP off): BOOK | write, the book centred
+     (an empty column the width of the write card balances it on the left). The
+     book still bleeds under the write card to its right cover edge. */
+  .app-shell[data-layout='stage'] .page-main--no-map {
+    grid-template-columns: var(--write-col) minmax(0, 1fr) var(--write-col);
+    grid-template-areas:
+      '.    story write'
+      'bank bank  write';
+  }
+  /* The grid fills the stage under the header and the shelf sits on its floor,
+     at the same place in write and play mode. */
+  .app-shell[data-layout='stage'] .stage { display: flex; flex-direction: column; }
+  .app-shell[data-layout='stage'] :is(.page-header, .page-main) { width: 100%; }
+  .app-shell[data-layout='stage'] .page-main { flex: 1 1 auto; min-height: 0; grid-template-rows: auto 1fr; }
+  .app-shell[data-layout='stage'] .region-bank { align-self: end; }
+  .app-shell[data-layout='stage'] .region-map { align-self: start; max-width: none; }
+  .app-shell[data-layout='stage'] .region-write { align-self: start; max-width: none; }
+  .app-shell[data-layout='stage'] .region-story { align-self: start; }
+  /* The book: as wide as the column allows, but never taller than the height
+     can carry, and capped. The photo is 16:9 and bleeds out by its desk margins
+     (below), so a column of width C shows a book (C + 2 gaps) / (1 - covers)
+     wide and 9/16 of that tall: C <= (100dvh - chrome) x 16/9 x 0.828 ~ x1.45. */
+  .app-shell[data-layout='stage'] .region-story .diary {
+    max-width: min(100%, calc((calc(100 * var(--dvh)) - var(--book-chrome)) * 1.45), var(--book-max));
+  }
+  /* The photo book reaches OUT under the side cards by exactly its desk margin
+     on each side (+ the grid gap), so each card's inner edge meets the book's
+     cover edge and never reaches the gold page frame: the cards look laid ON the
+     book. With column C and gap g the book is (C + 2g) / (1 - left - right). */
+  .app-shell[data-layout='stage'] .region-story .diary__book--photo {
+    --pic-bleed-base: calc((100% + 2 * var(--space-4)) / (1 - var(--pic-cover-l) - var(--pic-cover-r)));
+    margin-left: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-l) + var(--space-4)));
+    margin-right: calc(-1 * (var(--pic-bleed-base) * var(--pic-cover-r) + var(--space-4)));
+  }
+  .app-shell[data-layout='stage'] .region-map,
+  .app-shell[data-layout='stage'] .region-write {
+    position: relative;
+    z-index: calc(var(--z-ui) + 1);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.55),
+      0 2px 10px color-mix(in srgb, var(--gilt-deep) 35%, transparent);
+  }
+  .app-shell[data-layout='stage'] .region-map { border-radius: var(--radius-lg); }
+  /* A COMPACT write card beside the book, so the whole card fits the stage:
+     tighter plate and option padding, and a 3-line entry box (it scrolls; 01j:
+     the stage's larger design text needs the room). Copy and behaviour are
+     unchanged. */
+  .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); padding: var(--space-4); }
+  .app-shell[data-layout='stage'] .region-write .journal-form { gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
+  .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
+  .app-shell[data-layout='stage'] .region-write .journal-form__text {
+    min-height: 0;
+    height: calc(3lh + 2 * var(--space-3) + 4px);
+    padding: var(--space-3);
+  }
+
 
 /* ---- Cards / primitives ---- */
 .card {
   background: var(--surface);
   border: var(--border);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow);
 }
 .card--raised { background: var(--surface-raised); box-shadow: var(--shadow-raised); }
@@ -335,9 +384,9 @@ body {
   flex-direction: column;
   gap: var(--space-4);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gilt) 16%, #241f30);
+  border: 1px solid color-mix(in srgb, var(--gilt-live) 55%, transparent);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2.2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2.2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow-raised);
   backdrop-filter: blur(4px);
 }
@@ -475,8 +524,7 @@ body {
   flex-direction: column;
   gap: var(--space-4);
   isolation: isolate;
-  /* The gilt gold curdles toward blood with the shared --soak driver (1 ladder). */
-  --gilt-live: color-mix(in srgb, var(--soak-color, var(--blood)) calc(var(--soak, 0) * 55%), var(--gilt));
+  /* --gilt-live: see `.app-shell, .diary` at the top (one rule). */
 }
 
 /* THE BOOK — the two-leaf spread. A soft drop shadow lifts it off the page; the
@@ -492,6 +540,20 @@ body {
   filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.5));
 }
 
+/* PAPER TEXTURE (R17), all by code, no image file: a fine fibre GRAIN from an
+   SVG feTurbulence noise (brown, low alpha) and a few FOXING spots (small warm
+   radial blooms). Both are background layers, so they always paint UNDER the
+   ink. Grain alpha tops out at 0.18, so even the darkest grain pixel keeps
+   ink >= 8.9:1 and the dim ink >= 4.7:1 (WCAG AA); the paper averages ~11.9:1. */
+.diary {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0.28 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --paper-foxing:
+    radial-gradient(1.4rem 1.1rem at 14% 78%, color-mix(in srgb, var(--diary-paper-edge) 70%, transparent), transparent 70%),
+    radial-gradient(0.9rem 0.8rem at 82% 18%, color-mix(in srgb, var(--diary-paper-edge) 65%, transparent), transparent 70%),
+    radial-gradient(2.2rem 1.6rem at 68% 92%, color-mix(in srgb, var(--diary-paper-edge) 55%, transparent), transparent 72%),
+    radial-gradient(0.7rem 0.6rem at 30% 8%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%);
+}
+
 /* A PARCHMENT LEAF. Aged-paper fill built in CSS (warm base + subtle foxing
    gradients), a gilt hairline edge, inner page curvature shading toward the
    spine, and a comfortable reading measure. The text body paginates so it never
@@ -501,10 +563,10 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
+  padding: clamp(var(--space-4), calc(2.2 * var(--vw)), var(--space-6));
   /* Fixed, readable leaf height drives pagination; it scales with the font but
      never below a legible size. */
-  min-height: clamp(22rem, 52vh, 34rem);
+  min-height: clamp(22rem, calc(52 * var(--vh)), 34rem);
   color: var(--diary-ink);
   /* Parchment: a warm paper base + faint foxing blooms, all in CSS. Lightens a
      touch with soak so ink keeps its AA pair while the surround darkens. */
@@ -522,6 +584,8 @@ body {
   border-radius: 14px 4px 4px 14px;
   /* Page shading deepens toward the spine (right edge). */
   background-image:
+    var(--paper-grain),
+    var(--paper-foxing),
     linear-gradient(90deg, transparent 80%, rgba(0, 0, 0, 0.1)),
     radial-gradient(120% 80% at 20% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
     radial-gradient(90% 70% at 85% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
@@ -532,6 +596,8 @@ body {
 .diary__leaf--right {
   border-radius: 4px 14px 14px 4px;
   background-image:
+    var(--paper-grain),
+    var(--paper-foxing),
     linear-gradient(270deg, transparent 80%, rgba(0, 0, 0, 0.1)),
     radial-gradient(120% 80% at 80% 12%, color-mix(in srgb, #fff 12%, transparent), transparent 60%),
     radial-gradient(90% 70% at 15% 90%, color-mix(in srgb, var(--diary-paper-edge) 60%, transparent), transparent 70%),
@@ -544,13 +610,27 @@ body {
    drawn with borders (no asset, no baked text). Decorative, below the text. */
 .diary__corner {
   position: absolute;
-  width: clamp(1rem, 2.4vw, 1.6rem);
-  height: clamp(1rem, 2.4vw, 1.6rem);
-  border: 2px solid var(--gilt-live);
+  width: clamp(1.3rem, calc(3 * var(--vw)), 2.2rem);
+  height: clamp(1.3rem, calc(3 * var(--vw)), 2.2rem);
+  border: 3px double var(--gilt-live);
   pointer-events: none;
   z-index: 1;
-  opacity: 0.85;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--gilt-deep) 70%, transparent));
 }
+/* A small gilt bead tucked in each flourish's curl. */
+.diary__corner::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--gilt-hi), var(--gilt-live) 70%);
+}
+.diary__corner--tl::after { top: 4px; left: 4px; }
+.diary__corner--bl::after { bottom: 4px; left: 4px; }
+.diary__corner--tr::after { top: 4px; right: 4px; }
+.diary__corner--br::after { bottom: 4px; right: 4px; }
 .diary__corner--tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
 .diary__corner--bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
 .diary__corner--tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
@@ -733,7 +813,7 @@ body {
   color: var(--diary-ink);
   font-family: var(--font-display);
   font-size: var(--fs-h2);
-  text-shadow: none;
+  text-shadow: var(--ink-halo);
   margin: 0 0 var(--space-3);
 }
 /* Keep the meta (badge + approximate-match note) clear of the persona tab that
@@ -741,7 +821,9 @@ body {
    by the tab. */
 .diary .reading-view__meta { position: relative; z-index: 4; padding-right: 10rem; }
 @media (max-width: 759px) {
-  .diary .reading-view__meta { padding-right: 0; margin-bottom: var(--space-5); }
+  /* Keep the room for the "Their thoughts" tab on phone too (it anchors to the
+     diary's top-right), so the approximate-match note is never under it. */
+  .diary .reading-view__meta { padding-right: 9.5rem; margin-bottom: var(--space-5); }
 }
 .diary .reading-view__note { color: var(--diary-ink-dim); }
 .diary .playback-controls { position: relative; z-index: 4; border-top-color: color-mix(in srgb, var(--diary-ink-dim) 35%, transparent); }
@@ -750,7 +832,14 @@ body {
 .diary .playback-controls .btn:disabled { opacity: 0.45; }
 
 /* Diary ink. Dark ink on light parchment — AA proven (see
-   .artifacts/diary-contrast-report.md). The paginated page body IS the writer. */
+   .artifacts/diary-contrast-report.md). The paginated page body IS the writer.
+   The text sits on NO box (transparent): a soft paper-coloured HALO behind the
+   glyphs only keeps the ink readable over the soak (and, later, the blood). */
+.diary { --ink-halo: 0 0 6px color-mix(in srgb, var(--diary-paper) 85%, transparent); }
+.diary-line,
+.diary-surprise,
+.diary__date,
+.page-state { text-shadow: var(--ink-halo); }
 .diary-line { margin: 0 0 var(--space-3); }
 .diary-line:first-child { margin-top: var(--space-1); }
 .diary-surprise {
@@ -760,6 +849,27 @@ body {
   font-weight: 700;
   letter-spacing: 0.2px;
 }
+
+/* THE STATE ON THE PAPER (R17): loading / offline / error copy written straight
+   on the right leaf in the diary hand — no Card, no background. The error
+   title takes the surprise line's blood ink (AA on parchment). */
+.page-state { padding-top: var(--space-2); }
+.page-state__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-diary);
+  font-size: calc(var(--fs-diary) * 1.15);
+  line-height: var(--lh-tight);
+  color: var(--diary-ink);
+}
+.page-state__body {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-diary);
+  font-size: var(--fs-diary);
+  line-height: var(--lh-diary);
+  color: var(--diary-ink-dim);
+}
+.page-state--error .page-state__title { color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink)); }
+.page-state .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
 
 .playback-controls {
   display: flex;
@@ -772,7 +882,194 @@ body {
 }
 .playback-pos { font-size: var(--fs-small); color: var(--ink-dim); margin-left: auto; font-variant-numeric: tabular-nums; }
 
-/* ---- Map stage: map on low layer, vignette above but non-blocking ---- */
+/* ======================================================================
+ * THE PHOTO BOOK (R17, brief 01c). The Owner's blank journal picture
+ * (/journal-open.webp, 1920x1080, no baked-in text) IS the book: its parchment,
+ * gold frames, corner flourishes and coil replace the CSS-drawn chrome. The two
+ * leaves are transparent text areas laid over the picture's pages.
+ *
+ * ONE set of numbers places everything: the page frames in PICTURE coordinates
+ * (% of the picture's width/height, measured on the picture). A crop
+ * (`--pic-scale`, `--pic-shift`) maps picture coordinates into the box, so the
+ * same rule serves the full spread (scale 1) and the one-page phone crop.
+ * ====================================================================== */
+.diary__book--photo {
+  /* Page frames (the inner gold rules), in picture coordinates. */
+  --pic-l-x0: 10.8%;
+  --pic-l-x1: 46.3%;
+  --pic-r-x0: 54.8%;
+  --pic-r-x1: 90.3%;
+  --pic-y0: 2.3%;
+  --pic-y1: 95.1%;
+  /* The book's cover edges, as the fraction of the picture's width that is
+     desk outside them: left cover at 9.1%, right cover at 91.9% (= 8.1% desk). */
+  --pic-cover-l: 0.091;
+  --pic-cover-r: 0.081;
+  /* Text sits this far inside each frame so it never touches the gold; taller
+     vertically because the corner flourishes reach further down than across. */
+  --page-inset-x: 3%;
+  --page-inset-y: 8%;
+  /* The same text box as a share of ONE page area (inset / frame size:
+     3/35.5 and 8/92.8). Mirrored in TEXT_BOX, src/shared/bloodSplatter.ts. */
+  --page-text-x: 8.5%;
+  --page-text-y: 8.6%;
+  /* The crop: picture-x -> box-x is (x - shift) * scale. Full spread = 1 / 0. */
+  --pic-scale: 1;
+  --pic-shift: 0%;
+  /* Diary text scales with the book, between the phone size and the desktop
+     --fs-diary (cqi = % of this book's width; resolved in the leaves). */
+  --fs-page: clamp(1.25rem, 2.6cqi, var(--fs-diary));
+
+  display: block;
+  position: relative;
+  aspect-ratio: 1920 / 1080;
+  container: book / inline-size;
+  overflow: hidden;
+  border-radius: 6px;
+}
+/* FALLBACK PAPER under the picture (fail visibly, never ink on the dark
+   backdrop): if /journal-open.webp is missing, slow or blocked, this plain
+   parchment fills the book from cover edge to cover edge, so the text keeps its
+   AA pair (ink on --diary-paper ~11.9:1). It stops at the cover edges, so the
+   desk margins still fade into the backdrop. The picture paints over it. */
+.diary__book--photo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--pic-cover-l) * 100% - var(--pic-shift)) * var(--pic-scale));
+  width: calc((1 - var(--pic-cover-l) - var(--pic-cover-r)) * 100% * var(--pic-scale));
+  z-index: 0;
+  background: var(--diary-paper);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.diary__photo {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--pic-shift) * var(--pic-scale));
+  width: calc(100% * var(--pic-scale));
+  max-width: none;
+  height: 100%;
+  z-index: 0;
+  user-select: none;
+  pointer-events: none;
+  /* FEATHERED DESK: the desk strips outside the cover edges fade into the dark
+     backdrop (sideways AND toward the top/bottom), so the photo never ends in a
+     hard rectangle. Layer 1 keeps the book itself (cover edge to cover edge)
+     fully opaque; layers 2 x 3 (intersected) are the fading desk. Stops are the
+     cover-edge custom properties, in picture coordinates (the img is the
+     picture), so the same mask serves the spread and the phone crop. */
+  --desk-l: calc(var(--pic-cover-l) * 100%);
+  --desk-r: calc((1 - var(--pic-cover-r)) * 100%);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent var(--desk-l), #000 var(--desk-l), #000 var(--desk-r), transparent var(--desk-r)),
+    linear-gradient(90deg, transparent 0%, #000 var(--desk-l), #000 var(--desk-r), transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-over, source-in;
+          mask-image:
+    linear-gradient(90deg, transparent var(--desk-l), #000 var(--desk-l), #000 var(--desk-r), transparent var(--desk-r)),
+    linear-gradient(90deg, transparent 0%, #000 var(--desk-l), #000 var(--desk-r), transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+          mask-composite: add, intersect;
+}
+/* The CSS chrome the picture replaces: hidden on the photo book only. */
+.diary__book--photo .diary__spiral,
+.diary__book--photo .diary__corner { display: none; }
+
+/* The two text areas over the picture's pages: no paper, border or shadow of
+   their own — the picture is the paper. Inset inside the gold frames. */
+.diary__book--photo .diary__leaf {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--pic-y0) + var(--page-inset-y));
+  height: calc(var(--pic-y1) - var(--pic-y0) - 2 * var(--page-inset-y));
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.diary__book--photo .diary__leaf--left {
+  left: calc((var(--pic-l-x0) + var(--page-inset-x) - var(--pic-shift)) * var(--pic-scale));
+  width: calc((var(--pic-l-x1) - var(--pic-l-x0) - 2 * var(--page-inset-x)) * var(--pic-scale));
+}
+.diary__book--photo .diary__leaf--right {
+  left: calc((var(--pic-r-x0) + var(--page-inset-x) - var(--pic-shift)) * var(--pic-scale));
+  width: calc((var(--pic-r-x1) - var(--pic-r-x0) - 2 * var(--page-inset-x)) * var(--pic-scale));
+}
+/* THE PAGE AREAS (the two gold page frames, not the desk or the coil): the
+   soak tint and the blood splatter both sit exactly here, ABOVE the paper and
+   BELOW the text (leaves are z 3). */
+.diary__book--photo .diary__soak,
+.diary__book--photo .blood-splatter {
+  position: absolute;
+  inset: auto;
+  top: var(--pic-y0);
+  height: calc(var(--pic-y1) - var(--pic-y0));
+  border-radius: 4px;
+}
+.diary__book--photo .diary__soak--left,
+.diary__book--photo .blood-splatter--left {
+  left: calc((var(--pic-l-x0) - var(--pic-shift)) * var(--pic-scale));
+  width: calc((var(--pic-l-x1) - var(--pic-l-x0)) * var(--pic-scale));
+}
+.diary__book--photo .diary__soak--right,
+.diary__book--photo .blood-splatter--right {
+  left: calc((var(--pic-r-x0) - var(--pic-shift)) * var(--pic-scale));
+  width: calc((var(--pic-r-x1) - var(--pic-r-x0)) * var(--pic-scale));
+}
+/* Per page, the soak's corner blotches would sit right on the label, date and
+   title, so on the photo book it lives in the page MARGIN only: two bands
+   (sides, top/bottom) that fade to nothing at the text box. Ink keeps AA at
+   every level. */
+.diary__book--photo .diary__soak {
+  -webkit-mask-image:
+    linear-gradient(to right, #000, transparent var(--page-text-x), transparent calc(100% - var(--page-text-x)), #000),
+    linear-gradient(to bottom, #000, transparent var(--page-text-y), transparent calc(100% - var(--page-text-y)), #000);
+  -webkit-mask-composite: source-over;
+          mask-image:
+    linear-gradient(to right, #000, transparent var(--page-text-x), transparent calc(100% - var(--page-text-x)), #000),
+    linear-gradient(to bottom, #000, transparent var(--page-text-y), transparent calc(100% - var(--page-text-y)), #000);
+          mask-composite: add;
+}
+/* The splatter SVG: above the soak, below the text, never interactive. */
+.blood-splatter {
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* A new drop LANDS: a quick scale-in when its beat is revealed (off under
+   reduced motion, see effects.css). */
+.blood-drop {
+  transform-box: view-box;
+  animation: blood-land 180ms ease-out both;
+}
+@keyframes blood-land {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); }
+}
+/* Type on the picture: every diary size follows the book (--fs-page). */
+.diary__book--photo .diary__body { font-size: var(--fs-page); }
+.diary__book--photo .diary__date { font-size: calc(var(--fs-page) * 1.15); }
+.diary__book--photo .page-state__title { font-size: calc(var(--fs-page) * 1.15); }
+.diary__book--photo .page-state__body { font-size: var(--fs-page); }
+/* The story title in the diary hand, larger than the lines, underlined in ink
+   like the date. */
+.diary .diary__book--photo .reading-view__title {
+  font-family: var(--font-diary);
+  font-weight: 700;
+  font-size: calc(var(--fs-page) * 1.35);
+  line-height: var(--lh-tight);
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid color-mix(in srgb, var(--diary-ink-dim) 60%, transparent);
+}
+.diary__book--photo .diary__pager { margin-top: var(--space-2); padding-top: var(--space-1); }
+
+/* ---- Map stage: weather under the map; the map draws its own red edge and
+   spotlight UNDER its figures (SchoolMap), so nothing washes a figure ---- */
 .reading-view__map { position: relative; }
 .map-stage {
   position: relative;
@@ -785,7 +1082,25 @@ body {
   z-index: var(--z-map);
   transition: background var(--t-slow);
 }
-.school-map { position: relative; width: 100%; z-index: var(--z-map); }
+.school-map { position: relative; width: 100%; z-index: var(--z-map); overflow: hidden; }
+/* One column: the portrait painting would be taller than the screen, so it is
+   held to ~55vh tall (its width follows its own shape), centred in the card. */
+.school-map { max-width: calc(calc(55 * var(--vh)) * var(--map-w) / var(--map-h)); margin-inline: auto; }
+/* Wide: the card is the left column, the map fills its width and grows down. */
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .school-map { max-width: none; }
+
+/* The map camera (SchoolMap + mapFocus.ts): the whole map in its own shape
+   (aspect-ratio set inline from MAP_VIEWBOX), moved and scaled to frame the
+   active beat's rooms. The frame above clips it, so nothing spills over the
+   card; weather sits outside and stays unzoomed. Instant under reduced motion
+   (global transition gate). The name plates counter-scale with the camera
+   (MapSvg) and glide with it. */
+.school-map__camera,
+.school-map .map-plate {
+  transform-origin: 0 0;
+  transition: transform 600ms ease;
+}
 
 /* Weather sits behind the school map, filling the stage; never blocks the UI. */
 .weather-layer {
@@ -798,21 +1113,10 @@ body {
 }
 .weather-layer svg { width: 100%; height: 100%; }
 
-.vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--z-effects);
-  border-radius: var(--radius-lg);
-  box-shadow: inset 0 0 90px 20px var(--atmos-edge, transparent);
-  transition: box-shadow var(--t-slow);
-}
-
 /* ---- Thought bubbles ---- */
-.thought-layer { position: absolute; inset: 0; pointer-events: none; z-index: var(--z-ui); }
 .thought-bubble {
+  flex: 1 1 200px;
   background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
-  backdrop-filter: blur(3px);
   border: var(--border);
   border-radius: var(--radius);
   padding: var(--space-2) var(--space-3);
@@ -820,19 +1124,23 @@ body {
   font-size: var(--fs-small);
   line-height: 1.35;
   box-shadow: var(--shadow);
-  max-width: 150px;
 }
-.thought-bubble--float { position: absolute; }
 .thought-bubble__name { display: block; color: var(--glow); font-weight: 700; margin-bottom: 2px; }
 .thought-bubble__text { color: var(--ink); }
 
+/* Under the painting on one column. Positioned above the weather layer, so the
+   rain and the sky wash never draw over the text. */
 .thought-panel {
+  position: relative;
+  z-index: var(--z-ui);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.thought-panel .thought-bubble { max-width: none; flex: 1 1 200px; backdrop-filter: none; }
+/* Stage layout: in play mode the thoughts panel beside the book shows the
+   thoughts, so the map card shows none (write mode passes none anyway). */
+.app-shell[data-layout='stage'] .thought-panel { display: none; }
 
 /* ---- Persona bookmark drawer (the 6 personas' current thoughts) ---- */
 /* The tab is a ribbon anchored to the diary's fore-edge; the drawer slides out
@@ -846,7 +1154,7 @@ body {
 .persona-tab {
   position: absolute;
   top: var(--space-5);
-  right: calc(-1 * clamp(2px, 0.6vw, 8px));
+  right: calc(-1 * clamp(2px, calc(0.6 * var(--vw)), 8px));
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -877,7 +1185,7 @@ body {
   top: var(--space-4);
   left: calc(100% + var(--space-3));
   z-index: 6;
-  width: min(22rem, 78vw);
+  width: min(22rem, calc(78 * var(--vw)));
   max-height: calc(100% - 2 * var(--space-4));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -909,15 +1217,59 @@ body {
 .persona-card__thought { margin-top: var(--space-1); color: var(--ink); line-height: 1.4; }
 .persona-card__thought.is-resting { color: var(--ink-dim); font-style: italic; }
 
-/* Phone: the drawer drops to a full-width panel below the diary, never over it. */
-@media (max-width: 759px) {
-  .persona-drawer {
+/* Below the wide layout (phone AND 760-1099px) the drawer drops to a
+   full-width panel below the diary, never beside or over it. */
+/* flow layout (was: not wide) */
+  .app-shell:not([data-layout='stage']) .persona-drawer {
     position: static;
     width: 100%;
     max-height: none;
     margin-top: var(--space-3);
   }
+
+/* Wide: no tab on the book; the thoughts are the right column's panel in play
+   mode (brief 01h). */
+/* stage layout (was the wide media query) */
+  .app-shell[data-layout='stage'] .persona { display: none; }
+
+
+/* ---- Thoughts panel (wide, PLAY mode): the write column's place ---- */
+.persona-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
 }
+.persona-panel__write { width: 100%; }
+.persona-panel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-body) * 1.3);
+  color: var(--glow);
+}
+.persona-panel__status { margin: 0; color: var(--glow); font-family: var(--font-display); }
+.persona-panel__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--space-1);
+}
+/* This beat's speakers: listed first (PersonaDrawer) and lit. */
+.persona-card.is-speaking {
+  border-color: var(--glow);
+  box-shadow: inset 3px 0 0 var(--glow);
+  background: var(--surface-raised);
+}
+/* stage layout (was the wide media query) */
+  /* The panel holds to the book's height and scrolls inside itself. */
+  .app-shell[data-layout='stage'][data-mode='play'] .region-write {
+    max-height: calc(calc(100 * var(--dvh)) - var(--book-chrome));
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .app-shell[data-layout='stage'][data-mode='play'] .persona-panel { flex: 1 1 auto; overflow: hidden; }
+
 
 /* ---- States ---- */
 .state { text-align: center; }
@@ -952,9 +1304,9 @@ body {
   align-items: flex-start;
   gap: var(--space-4);
   width: 100%;
-  min-height: clamp(16rem, 36vh, 24rem);
+  min-height: clamp(16rem, calc(36 * var(--vh)), 24rem);
   overflow: hidden;
-  padding: clamp(var(--space-5), 3vw, var(--space-6));
+  padding: clamp(var(--space-5), calc(3 * var(--vw)), var(--space-6));
   border-radius: var(--radius-lg);
   border: 1px solid color-mix(in srgb, var(--gilt) 16%, #241f30);
   background:
@@ -1006,7 +1358,7 @@ body {
 
 /* The invitation copy sits above the tint. */
 .journal-hero__invite { position: relative; z-index: 1; max-width: 42ch; }
-.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.8rem, 3.4vw, 2.8rem); color: var(--ink); margin: 0 0 var(--space-2); }
+.journal-hero .state__title { font-family: var(--font-diary); font-size: clamp(1.8rem, calc(3.4 * var(--vw)), 2.8rem); color: var(--ink); margin: 0 0 var(--space-2); }
 .journal-hero .state__body { color: var(--ink-dim); margin: 0; line-height: var(--lh-body); }
 
 /* ======================================================================
@@ -1071,20 +1423,29 @@ body {
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  width: min(30rem, 86vw);
-  max-height: min(66vh, 40rem);
+  width: min(30rem, calc(86 * var(--vw)));
+  max-height: min(calc(66 * var(--vh)), 40rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface-raised);
   border: 1px solid color-mix(in srgb, var(--gilt) 20%, #2c2638);
   border-radius: var(--radius-lg);
-  padding: clamp(var(--space-4), 2vw, var(--space-5));
+  padding: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
   box-shadow: var(--shadow-raised);
+}
+/* On the stage the Story Bank pill sits at the bottom-left of the scene, so the
+   list opens UP from it and aligns to its left edge (it would otherwise run off
+   the window, which never scrolls on the stage). */
+.app-shell[data-layout='stage'] .bank__panel {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: auto;
 }
 .bank__title {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-size: clamp(1.2rem, calc(2 * var(--vw)), 1.6rem);
   letter-spacing: 0.5px;
   color: var(--gilt-hi);
   background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
@@ -1099,7 +1460,7 @@ body {
 .history__title {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-size: clamp(1.4rem, calc(2.4 * var(--vw)), 2rem);
   letter-spacing: 0.5px;
   color: var(--gilt-hi);
   background-image: linear-gradient(180deg, var(--gilt-hi) 0%, var(--gilt) 60%, var(--gilt-deep) 100%);
@@ -1116,7 +1477,7 @@ body {
   font-style: italic;
   font-size: var(--fs-body);
   margin: 0;
-  padding: clamp(var(--space-5), 4vw, var(--space-6));
+  padding: clamp(var(--space-5), calc(4 * var(--vw)), var(--space-6));
   border: 1px dashed color-mix(in srgb, var(--gilt) 30%, #2c2638);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface) 50%, transparent);
@@ -1129,7 +1490,7 @@ body {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: clamp(var(--space-4), 2vw, var(--space-5));
+  gap: clamp(var(--space-4), calc(2 * var(--vw)), var(--space-5));
 }
 /* One card: a tidy same-size tile. The whole card is the open target; a Hide
    control pins to the top-right of every card (same slot every time). */
@@ -1226,6 +1587,20 @@ body {
   }
   .diary__book[data-visible-leaf='right'] .diary__leaf--left { display: none; }
   .diary__book[data-visible-leaf='left'] .diary__leaf--right { display: none; }
+  /* The photo book shows ONE page of the picture: a window 40.5% of the
+     picture wide (cover edge to coil) cropped to the selected page, so its gold
+     frame shows whole. scale = 100 / 40.5; the aspect is 40.5% x 1920 by 1080. */
+  .diary__book--photo {
+    aspect-ratio: 777.6 / 1080;
+    --pic-scale: 2.469;
+  }
+  .diary__book--photo[data-visible-leaf='left'] { --pic-shift: 8.5%; }
+  .diary__book--photo[data-visible-leaf='right'] { --pic-shift: 51.5%; }
+  .diary__book--photo .diary__leaf { border-top: 0; border-radius: 0; }
+  .diary__book--photo[data-visible-leaf='right'] .diary__soak--left,
+  .diary__book--photo[data-visible-leaf='left'] .diary__soak--right,
+  .diary__book--photo[data-visible-leaf='right'] .blood-splatter--left,
+  .diary__book--photo[data-visible-leaf='left'] .blood-splatter--right { display: none; }
   /* The single-page toggle appears above the leaf (its own row, no overlap). */
   .diary__spread-toggle {
     display: flex;
@@ -1265,4 +1640,19 @@ body {
     margin-top: var(--space-3);
   }
   .history__grid { grid-template-columns: 1fr; }
+}
+
+/* ---- App entrance (after the intro, brief 01e) ----
+   While the intro hands off (its last video frame shrinking onto the book) or
+   fades out (fail-safe), the app is already mounted underneath it: the book is
+   in place, and the cards around it fade in. Ends by the time the intro is
+   removed (FADE_MS 500), so nothing jumps when the selector stops matching. */
+@media (prefers-reduced-motion: no-preference) {
+  .intro:is([data-phase='handoff'], [data-phase='leaving']) ~ .app-shell :is(.page-header, .region-write, .region-map, .region-bank) {
+    animation: app-enter 450ms ease 50ms both;
+  }
+}
+@keyframes app-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
