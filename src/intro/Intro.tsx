@@ -209,6 +209,7 @@ export function Intro({ onEnter, onDone }: IntroProps) {
       <img className="intro__poster" src={POSTER_SRC} alt="" aria-hidden="true" decoding="async" draggable={false} />
 
       <div className="intro__sun" aria-hidden="true" />
+      <div className="intro__tint" aria-hidden="true" />
       <div className="intro__vignette" aria-hidden="true" />
       <div className="intro__seep" aria-hidden="true" />
       <div className="intro__flicker" aria-hidden="true" />
