@@ -250,7 +250,8 @@ body {
  * fixed grid (design px). These custom properties are the ONLY place the grid
  * numbers live:
  *   outer margin 24; rails 280 wide (left x 24-304, right x 1136-1416), both
- *   y 24-786; 16 between cards stacked in a rail; the wordmark plate 64 tall.
+ *   y 24-786; 16 between cards stacked in a rail; the wordmark plate 64 tall;
+ *   the diary's words stay 16 clear of every rail (text clearance).
  *
  *   [ wordmark ]                               [ write  ]
  *   [   map    ]     the book, edge to edge    [  card  ]
@@ -265,6 +266,7 @@ body {
     --rail-w: 280px;
     --rail-gap: 16px;
     --wordmark-h: 64px;
+    --text-clear: 16px;
   }
   /* The wordmark plate: the left rail's first card. */
   .app-shell[data-layout='stage'] .page-header {
@@ -374,17 +376,38 @@ body {
         transparent calc((1 - var(--pic-cover-r)) * 100%),
         color-mix(in srgb, var(--vignette-tone) 58%, transparent) 100%);
   }
-  /* A COMPACT write card on the right rail: tighter option padding and a
-     3-line entry box (it scrolls; 01j: the stage's larger design text needs the
-     room). Copy and behaviour are unchanged. */
+  /* The write card fills the right rail (y 24-786): tighter option padding,
+     and the entry box GROWS to use the rail's height (never under 3 lines; it
+     scrolls past that). Copy and behaviour are unchanged. */
   .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); }
-  .app-shell[data-layout='stage'] .region-write .journal-form { gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write .journal-form { flex: 1 1 auto; min-height: 0; gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write .journal-form > .field { flex: 1 1 auto; min-height: 0; }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
   .app-shell[data-layout='stage'] .region-write .journal-form__text {
-    min-height: 0;
-    height: calc(3lh + 2 * var(--space-3) + 4px);
+    flex: 1 1 auto;
+    min-height: calc(3lh + 2 * var(--space-3) + 4px);
+    height: auto;
+    resize: none;
     padding: var(--space-3);
+  }
+  /* TEXT CLEARANCE: the diary's words stay --text-clear clear of every rail.
+     The book is the stage (1440 design px wide, picture scale 1, shift 0), so a
+     stage x is a book x: the left leaf's text starts at x >= 320 and the right
+     leaf's text ends at x <= 1120. Only the OUTER sides move; the spine sides
+     keep --page-inset-x. Pagination re-flows on its own (useBookPages). */
+  .app-shell[data-layout='stage'] .diary__book--photo {
+    --text-l-min: calc(var(--grid-outer) + var(--rail-w) + var(--text-clear));
+    --text-r-max: calc(100% - var(--grid-outer) - var(--rail-w) - var(--text-clear));
+    --leaf-l-x0: max(calc(var(--pic-l-x0) + var(--page-inset-x)), var(--text-l-min));
+    --leaf-r-x1: min(calc(var(--pic-r-x1) - var(--page-inset-x)), var(--text-r-max));
+  }
+  .app-shell[data-layout='stage'] .diary__book--photo .diary__leaf--left {
+    left: var(--leaf-l-x0);
+    width: calc(var(--pic-l-x1) - var(--page-inset-x) - var(--leaf-l-x0));
+  }
+  .app-shell[data-layout='stage'] .diary__book--photo .diary__leaf--right {
+    width: calc(var(--leaf-r-x1) - var(--pic-r-x0) - var(--page-inset-x));
   }
 
 
