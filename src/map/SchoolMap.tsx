@@ -14,6 +14,7 @@
  * decorative effects use pointer-events:none so the UI above is never blocked.
  */
 
+import type { ReactNode } from 'react';
 import { CAST, getCharacter } from '../shared/cast';
 import type { Intensity, MapEffect } from '../shared/timeline';
 import { effectState } from '../shared/effectRules';
@@ -32,6 +33,14 @@ interface SchoolMapProps {
 const SLOT_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, roomSlot(r)]));
 const ROOM_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, r]));
 
+/**
+ * Effects that lie on the floor of the room, drawn UNDER the figures so the
+ * figure and its name stay on top (the blood pools at its feet; the cracked
+ * door stands beside it). Every other effect is drawn OVER the figures: kaput
+ * eyes sit on the eyes, the storm hangs above.
+ */
+const UNDER_FIGURES: ReadonlySet<MapEffect['effect']> = new Set(['bloodstain', 'lockedDoorCracks']);
+
 export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: SchoolMapProps) {
   const MapVisual = getMapVisual();
   const affected = new Set(affectedCharacterIds);
@@ -45,6 +54,41 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
     const state = effectState('flicker', intensity);
     return room && state.visible ? [{ key: `${e.characterId}-flicker`, room, state }] : [];
   });
+
+  // Effects: draw only what this beat names, each gated+scaled by the rules,
+  // in ONE mapping; each is then layered under or over the figures.
+  const drawn = mapEffects.flatMap((e) => {
+    const character = getCharacter(e.characterId);
+    if (!character) return [];
+    const slot = SLOT_BY_POSITION[character.mapPositionId];
+    if (!slot) return [];
+    const state = effectState(e.effect, intensity);
+    if (!state.visible) return [];
+    const common = { x: slot.x, y: slot.y, strength: state.strength, label: state.label };
+    const key = `${e.characterId}-${e.effect}`;
+    let node: ReactNode = null;
+    switch (e.effect) {
+      case 'bloodstain':
+        node = <Bloodstain key={key} {...common} />;
+        break;
+      case 'flicker':
+        return []; // drawn under the figures, over the whole room (RoomFlicker)
+      case 'kaputEyes':
+        node = <KaputEyes key={key} {...common} />;
+        break;
+      case 'lockedDoorCracks':
+        node = <LockedDoorCracks key={key} {...common} />;
+        break;
+      case 'storm':
+        node = <Storm key={key} {...common} />;
+        break;
+      default:
+        return [];
+    }
+    return [{ node, under: UNDER_FIGURES.has(e.effect) }];
+  });
+  const under = drawn.filter((d) => d.under).map((d) => d.node);
+  const over = drawn.filter((d) => !d.under).map((d) => d.node);
 
   return (
     <div
@@ -68,6 +112,9 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
             <RoomFlicker key={key} room={room} strength={state.strength} label={state.label} />
           ))}
 
+          {/* Effects on the room's floor: under the figures (blood, the cracked door). */}
+          {under}
+
           {CAST.map((c) => {
             const slot = SLOT_BY_POSITION[c.mapPositionId];
             if (!slot) return null;
@@ -87,31 +134,8 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
             );
           })}
 
-          {/* Effects: draw only what this beat names, each gated+scaled by the rules. */}
-          {mapEffects.map((e) => {
-            const character = getCharacter(e.characterId);
-            if (!character) return null;
-            const slot = SLOT_BY_POSITION[character.mapPositionId];
-            if (!slot) return null;
-            const state = effectState(e.effect, intensity);
-            if (!state.visible) return null;
-            const common = { x: slot.x, y: slot.y, strength: state.strength, label: state.label };
-            const key = `${e.characterId}-${e.effect}`;
-            switch (e.effect) {
-              case 'bloodstain':
-                return <Bloodstain key={key} {...common} />;
-              case 'flicker':
-                return null; // drawn under the figures, over the whole room (above)
-              case 'kaputEyes':
-                return <KaputEyes key={key} {...common} />;
-              case 'lockedDoorCracks':
-                return <LockedDoorCracks key={key} {...common} />;
-              case 'storm':
-                return <Storm key={key} {...common} />;
-              default:
-                return null;
-            }
-          })}
+          {/* Effects that float above the figures (kaput eyes, storm). */}
+          {over}
         </MapVisual>
       </div>
     </div>

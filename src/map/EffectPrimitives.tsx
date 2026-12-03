@@ -108,8 +108,14 @@ export function Storm({ x, y, strength, label }: EffectProps) {
   );
 }
 
-/** The boiler-room locked door cracking open, glow leaking at high strength. */
-export function LockedDoorCracks({ x, y, strength, label }: EffectProps) {
+/**
+ * A locked door cracking open, glow leaking at high strength. It stands BESIDE
+ * the character (centred DOOR_DX to its right), drawn under the figure, so the
+ * door and the figure are both seen. Stays inside SLOT_REACH (drift test).
+ */
+const DOOR_DX = 29;
+export function LockedDoorCracks({ x: slotX, y, strength, label }: EffectProps) {
+  const x = slotX + DOOR_DX;
   const open = strength >= 0.7;
   return (
     <g className="fx fx-fade" pointerEvents="none">
