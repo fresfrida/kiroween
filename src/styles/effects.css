@@ -64,6 +64,25 @@
   100% { opacity: 1; filter: none; letter-spacing: normal; }
 }
 
+/* ---- Open transition: shut cover -> open spread (R11) ---- */
+
+/* The open spread fades + scales up slightly as it mounts into the `playing`
+   phase, reading as the book opening. The review rejected a 3D rotateY
+   cover-lift (the shut cover and the open spread are separate DOM subtrees in
+   separate phases); this cheap cross-fade/scale is the sanctioned effect. It
+   runs on .diary's own opacity/transform, so it never covers the chapter text
+   (that rides .diary__page at z-index 4). */
+.diary { animation: book-open var(--t-slow) ease-out both; }
+@keyframes book-open {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* (No separate .closed-book fade-out keyframe: the shut cover (empty phase) and
+   the open spread (playing phase) are never co-mounted — a `loading` card sits
+   between them — so there is nothing to cross-fade AGAINST. The observable
+   transition is the spread's own `book-open` fade/scale-in above; under reduced
+   motion it is killed to an instant swap, in the block below.) */
+
 /* ---- Vintage-diary reveal (magical -> sinister) + persona drawer ---- */
 
 /* Phase 1, magical: a `--glow` shimmer sweeps across the page once. */
@@ -137,9 +156,12 @@
   .diary[data-reveal='magical'] .diary__shimmer,
   .diary[data-reveal='sinister'] .diary__soak,
   .persona-drawer--open,
+  .diary,
   .closed-book__sheen {
     animation: none !important;
   }
+  /* Open transition: instant swap — no fade, no scale. */
+  .diary { opacity: 1 !important; transform: none !important; }
   /* The closed-book cover sheen holds as a static highlight (no sweep). */
   .closed-book__sheen { background-position: 40% 0 !important; }
   /* Diary reveal: no shimmer pulse, no bloom — jump straight to the soaked
