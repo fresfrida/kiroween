@@ -1101,8 +1101,8 @@ body {
 
 /* ---- Thought bubbles ---- */
 .thought-bubble {
+  flex: 1 1 200px;
   background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
-  backdrop-filter: blur(3px);
   border: var(--border);
   border-radius: var(--radius);
   padding: var(--space-2) var(--space-3);
@@ -1110,9 +1110,7 @@ body {
   font-size: var(--fs-small);
   line-height: 1.35;
   box-shadow: var(--shadow);
-  max-width: 150px;
 }
-.thought-bubble--float { position: absolute; }
 .thought-bubble__name { display: block; color: var(--glow); font-weight: 700; margin-bottom: 2px; }
 .thought-bubble__text { color: var(--ink); }
 
@@ -1126,7 +1124,6 @@ body {
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.thought-panel .thought-bubble { max-width: none; flex: 1 1 200px; backdrop-filter: none; }
 /* Stage layout: in play mode the thoughts panel beside the book shows the
    thoughts, so the map card shows none (write mode passes none anyway). */
 .app-shell[data-layout='stage'] .thought-panel { display: none; }

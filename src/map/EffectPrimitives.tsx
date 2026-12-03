@@ -12,6 +12,14 @@ interface EffectProps {
   label: string;
 }
 
+/**
+ * Where the pool sits below the slot centre: at the figure's feet (MapCharacter
+ * draws the toy's feet at ~y+34), so it spreads round them and below them,
+ * above the name. The drip runs from the pool's centre and ends inside
+ * SLOT_REACH (y+56.4 at full strength).
+ */
+const POOL_DY = 33;
+
 /** A spreading stain: grime at low strength, blood pooling at high. */
 export function Bloodstain({ x, y, strength, label }: EffectProps) {
   const r = 10 + strength * 26;
@@ -19,10 +27,10 @@ export function Bloodstain({ x, y, strength, label }: EffectProps) {
   return (
     <g className="fx fx-fade" pointerEvents="none" aria-hidden="false">
       <title>{label}</title>
-      <ellipse cx={x} cy={y + 24} rx={r} ry={r * 0.5} fill={color} opacity={0.35 + strength * 0.45} />
-      <ellipse cx={x + r * 0.5} cy={y + 30} rx={r * 0.4} ry={r * 0.22} fill={color} opacity={0.3 + strength * 0.4} />
+      <ellipse cx={x} cy={y + POOL_DY} rx={r} ry={r * 0.5} fill={color} opacity={0.35 + strength * 0.45} />
+      <ellipse cx={x + r * 0.5} cy={y + POOL_DY + 6} rx={r * 0.4} ry={r * 0.22} fill={color} opacity={0.3 + strength * 0.4} />
       {strength >= 0.6 && (
-        <rect x={x - 1} y={y + 24} width={2} height={r * 0.9} fill={color} opacity={0.7} className="fx-drip" />
+        <rect x={x - 1} y={y + POOL_DY} width={2} height={r * 0.65} fill={color} opacity={0.7} className="fx-drip" />
       )}
     </g>
   );

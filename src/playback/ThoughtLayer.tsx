@@ -21,7 +21,7 @@ export function ThoughtLayer({ thoughts }: ThoughtLayerProps) {
   return (
     <div className="thought-panel" aria-label="Character thoughts">
       {thoughts.map((t) => (
-        <ThoughtBubble key={t.characterId} characterId={t.characterId} thought={t.thought} mode="stack" />
+        <ThoughtBubble key={t.characterId} characterId={t.characterId} thought={t.thought} />
       ))}
     </div>
   );
