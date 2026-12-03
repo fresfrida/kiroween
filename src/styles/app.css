@@ -802,7 +802,7 @@ body {
 /* the dominant landing hero (public/journal-cover.png, web path). The image   */
 /* is the real asset; a dark spooky surround + a `--soak`-driven curdle veil    */
 /* keep it in the horror world and let the intensity dial tarnish the warm      */
-/* scene BEFORE submit (the veil reads the SAME shared --soak on .app-main).    */
+/* scene BEFORE submit (the veil reads the SAME shared --soak on .app-shell).   */
 /* The invitation copy sits below for everyone + screen readers; the image      */
 /* carries meaningful alt text. Static under reduced motion (no veil motion;    */
 /* the veil is opacity-only and transitions are neutralised in effects.css).    */
@@ -844,7 +844,7 @@ body {
 }
 
 /* The curdle veil over the cover photo: a blood wash + darkening that scales
-   with the shared `--soak` (cascaded from .app-main). At --soak 0 it is barely
+   with the shared `--soak` (cascaded from .app-shell). At --soak 0 it is barely
    there (the warm, inviting cover); as the dial rises toward 5 the scene dims
    and bleeds toward `--soak-color`, so the horror promise holds on the warm art
    BEFORE a story even plays. Decorative, pointer-events:none; opacity-only, so
