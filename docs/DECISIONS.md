@@ -5,6 +5,90 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### The UI is a picture book: the Owner's own art for the book, landing and map
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the Owner's direction: "i would like to use my picture as the base
+  of the journal ... give a sense of vintage and realism". The book
+  (`public/journal-open.webp`), the opening video and its poster, and the school
+  map (`public/school-map.webp`) all come from the Owner's own images, encoded
+  to webp/mp4; source PNG/MP4 files are never committed.
+- **Reverses:** the R17 design review's "CSS book, no raster as the text
+  surface" (that rule existed only because the earlier picture had baked-in
+  handwriting) and the toy-block SVG map in `.kiro/steering/design.md`.
+- **Trade-off:** raster art is fixed in shape, so text areas and map rooms are
+  placed by measured percentages and one geometry file
+  (`src/assets/mapGeometry.ts`) instead of free layout.
+
+### School map: the Owner's painting, graded dark grey ("B")
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the Owner offered `School.png` instead of an SVG redraw and asked
+  "can make it a bit gloomy and sinister. darkish grey"; of two grades the Owner
+  chose "B".
+- **Trade-off:** the painted rooms are irregular, so the six room boxes, slots
+  and camera framing are hand-measured in `src/assets/mapGeometry.ts`.
+
+### Fixed 1440×810 stage on every landscape window
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the cards moved and stacked with the window size; the Owner chose
+  "yes, fixed stage". The app is laid out once at 1440×810 and scaled to fit
+  (`src/ui/useStageScale.ts`); design text sizes are set so text stays readable
+  at a ~1000×540 window. Portrait windows keep the one-column flow.
+- **Trade-off:** browser zoom does not enlarge the landscape stage, and very
+  small landscape windows shrink everything evenly (room labels on the whole-map
+  view get small).
+
+### Write mode and play mode
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the thoughts drawer was hidden under the write card. Writing
+  (empty/error/offline) and watching (loading/playing) now each own the side
+  panel (`modeForPhase` in `src/ui/layoutMode.ts`), with "Write another entry"
+  and "← Back to the story" to switch.
+- **Trade-off:** the write card is hidden while a story plays; it stays mounted
+  so a draft is never lost.
+
+### Map layering: stains under the figures, figures always readable
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the Owner: the figures "bled through the school and we couldn't
+  see anything". Bloodstains, the cracking door, room flicker and the red edge
+  draw under the figures; kaput eyes and the storm draw over them. Figures are
+  larger, outlined, with names on an opaque backing; a spotlight dims the rooms
+  not in play.
+- **Trade-off:** effects can no longer cover a character, so gore reads around
+  the figures rather than on them.
+
+### Opening video with a fail-safe
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the Owner's landing: "closed book with enter here in the middle and
+  it will becomes a bit creepier". A click plays the Owner's video (no audio,
+  1.19 MB, not precached) into the open book. A stall over 4 s, a blocked
+  autoplay or an error goes straight into the app; reduced motion skips it.
+- **Trade-off:** first visit downloads ~1.2 MB more; the video is not available
+  offline.
+
+### School map switch: one public build flag, default on
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** the Owner: "we need to have a feature switch for the school. if
+  on, we can use the school. if off, back to just diary". `VITE_SHOW_SCHOOL_MAP`
+  is read only in `src/lib/featureFlags.ts`; only `"0"`/`"false"` turn it off.
+- **Trade-off:** it is a build-time flag, so changing it needs a redeploy.
+
+### PWA updates reload only when nothing is lost
+- **Date:** 2026-12-03
+- **Status:** final
+- **Reason:** visitors were seeing a stale version on first load. A new service
+  worker now takes over at once, and the page reloads into it only on the
+  landing, or with an empty entry and no story loading or playing
+  (`src/pwa/reloadGuard.ts`), with a 10 s guard against reload loops.
+- **Trade-off:** a visitor mid-story keeps the old version until they finish or
+  return to the landing.
+
 ### Richer "mini-chapter" story vs. the serverless time budget
 - **Date:** 2026-12-03
 - **Status:** final (for this build)

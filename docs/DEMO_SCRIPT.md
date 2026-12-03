@@ -6,11 +6,13 @@ screen.
 
 ## Beat 1 — Write a diary entry (~0:00–0:45)
 
-- Open the live site on desktop (1280+). Show the full-width hero and the big
-  school map beside the journal.
+- Open the live site on desktop (1280+). Let the closed diary sit for a few
+  seconds so the landing turns colder, then click **Enter here**: the opening
+  video lands on the open journal, with the painted school beside it.
 - Type a plainly ordinary entry: "Dear diary... I go to class, we had lunch, the
   new teacher smiled at me."
-- Submit. Show the in-theme loading state ("the diary is writing back...").
+- Submit. The write card gives way to the thoughts panel (play mode); show the
+  in-theme loading state.
 - The diary writes itself line by line, then the **surprise next line** appears
   with the ink-blot/flicker beat. Point out that the story started from the real
   entry and stayed in character.
@@ -32,9 +34,9 @@ screen.
   changes scene.
 - Show every character's **inner thought** updating per beat (the nice teacher
   thinking something sinister), none covering the story text or controls.
-- Rotate / resize to a phone to show it reflows (portrait stacks map over story,
-  thoughts in the panel below the map; landscape goes side by side) with no
-  overlap and no horizontal scroll.
+- Resize the desktop window to show the stage holds its layout at any
+  landscape size, then show a phone in portrait: one column, one page of the
+  journal at a time, no overlap and no horizontal scroll.
 
 ## Beat 4 — Cast reveal (~2:25–3:00)
 
@@ -43,7 +45,7 @@ screen.
   chosen (quiet classmate, canteen auntie, school nurse) — public face vs hidden
   story.
 - Reopen a saved past entry from history (localStorage) to show it replays.
-- Close on the installed PWA / the polished dark toy-block look.
+- Close on the open journal beside the darkened school, or the installed PWA.
 
 ## Shots to capture for the submission
 

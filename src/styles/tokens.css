@@ -4,7 +4,18 @@
  * colour, size or font. Values mirror .kiro/steering/design.md.
  */
 
+/* Design units: 1% of the viewport normally; on the fixed desktop stage
+   (AppShell sets them inline from STAGE) 1% of the 1440 x 810 canvas, so
+   every token sized with them is fixed design px there. */
 :root {
+  --vw: 1vw;
+  --vh: 1vh;
+  --dvh: 1dvh;
+}
+
+/* Declared on the stage too, so the tokens re-resolve with the stage units. */
+:root,
+.stage {
   /* Palette */
   --bg: #0c0a12;
   --surface: #17141f;
@@ -59,7 +70,7 @@
    * with --toy-blue (ground) + --gilt (foil); the binding is a gilt wire-o coil.
    * No raster asset, no traced motif.
    */
-  --gutter: clamp(1.75rem, 4vw, 3rem); /* the centre spiral track between the two pages */
+  --gutter: clamp(1.75rem, calc(4 * var(--vw)), 3rem); /* the centre spiral track between the two pages */
   /*
    * --damask: one stylised flower + vine, 2 paths, tiled. Blue vine on a faint
    * ground + a gilt flower centre. Kept low-alpha so the gilt plate/title stay
@@ -67,6 +78,26 @@
    * Colours are our tokens, URL-encoded into the data URI.
    */
   --damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%234a8fe7' stroke-width='2' stroke-opacity='0.5'%3E%3Cpath d='M60 6c-10 14-10 26 0 36 10-10 10-22 0-36zM6 60c14-10 26-10 36 0-10 10-22 10-36 0zM60 114c10-14 10-26 0-36-10 10-10 22 0 36zM114 60c-14 10-26 10-36 0 10-10 22-10 36 0z'/%3E%3Cpath d='M30 30q15 0 30 15M90 30q-15 0-30 15M30 90q15 0 30-15M90 90q-15 0-30-15'/%3E%3C/g%3E%3Cg fill='%23c9a24a' fill-opacity='0.55'%3E%3Ccircle cx='60' cy='60' r='6'/%3E%3Ccircle cx='30' cy='30' r='3'/%3E%3Ccircle cx='90' cy='30' r='3'/%3E%3Ccircle cx='30' cy='90' r='3'/%3E%3Ccircle cx='90' cy='90' r='3'/%3E%3C/g%3E%3C/svg%3E");
+
+  /*
+   * School map tokens (brief 01f). The map is the Owner's painting of the
+   * school, graded dark grey ("gloomy and sinister"); these keep everything
+   * drawn over it cold and grey so nothing warms it back up.
+   */
+  --map-ground: #141417; /* under the picture (shows only if it fails to load) */
+  --map-plate: #26262b; /* room name plates: dark grey */
+  --map-plate-edge: #4a4a52; /* plate hairline */
+  --map-plate-ink: #e6e3dc; /* plate text: off-white, >= 4.5:1 on --map-plate */
+  --map-window-light: #b9c8d6; /* the faint cold light each figure stands in */
+  --map-sky: #0e2a2c; /* dark teal over the sky band (the storm reads in it) */
+  --map-room-active: #d8d4cc; /* thin pale outline round the active room */
+  --map-grate: #6b6b73; /* the boiler-room grate bars */
+  --map-dark: #050507; /* the room light going out (flicker) */
+  /* Brief 01h item 14: a school you can see. */
+  --map-scrim: rgb(5 5 7 / 0.55); /* play-mode spotlight: darkens all but the active rooms */
+  --map-figure-edge: var(--map-dark); /* the crisp outline round each figure */
+  --map-name-bg: var(--map-dark); /* opaque backing under a figure's name */
+  --map-name-ink: var(--map-plate-ink); /* name text, ~16:1 on --map-name-bg */
 
   /* Typography — heavy display, humanist body, handwritten diary, clean UI.
      Display + diary are self-hosted variable faces (imported in index.css);
@@ -83,13 +114,13 @@
   /* Fluid type scale (clamp: fits phone, dramatic on desktop). A consistent
      modular scale from small -> hero; headings are dramatic on desktop and
      still fit 360px-wide phones. */
-  --fs-hero: clamp(2.5rem, 7vw, 5rem);
-  --fs-h2: clamp(1.4rem, 3vw, 2.25rem);
-  --fs-body: clamp(1rem, 1.3vw, 1.125rem);
-  --fs-small: clamp(0.8rem, 1.1vw, 0.9rem);
+  --fs-hero: clamp(2.5rem, calc(7 * var(--vw)), 5rem);
+  --fs-h2: clamp(1.4rem, calc(3 * var(--vw)), 2.25rem);
+  --fs-body: clamp(1rem, calc(1.3 * var(--vw)), 1.125rem);
+  --fs-small: clamp(0.8rem, calc(1.1 * var(--vw)), 0.9rem);
   /* The handwritten diary face runs small at its nominal size; bump it so the
      accumulating entry reads like a real diary page and holds a good measure. */
-  --fs-diary: clamp(1.25rem, 1.9vw, 1.6rem);
+  --fs-diary: clamp(1.25rem, calc(1.9 * var(--vw)), 1.6rem);
 
   /* Line-height tokens for good rhythm across roles. */
   --lh-tight: 1.15;

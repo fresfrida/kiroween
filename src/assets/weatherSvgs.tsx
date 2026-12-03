@@ -9,7 +9,7 @@
  *   intensity 4-5 -> full thunderstorm: dense rain, dark sky, lightning flashes
  *
  * The lightning uses the SAME rate variable as the map `flicker` effect
- * (--fx-rate on .fx-flicker; here --storm-rate) so a flash can coincide with a
+ * (--fx-rate on .fx-room-flicker; here --storm-rate) so a flash can coincide with a
  * flickering light and the two read as linked. All motion is in effects.css and
  * is disabled under prefers-reduced-motion (static overcast / steady flash-off).
  *

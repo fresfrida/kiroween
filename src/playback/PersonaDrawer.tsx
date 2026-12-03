@@ -1,33 +1,84 @@
 /**
- * A hidden bookmark/ribbon tab on the vintage diary. Clicking (or keyboarding)
- * the tab slides out a drawer that shows ALL six personas and their inner
- * thought for the CURRENT beat. It reuses the existing timeline data only:
- * `thoughts` are keyed by characterId per beat, and the resting line falls back
- * to the persona's `publicFace` when they have no thought this beat (never a
- * blank).
+ * The six personas and their inner thought for the CURRENT beat — ONE
+ * component, two presentations:
  *
- * a11y: the tab is a real <button> with `aria-expanded`/`aria-controls`; the
- * drawer closes on Escape; focus is NOT trapped (the user can Tab away freely).
- * The drawer slides from an edge on a layer that does not obscure the reading
- * column or the controls (on phone it is a full-width panel below the diary).
+ *   drawer (default) — a bookmark/ribbon tab on the diary that opens a drawer
+ *     below the diary (one-column layouts). The tab is a real <button> with
+ *     `aria-expanded`/`aria-controls`; Escape closes it; focus is not trapped.
+ *   panel — always open, in the wide layout's right column in PLAY mode (brief
+ *     01h): a titled card with its own scroll, never under anything.
+ *
+ * Both reuse the timeline data only: `thoughts` are keyed by characterId per
+ * beat. The beat's SPEAKERS (the personas with a thought now) are listed first
+ * and highlighted; the rest keep their resting line (never a blank).
  */
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { CAST } from '../shared/cast';
 import type { Thought } from '../shared/timeline';
 
 interface PersonaDrawerProps {
   /** The active beat's thoughts, keyed by characterId. */
   thoughts: Thought[];
+  presentation?: 'drawer' | 'panel';
+  /** Panel only: shown above the list (e.g. the loading line). */
+  status?: ReactNode;
+  /** Panel only: the action at the top of the panel ("Write another entry"). */
+  action?: ReactNode;
 }
 
-export function PersonaDrawer({ thoughts }: PersonaDrawerProps) {
+const RESTING = 'Nothing surfaces this moment — only the usual quiet.';
+
+/** The six cards: this beat's speakers first (in cast order), then the rest. */
+function PersonaList({ thoughts }: { thoughts: Thought[] }) {
+  const thoughtById = new Map(thoughts.map((t) => [t.characterId, t.thought]));
+  const speakers = CAST.filter((c) => thoughtById.has(c.id));
+  const resting = CAST.filter((c) => !thoughtById.has(c.id));
+  return (
+    <ul className="persona-drawer__list">
+      {[...speakers, ...resting].map((c) => {
+        const thought = thoughtById.get(c.id);
+        return (
+          <li key={c.id} className={thought ? 'persona-card is-speaking' : 'persona-card'}>
+            <span className="persona-card__name">{c.name}</span>
+            <span className="persona-card__face">{c.publicFace}</span>
+            <span className={thought ? 'persona-card__thought' : 'persona-card__thought is-resting'}>
+              {thought ?? RESTING}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function PersonaDrawer({ thoughts, presentation = 'drawer', status, action }: PersonaDrawerProps) {
+  return presentation === 'panel' ? (
+    <Panel thoughts={thoughts} status={status} action={action} />
+  ) : (
+    <Drawer thoughts={thoughts} />
+  );
+}
+
+function Panel({ thoughts, status, action }: { thoughts: Thought[]; status?: ReactNode; action?: ReactNode }) {
+  const titleId = useId();
+  return (
+    <div className="persona-panel" role="group" aria-labelledby={titleId}>
+      {action && <div className="persona-panel__action">{action}</div>}
+      <h2 className="persona-panel__title" id={titleId}>
+        Their thoughts
+      </h2>
+      {status}
+      <div className="persona-panel__scroll">
+        <PersonaList thoughts={thoughts} />
+      </div>
+    </div>
+  );
+}
+
+function Drawer({ thoughts }: { thoughts: Thought[] }) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
-  const drawerRef = useRef<HTMLDivElement>(null);
-
-  const thoughtById = new Map(thoughts.map((t) => [t.characterId, t.thought]));
-
   const close = useCallback(() => setOpen(false), []);
 
   // Escape closes the drawer (focus is not trapped, so Tab still works).
@@ -56,27 +107,12 @@ export function PersonaDrawer({ thoughts }: PersonaDrawerProps) {
       {open && (
         <div
           id={drawerId}
-          ref={drawerRef}
           className="persona-drawer persona-drawer--open"
           role="group"
           aria-label="What the school is thinking right now"
         >
           <p className="persona-drawer__intro">What the school is thinking, right now.</p>
-          <ul className="persona-drawer__list">
-            {CAST.map((c) => {
-              const thought = thoughtById.get(c.id);
-              const resting = !thought;
-              return (
-                <li key={c.id} className="persona-card">
-                  <span className="persona-card__name">{c.name}</span>
-                  <span className="persona-card__face">{c.publicFace}</span>
-                  <span className={resting ? 'persona-card__thought is-resting' : 'persona-card__thought'}>
-                    {thought ?? 'Nothing surfaces this moment — only the usual quiet.'}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <PersonaList thoughts={thoughts} />
         </div>
       )}
     </div>

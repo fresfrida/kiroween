@@ -24,6 +24,20 @@ export function is3dBookEnabled(): boolean {
 }
 
 /**
+ * Is the school map shown? Reads the single public build flag
+ * `VITE_SHOW_SCHOOL_MAP`. Default ON: only the exact strings "0" / "false"
+ * (case-insensitive, trimmed) turn it off, so a missing or mistyped value keeps
+ * the map. Off = the diary alone (no map region, no map effects drawn);
+ * playback and saving are unchanged. Public, non-secret on/off toggle.
+ */
+export function isSchoolMapEnabled(): boolean {
+  const raw = import.meta.env.VITE_SHOW_SCHOOL_MAP;
+  if (typeof raw !== 'string') return true;
+  const v = raw.trim().toLowerCase();
+  return !(v === '0' || v === 'false');
+}
+
+/**
  * Can the 3D book safely RUN in this browser, right now? The flag says "the
  * build wants it"; this says "the device can take it". Both must be true before
  * we pay the lazy Three.js chunk. Conservative on purpose — any doubt returns

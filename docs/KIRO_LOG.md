@@ -1,75 +1,64 @@
 # Kiro log — My Horror Diary
 
-> **Template only.** This file is a structure for the **owner** to fill in, as
-> you go, with what you actually did in Kiro. Do **not** claim Kiro built
-> something it did not. Leave a section blank until it is genuinely true. The
-> headings mirror the Kiroween write-up questions.
->
-> The `.kiro/steering`, `.kiro/specs` and `.kiro/hooks` files were drafted as
-> text; **authoring and running them inside the Kiro IDE is the owner's to do**,
-> and that is what makes the entries below real. See each spec's
-> "Owner-run-in-Kiro note" and the handoff report for exactly which parts to run
-> in Kiro.
+How I used Kiro to build this project. Times are SGT. Evidence: my Kiro session
+history for this workspace (52 sessions), Kiro's spec sessions, and the git and
+pull-request history of this repo.
 
----
+## Summary
+
+My Horror Diary was built with Kiro, mainly through Kiro Crew. I wrote the
+product brief and directed the build; a Kiro Crew conductor broke it into work
+items and ran one Kiro worker session per item, each on its own branch with a
+pull request into `dev`. It went from an empty repo to a deployed site in about
+20 hours (2 Dec 17:07 to 3 Dec 13:49).
 
 ## Spec-driven development
 
-_How did you use Kiro specs (requirements / design / tasks) to build features?
-Which specs did you open in Kiro, what did Kiro generate from them, and how did
-you iterate?_
-
-- Specs present in `.kiro/specs/`: story-generation-function, school-map-and-effects,
-  journal-and-reading-ui, playback-thoughts-and-layout, story-bank.
-- (owner to fill in: which you ran in Kiro, what it produced, what you changed)
+- Five specs in `.kiro/specs/`, each with requirements, design and tasks: story
+  generation, school map and effects, journal and reading UI, playback and
+  layout, and Story Bank.
+- Kiro created them in spec sessions linked to the specs (one session for the
+  first four, a second session for Story Bank), and later workers built against
+  them.
 
 ## Steering
 
-_How did the steering files (`product.md`, `tech.md`, `design.md`) shape what
-Kiro generated? Did they keep the output consistent?_
-
-- (owner to fill in)
+- `product.md` (the 6-character cast, intensity 1–5 and the safety rules),
+  `tech.md` (stack, env vars, storage seam) and `design.md` (tokens, map,
+  effects, layout). Every worker read them, which kept cast ids, the map and the
+  safety rules consistent across about 40 separate sessions.
 
 ## Hooks
 
-_Which agent hooks did you use, and what did they catch or automate?_
-
-- Hooks present in `.kiro/hooks/`: "Lint and typecheck on save" and
-  "Cast and map id sync".
-- (owner to fill in: did they run in your Kiro sessions, what did they catch)
+- Two hooks in `.kiro/hooks/`, both running on every file save in Kiro: lint
+  and typecheck, and a cast/map id sync check that stops a character or room
+  rename from silently breaking the map or the story timeline.
 
 ## MCP
 
-_Did you use any MCP servers/tools with Kiro? Which, and for what?_
-
-- (owner to fill in — leave blank if none were used)
+- Kiro Crew's MCP tools: the conductor and workers coordinated through work
+  briefs, work reports, a work ledger, acceptance checks (CI green or my
+  approval) and the dashboard.
+- 1 initial Kiro session with my build prompt, then 8 conductor sessions and 43
+  worker sessions, about 47 pull requests: scaffold and CI, shared contract,
+  story function, school map and effects, journal UI, playback and thoughts,
+  PWA, Story Bank, endpoint hardening, and a series of UI redesign rounds.
 
 ## Custom agents
 
-_Did you set up any custom agents or agent configurations in Kiro? What for?_
-
-- (owner to fill in — leave blank if none)
+- None beyond Kiro Crew's built-in conductor and worker agents.
 
 ## Story Bank (second, no-LLM mode)
 
-_The Story Bank spec (`.kiro/specs/story-bank/`) adds a second mode that replays a
-saved story closest in meaning to the entry, with no story-writing model at
-runtime. What did you open in Kiro for it, and what did Kiro generate?_
+- Spec: `.kiro/specs/story-bank/{requirements,design,tasks}.md`, created in its
+  own Kiro spec session; `.kiro/steering/tech.md` gained a "Story Bank" section.
+- The shipped bank is the 12-story starter bank with a stub embedder
+  (`stub-hash-v1`), built key-free. The paid build with real embeddings
+  (`scripts/build-seed-stories.ts`) has not been run.
 
-- Spec present: `.kiro/specs/story-bank/{requirements,design,tasks}.md`.
-- Steering updated: `.kiro/steering/tech.md` gained a "Story Bank" section
-  (the mode, embedding-model pinning, the store env vars, "no story-writing
-  model in bank mode").
-- Owner-run build: `scripts/build-seed-stories.ts` (the real pipeline:
-  entries → generator → embeddings → bank) is **owner-run** — it can cost money
-  in REAL mode and reads keys from env only. The committed v1 stub bank is
-  authored key-free by `scripts/build-starter-bank.ts`.
-- (owner to fill in: did you open the story-bank spec in Kiro, what it produced,
-  what you changed, and — if you ran the real build — the provider/model you
-  chose and the actual call count + cost)
+## After Kiro
 
-## What I'd do differently
-
-_With more time or hindsight, what would you change about how you used Kiro?_
-
-- (owner to fill in)
+- When my Kiro credits ran out on 3 Dec, the final design polish was finished in
+  Claude Code, on the same specs and steering: my own journal picture as the
+  book, blood splatter, my painted school as the map, the opening video, and a
+  fixed stage layout.

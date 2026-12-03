@@ -17,13 +17,13 @@
   to { opacity: 1; }
 }
 
-/* Flickering light: opacity stutter at a rate set per effect (--fx-rate). */
-.fx-flicker { animation: fx-flicker var(--fx-rate, 0.9s) steps(2, jump-none) infinite; }
-@keyframes fx-flicker {
-  0%, 100% { opacity: 1; }
-  45% { opacity: 0.35; }
-  50% { opacity: 0.9; }
-  70% { opacity: 0.2; }
+/* A room's light stuttering on the school map: the dark veil pulses in and out. */
+.fx-room-flicker { opacity: 0; animation: fx-room-flicker var(--fx-rate, 0.9s) steps(2, jump-none) infinite; }
+@keyframes fx-room-flicker {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 0.65; }
+  48% { opacity: 0.1; }
+  70% { opacity: 0.55; }
 }
 
 /* Blood drip trickling downward. */
@@ -126,7 +126,7 @@
 
 /*
  * Lightning flashes on the storm cadence. The rate is --storm-rate, shaped to
- * match the map flicker (.fx-flicker uses --fx-rate) so a flash can coincide
+ * match the map flicker (.fx-room-flicker uses --fx-rate) so a flash can coincide
  * with a flickering light and read as linked.
  */
 .weather__lightning { opacity: 0; animation: weather-flash var(--storm-rate, 3.2s) steps(1, end) infinite; }
@@ -144,8 +144,9 @@
  * becomes a static overcast: rain holds still, lightning holds OFF (no strobe).
  */
 @media (prefers-reduced-motion: reduce) {
+  .blood-drop,
   .fx-fade,
-  .fx-flicker,
+  .fx-room-flicker,
   .fx-drip,
   .fx-storm-rain,
   .fx-storm-bolt,
@@ -165,8 +166,8 @@
      end-state. The shimmer layer stays invisible; the soak holds at --soak. */
   .diary__shimmer { opacity: 0 !important; }
   .diary__soak { opacity: var(--soak) !important; transform: none !important; }
-  /* Flicker becomes a steady dim rather than a stutter. */
-  .fx-flicker { opacity: 0.7 !important; }
+  /* A stuttering room becomes a steadily dimmed room. */
+  .fx-room-flicker { opacity: 0.35 !important; }
   /* Storm bolt holds steady and visible (no strobe) rather than flashing. */
   .fx-storm-bolt { opacity: 0.6 !important; }
   /* Weather settles to a static overcast: no falling rain, no flash. */

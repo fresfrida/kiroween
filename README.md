@@ -1,11 +1,23 @@
 # My Horror Diary
 
-Write an ordinary school-day journal entry; a fixed cast of school characters turns it into a
-horror story at an intensity you pick (1 unsettling to 5 gory). A single toy-block school map
-changes in place as the story is read. Built for the Kiroween 2026 hackathon (Costume Contest).
+Write an ordinary school-day journal entry; a fixed cast of six school characters turns it into
+a horror story at an intensity you pick (1 unsettling to 5 gory). The story writes itself into
+an old journal while a painted school beside it slowly goes wrong, room by room. Built for the
+Kiroween 2026 hackathon (Costume Contest).
 
-This repository is scaffolded with Vite + React + TypeScript. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit together.
+**Live:** https://kiroween-gilt.vercel.app
+
+## How to use it
+
+1. Click **Enter here** on the closed diary.
+2. Write a plain day at school ("we had a quiz, lunch was rice") and pick an intensity 1–5.
+3. Watch the diary rewrite your day while the school map reacts: stains, flickering rooms,
+   a locked door cracking, kaput eyes. Each character's inner thoughts show beside the book.
+4. **Write another entry** to try a different day or intensity. Past entries stay in your
+   browser.
+
+Built with Vite + React + TypeScript. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how
+the pieces fit together and [docs/KIRO_LOG.md](docs/KIRO_LOG.md) for how Kiro was used.
 
 ## Run locally
 

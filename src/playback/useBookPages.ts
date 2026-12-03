@@ -70,6 +70,11 @@ export function useBookPages(
     const padTop = parseFloat(styles.paddingTop) || 0;
     const padBottom = parseFloat(styles.paddingBottom) || 0;
     const available = Math.max(0, body.clientHeight - padTop - padBottom);
+    // On the fixed desktop stage the whole page is CSS-scaled (brief 01i):
+    // clientHeight above is LAYOUT px, getBoundingClientRect below is SCREEN
+    // px. Divide by the stage scale so both are layout px and the same story
+    // paginates the same at every window size. Off the stage it is 1.
+    const scale = parseFloat(styles.getPropertyValue('--stage-scale')) || 1;
 
     // Measure each item's rendered height by rendering it alone in the mirror.
     function measure(item: BookItem): number {
@@ -77,7 +82,7 @@ export function useBookPages(
       el.className = classFor(item.variant);
       el.textContent = item.text;
       mirror!.appendChild(el);
-      const h = el.getBoundingClientRect().height;
+      const h = el.getBoundingClientRect().height / scale;
       // Include the item's own vertical margins (collapse-safe enough here).
       const m = getComputedStyle(el);
       const total = h + (parseFloat(m.marginTop) || 0) + (parseFloat(m.marginBottom) || 0);

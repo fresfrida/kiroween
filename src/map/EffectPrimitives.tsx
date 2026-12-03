@@ -12,6 +12,14 @@ interface EffectProps {
   label: string;
 }
 
+/**
+ * Where the pool sits below the slot centre: at the figure's feet (MapCharacter
+ * draws the toy's feet at ~y+34), so it spreads round them and below them,
+ * above the name. The drip runs from the pool's centre and ends inside
+ * SLOT_REACH (y+56.4 at full strength).
+ */
+const POOL_DY = 33;
+
 /** A spreading stain: grime at low strength, blood pooling at high. */
 export function Bloodstain({ x, y, strength, label }: EffectProps) {
   const r = 10 + strength * 26;
@@ -19,22 +27,34 @@ export function Bloodstain({ x, y, strength, label }: EffectProps) {
   return (
     <g className="fx fx-fade" pointerEvents="none" aria-hidden="false">
       <title>{label}</title>
-      <ellipse cx={x} cy={y + 24} rx={r} ry={r * 0.5} fill={color} opacity={0.35 + strength * 0.45} />
-      <ellipse cx={x + r * 0.5} cy={y + 30} rx={r * 0.4} ry={r * 0.22} fill={color} opacity={0.3 + strength * 0.4} />
+      <ellipse cx={x} cy={y + POOL_DY} rx={r} ry={r * 0.5} fill={color} opacity={0.35 + strength * 0.45} />
+      <ellipse cx={x + r * 0.5} cy={y + POOL_DY + 6} rx={r * 0.4} ry={r * 0.22} fill={color} opacity={0.3 + strength * 0.4} />
       {strength >= 0.6 && (
-        <rect x={x - 1} y={y + 24} width={2} height={r * 0.9} fill={color} opacity={0.7} className="fx-drip" />
+        <rect x={x - 1} y={y + POOL_DY} width={2} height={r * 0.65} fill={color} opacity={0.7} className="fx-drip" />
       )}
     </g>
   );
 }
 
-/** A room light that stutters; steady dim under reduced motion (CSS gated). */
-export function FlickerLight({ x, y, strength, label }: EffectProps) {
+/**
+ * The room's light stutters: a near-black veil over the whole room that pulses
+ * (faster as it strengthens). It is drawn UNDER the figures, so the figure in
+ * its cold window light stays readable while the room goes dark around it.
+ * Reduced motion: a steady dim (effects.css). Room-sized, not slot-relative.
+ */
+export function RoomFlicker({
+  room,
+  strength,
+  label,
+}: {
+  room: { x: number; y: number; w: number; h: number };
+  strength: number;
+  label: string;
+}) {
   return (
-    <g className="fx fx-flicker" style={{ ['--fx-rate' as string]: `${1.2 - strength}s` }} pointerEvents="none">
+    <g className="fx fx-room-flicker" style={{ ['--fx-rate' as string]: `${1.4 - strength * 0.8}s` }} pointerEvents="none">
       <title>{label}</title>
-      <circle cx={x} cy={y - 34} r={8 + strength * 4} fill="var(--toy-yellow)" opacity={0.5 + strength * 0.4} />
-      <circle cx={x} cy={y - 34} r={16 + strength * 10} fill="var(--toy-yellow)" opacity={0.12 + strength * 0.12} />
+      <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={8} fill="var(--map-dark)" />
     </g>
   );
 }
@@ -96,8 +116,14 @@ export function Storm({ x, y, strength, label }: EffectProps) {
   );
 }
 
-/** The boiler-room locked door cracking open, glow leaking at high strength. */
-export function LockedDoorCracks({ x, y, strength, label }: EffectProps) {
+/**
+ * A locked door cracking open, glow leaking at high strength. It stands BESIDE
+ * the character (centred DOOR_DX to its right), drawn under the figure, so the
+ * door and the figure are both seen. Stays inside SLOT_REACH (drift test).
+ */
+const DOOR_DX = 29;
+export function LockedDoorCracks({ x: slotX, y, strength, label }: EffectProps) {
+  const x = slotX + DOOR_DX;
   const open = strength >= 0.7;
   return (
     <g className="fx fx-fade" pointerEvents="none">
