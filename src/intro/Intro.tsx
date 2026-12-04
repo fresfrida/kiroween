@@ -437,7 +437,11 @@ export function Intro({ onEnter, onDone }: IntroProps) {
           <div className="intro__shade" aria-hidden="true" />
           <div className="intro__lockup" aria-hidden={idle ? undefined : true}>
             <h1 className="intro__title">My Horror Diary</h1>
-            <p className="intro__promise">Write your school day. Six characters turn it into a horror story.</p>
+            <p className="intro__promise">
+              Write your school day.{' '}
+              <br />
+              Six characters turn it into a horror story.
+            </p>
           </div>
           <div className="intro__cta" aria-hidden={idle ? undefined : true}>
             <button type="button" className="intro__btn" onClick={open} disabled={!idle} tabIndex={idle ? undefined : -1}>

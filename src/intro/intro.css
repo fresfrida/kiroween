@@ -241,7 +241,9 @@
 }
 .intro__promise {
   margin: var(--space-3) 0 0;
-  max-width: 32ch;
+  /* Wide enough for "Six characters turn it into a horror story." on one line
+     after the <br> (brief 09 item 3). */
+  max-width: 44ch;
   font-family: var(--font-body);
   font-size: clamp(1rem, 1.35vw, 1.3rem);
   line-height: 1.4;

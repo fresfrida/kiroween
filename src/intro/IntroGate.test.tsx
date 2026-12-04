@@ -61,7 +61,11 @@ describe('IntroGate', () => {
     stubReducedMotion(false);
     render(<IntroGate />);
     expect(screen.getByRole('heading', { level: 1, name: 'My Horror Diary' })).toBeInTheDocument();
-    expect(screen.getByText('Write your school day. Six characters turn it into a horror story.')).toBeInTheDocument();
+    const promise = screen.getByText('Write your school day. Six characters turn it into a horror story.');
+    expect(promise).toBeInTheDocument();
+    // Brief 09 item 3: the second sentence starts on its own line, inside the same <p>.
+    expect(promise.tagName).toBe('P');
+    expect(promise.querySelector('br')).not.toBeNull();
     const steps = screen.getByRole('list');
     expect([...steps.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
       'Write your day',
