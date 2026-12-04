@@ -48,7 +48,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
-import { drawerKey, drawersFor, type Drawers, type LayoutMode, type LeftDrawer, type PhaseKind } from './layoutMode';
+import { drawerKey, drawersFor, LOADED_LOG_DRAWERS, type Drawers, type LayoutMode, type LeftDrawer, type PhaseKind } from './layoutMode';
 import { DIARY_DESIGN_PX, EntrySlotContext, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
@@ -80,6 +80,9 @@ interface AppShellProps {
   onWriteAgain?(): void;
   /** The write handle is disabled while a story is being written. */
   writeAgainDisabled?: boolean;
+  /** Changes each time the visitor loads a saved log from the Story Bank
+   *  (brief 05b): the drawers close (LOADED_LOG_DRAWERS). */
+  loadedLog?: string;
 }
 
 /** Handle copy. "Write another entry" is the existing action; "School" and
@@ -107,6 +110,7 @@ export function AppShell({
   soak,
   onWriteAgain,
   writeAgainDisabled = false,
+  loadedLog,
 }: AppShellProps) {
   const shellStyle = { '--soak': String(soak) } as CSSProperties;
   const fit = useStageScale();
@@ -118,8 +122,21 @@ export function AppShell({
   // A key change drops the choice, so an old one never comes back when the
   // same mode returns later (React's reset-state-on-prop-change pattern).
   if (choice && choice.key !== key) setChoice(null);
-  const drawers = choice && choice.key === key ? choice.drawers : drawersFor(mode, phase);
-  const setDrawers = (next: Drawers) => setChoice({ key, drawers: next });
+  // A loaded log (brief 05b) closes the drawers for the key it landed in; the
+  // visitor opening a drawer, or the next key change, ends it.
+  const [seenLog, setSeenLog] = useState(loadedLog);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  if (loadedLog !== seenLog) {
+    setSeenLog(loadedLog);
+    setLoaded(loadedLog === undefined ? null : key);
+    setChoice(null);
+  }
+  if (loaded !== null && loaded !== key) setLoaded(null);
+  const drawers = loaded === key ? LOADED_LOG_DRAWERS : choice && choice.key === key ? choice.drawers : drawersFor(mode, phase);
+  const setDrawers = (next: Drawers) => {
+    setLoaded(null);
+    setChoice({ key, drawers: next });
+  };
   const toggleLeft = (panel: Exclude<LeftDrawer, null>) =>
     setDrawers({ ...drawers, left: drawers.left === panel ? null : panel });
   const toggleWrite = () => setDrawers({ ...drawers, right: drawers.right ? null : 'write' });
