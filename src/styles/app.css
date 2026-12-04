@@ -2356,6 +2356,22 @@ body {
 .persona-card__thought { margin-top: 0; }
 .persona-card__name { gap: var(--panel-gap-item); }
 .persona-card .char-chip--card { width: var(--panel-chip-sm); height: var(--panel-chip-sm); }
+/* 07b: the card portrait is the character's face, big enough to see it turn. It
+   spans the name line plus the public-face line (1.75x the old chip), top-left;
+   the name and public face sit beside it. Text sizes unchanged. */
+.persona-card { --card-face: calc(var(--panel-chip-sm, 1.9rem) * 1.75); position: relative; }
+.persona-card .char-chip--card {
+  position: absolute;
+  top: var(--panel-card-pad, var(--space-3));
+  left: var(--panel-card-pad, var(--space-3));
+  width: var(--card-face);
+  height: var(--card-face);
+}
+.persona-card__name,
+.persona-card__face { padding-left: calc(var(--card-face) + var(--panel-gap-item, var(--space-2))); }
+/* A card without its public-face line (non-speaking cards on the stage): the
+   name line holds the face's height so the thought starts below it. */
+.app-shell[data-layout='stage'] .persona-panel .persona-card:not(.is-speaking) .persona-card__name { min-height: var(--card-face); }
 .persona-drawer__list { gap: var(--panel-gap-item); }
 .persona-panel { gap: var(--panel-gap-item); }
 .app-shell[data-layout='stage'] .region-map { gap: var(--panel-gap-own); }

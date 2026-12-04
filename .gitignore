@@ -29,3 +29,6 @@ Advisor SKILL/
 *.local
 
 # NOTE: .kiro/ is intentionally NOT ignored — it must be committable.
+
+# The Owner's source art (brief 07): read by scripts/crop-portraits.py, never committed
+assets/Kiroween/
