@@ -9,8 +9,9 @@ is the high-level view.
 - **Demo video** per `docs/DEMO_SCRIPT.md`: under 3 min, real device, public
   YouTube. Upload early (processing takes hours). Deadline Sat 5 Dec 06:00 SGT.
 - **Kiroween form "How you used Kiro"** from `docs/KIRO_LOG.md`.
-- **Owner: read the `[story-gate]` codes** in the Vercel logs (filter on
-  `[story-gate]`) to see why beats fail the gate; the CLI here is logged out.
+- **Owner: read the `[story-gate]` codes:** Vercel keeps only recent runtime
+  logs (no older lines were found on 4 Dec), so run a few level 4-5 stories,
+  then read the `[story-gate]` lines straight away.
 - **Abort the model call** when the visitor leaves mid-story (the client never
   aborts its fetch today).
 - **Owner: blood drop size:** bigger and splashier, or keep subtle (undecided).
@@ -54,6 +55,8 @@ is the high-level view.
 - **PR #51** (`2f5ef88`): 02f and 02g merged into `dev`.
 - **03** (`fix/scene-count`): the dock shows "Scene N" while a story streams,
   "Scene N of M" once it is complete.
+- **R18 release** (PR #53 to `main`, `f140d93`), live at
+  https://my-horror-diary.vercel.app.
 
 ## Blocked
 

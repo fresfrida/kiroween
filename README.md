@@ -5,7 +5,7 @@ a horror story at an intensity you pick (1 unsettling to 5 gory). The story writ
 an old journal while a painted school beside it slowly goes wrong, room by room. Built for the
 Kiroween 2026 hackathon (Costume Contest).
 
-**Live:** https://kiroween-gilt.vercel.app
+**Live:** https://my-horror-diary.vercel.app
 
 ## How to use it
 
