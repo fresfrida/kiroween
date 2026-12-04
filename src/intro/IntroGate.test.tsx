@@ -57,6 +57,36 @@ describe('IntroGate', () => {
     expect(screen.queryByText(/it turns/i)).not.toBeInTheDocument();
   });
 
+  it('is a title screen: the lockup, the one-line promise and the three steps (brief 02e item 2)', () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    expect(screen.getByRole('heading', { level: 1, name: 'My Horror Diary' })).toBeInTheDocument();
+    expect(screen.getByText('Write your school day. Six classmates turn it into a horror story.')).toBeInTheDocument();
+    const steps = screen.getByRole('list');
+    expect([...steps.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Write your day',
+      'Pick how scary',
+      'The diary writes back',
+    ]);
+    // The button is the one way in, reachable by keyboard.
+    const btn = screen.getByRole('button', { name: /enter here/i });
+    btn.focus();
+    expect(btn).toHaveFocus();
+  });
+
+  it('on the click the title screen goes with the button: hidden from the a11y tree, inert', () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    enter();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /enter here/i })).not.toBeInTheDocument();
+    // Still mounted (it fades in CSS), but the plate cannot be pressed again.
+    const plate = document.querySelector('.intro__btn') as HTMLButtonElement;
+    expect(plate).toBeDisabled();
+    expect(document.querySelector('.intro__lockup')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('under prefers-reduced-motion, clicking goes STRAIGHT to the app (no video)', () => {
     stubReducedMotion(true);
     render(<IntroGate />);

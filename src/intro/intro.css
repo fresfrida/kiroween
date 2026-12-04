@@ -4,7 +4,8 @@
  * tokens.css; the few literals are motion/creep amounts with no token.
  *
  * State lives in data attributes on .intro (set by Intro.tsx):
- *   data-phase="idle"     -> the closed diary, dust, "Enter here"
+ *   data-phase="idle"     -> the closed diary, dust, the title screen (lockup,
+ *                            "Enter here" plate, steps)
  *   data-creep="on"       -> (idle, motion allowed) the 25 s creep is running;
  *                            "off" eases everything back to warm in ~400 ms
  *   data-phase="playing"  -> the opening video over the poster, with "Skip"
@@ -144,33 +145,147 @@
   opacity: 0;
 }
 
-/* "Enter here": centred on the MY DIARY plate, just below it (the plate spans
-   ~36-57% across and ~44-62% down the picture), so it never covers the title. */
-.intro__btn {
+/* ───────────── The title screen (brief 02e item 2) ─────────────
+   Two type roles only: Cinzel (--font-title) for the title, the button, the
+   steps and the chips; the book serif (--font-body) for the promise. Gilt on
+   near-black leather, the same lettering as the MY DIARY plate. */
+.intro {
+  --leather: linear-gradient(180deg, #2b1b15 0%, #170d0a 100%);
+  --leather-edge: #120a08;
+  --plate-hairline: color-mix(in srgb, var(--gilt) 70%, transparent);
+}
+
+/* The shade: the wall behind the lockup, darkened from the top-left corner so
+   the gilt and the promise stay AA on the bright window (the room only gets
+   darker as it creeps). It never reaches the diary. */
+.intro__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(ellipse 56% 50% at 12% 8%, rgba(9, 4, 5, 0.86) 0%, rgba(9, 4, 5, 0.8) 50%, rgba(9, 4, 5, 0.35) 75%, rgba(9, 4, 5, 0) 100%);
+}
+
+/* The lockup: top-left third, over the wall and the plant, never the diary. */
+.intro__lockup {
+  position: absolute;
+  z-index: 5;
+  left: clamp(var(--space-5), 4.5vw, 4.5rem);
+  top: clamp(var(--space-5), 6.5dvh, 4rem);
+  max-width: min(44rem, 52vw);
+  pointer-events: none;
+}
+.intro__title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 3.7vw, 3.6rem);
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--gilt-hi);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.75);
+}
+.intro__promise {
+  margin: var(--space-3) 0 0;
+  max-width: 32ch;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
+  line-height: 1.4;
+  color: var(--ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.8);
+}
+
+/* The button and the steps, centred on the MY DIARY plate, just below it (the
+   plate spans ~36-57% across and ~44-62% down the picture), so they never
+   cover the title on the cover. Pinned in PICTURE coordinates. */
+.intro__cta {
   position: absolute;
   z-index: 5;
   left: calc(var(--pic-x) + var(--pic-w) * 0.465);
   top: calc(var(--pic-y) + var(--pic-h) * 0.655);
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* "Enter here": a gilded plate, not a pill. A real <button>, >=44px tall. */
+.intro__btn {
+  position: relative;
   white-space: nowrap;
-  /* Real DOM button, generous tap target (>=44px tall, wide). */
   min-height: 52px;
   padding: var(--space-3) var(--space-8);
-  font-family: var(--font-ui);
-  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  font-family: var(--font-title);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--toy-red) 86%, #000);
-  border: var(--border-glow);
-  border-radius: var(--radius-lg);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gilt-hi);
+  background: var(--leather);
+  border: 1px solid var(--gilt);
+  border-radius: 3px;
   cursor: pointer;
-  box-shadow: var(--glow-ring);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
 }
-.intro__btn:hover { background: var(--toy-red); }
-.intro__btn:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
+/* The inner gold hairline (a pseudo-element, so the glow pulse can own box-shadow). */
+.intro__btn::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--plate-hairline);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.intro__btn:is(:hover, :focus-visible) {
+  color: #fff3c9;
+  border-color: var(--gilt-hi);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gilt-hi) 60%, transparent), 0 0 26px color-mix(in srgb, var(--blood-bright) 45%, transparent), 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+.intro__btn:is(:hover, :focus-visible)::before { border-color: var(--gilt-hi); }
+/* The focus ring: bright gilt with a dark halo, so it reads on the blue cover
+   and on the bright wood alike. */
+.intro__btn:focus-visible {
+  outline: 2px solid var(--gilt-hi);
+  outline-offset: 4px;
+}
+.intro__btn:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--gilt-hi) 60%, transparent), 0 0 0 9px rgba(0, 0, 0, 0.55), 0 0 26px color-mix(in srgb, var(--blood-bright) 45%, transparent); }
 
-/* Quiet chips, top-right: the inert sound toggle while idle, Skip while playing. */
+/* The three steps, in small gilt capitals with thin gold dividers. */
+.intro__steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-title);
+  font-size: clamp(0.7rem, 0.95vw, 0.85rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--gilt-hi);
+  background: color-mix(in srgb, #0c0706 80%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--gilt) 55%, transparent);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+.intro__steps li + li::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 0.9em;
+  margin: 0 var(--space-3);
+  vertical-align: -0.1em;
+  background: var(--gilt);
+}
+
+/* Quiet chips, top-right: the inert sound toggle while idle, Skip while
+   playing. The same gilded plate, smaller. */
 .intro__sound,
 .intro__skip {
   position: absolute;
@@ -179,16 +294,56 @@
   z-index: 6;
   min-height: 36px;
   padding: var(--space-2) var(--space-4);
-  font-family: var(--font-ui);
-  font-size: var(--fs-small);
-  color: var(--ink);
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  border: var(--border);
-  border-radius: var(--radius);
+  font-family: var(--font-title);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gilt-hi);
+  background: var(--leather);
+  border: 1px solid var(--gilt);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--leather-edge), inset 0 0 0 3px var(--plate-hairline), 0 4px 12px rgba(0, 0, 0, 0.5);
   cursor: pointer;
 }
+.intro__sound:hover,
+.intro__skip:hover { color: #fff3c9; border-color: var(--gilt-hi); }
 .intro__sound:focus-visible,
-.intro__skip:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+.intro__skip:focus-visible { outline: 2px solid var(--gilt-hi); outline-offset: 3px; }
+
+/* From the click on, the title screen goes (it fades in the motion block). */
+.intro:not([data-phase='idle']) :is(.intro__shade, .intro__lockup, .intro__cta) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Portrait: the lockup sits above the diary, centred; the steps stack. */
+@media (max-aspect-ratio: 4/5) {
+  .intro__lockup {
+    left: 50%;
+    top: calc(var(--space-4) + 36px + var(--space-5));
+    transform: translateX(-50%);
+    width: calc(100vw - 2 * var(--space-5));
+    max-width: 30rem;
+    text-align: center;
+  }
+  .intro__shade { background: linear-gradient(to bottom, rgba(9, 4, 5, 0.86) 0%, rgba(9, 4, 5, 0.78) 22%, rgba(9, 4, 5, 0) 38%); }
+  .intro__title { font-size: clamp(1.9rem, 9.5vw, 3rem); }
+  .intro__promise { margin-inline: auto; }
+}
+@media (max-width: 560px) {
+  .intro__steps {
+    flex-direction: column;
+    padding: var(--space-2) var(--space-5);
+    gap: var(--space-1);
+  }
+  .intro__steps li + li::before {
+    display: block;
+    width: 2.5rem;
+    height: 1px;
+    margin: 0 auto var(--space-1);
+  }
+}
 
 /* HANDOFF: only the video's frozen last frame remains, over the app. */
 .intro[data-phase='handoff'] {
@@ -243,10 +398,20 @@
     animation: intro-dust var(--dust-dur, 22s) linear infinite;
     animation-delay: var(--dust-delay, 0s);
   }
-  /* Soft glow PULSE on the button. */
+  /* Soft glow PULSE on the button; hover and focus hold the brighter gilt and
+     the faint red glow instead. */
   .intro[data-phase='idle'] .intro__btn {
     animation: intro-pulse 2.6s ease-in-out infinite;
   }
+  .intro[data-phase='idle'] .intro__btn:is(:hover, :focus-visible) { animation: none; }
+  .intro__btn,
+  .intro__btn::before { transition: color 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+
+  /* On the click the title, promise, button and steps fade together (~400 ms,
+     with the creep's way back) so the video plays clean. */
+  .intro__shade,
+  .intro__lockup,
+  .intro__cta { transition: opacity 400ms ease; }
 
   /* The video fades up over the identical poster (no flash if a frame lags). */
   .intro__video { transition: opacity 200ms linear; }
