@@ -200,6 +200,27 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     }
   });
 
+  it('"Back to the story" closes the open left panel (School and Story Bank) and returns focus to its handle (brief 02f)', () => {
+    withWindow(1440, 810);
+    const { container } = shell('play'); // play: the School panel opens by default
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'open');
+    const school = screen.getByRole('button', { name: 'School' });
+    // The open handle shows a small "x", outside its accessible name.
+    expect(school.querySelector('.drawer-handle__x')).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(within(panel(container, 'drawer-school')).getByRole('button', { name: 'Back to the story' }));
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
+    expect(school).toHaveFocus();
+    expect(school.querySelector('.drawer-handle__x')).toBeNull();
+    // The Story Bank panel has its own.
+    const bank = screen.getByRole('button', { name: 'Story Bank' });
+    fireEvent.click(bank);
+    fireEvent.click(within(panel(container, 'drawer-bank')).getByRole('button', { name: 'Back to the story' }));
+    expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
+    expect(bank).toHaveFocus();
+    // Only an open panel carries it.
+    expect(screen.queryByRole('button', { name: 'Back to the story' })).toBeNull();
+  });
+
   it('Esc closes the drawer that has focus and returns focus to its handle', () => {
     withWindow(1440, 810);
     const { container } = shell('write');

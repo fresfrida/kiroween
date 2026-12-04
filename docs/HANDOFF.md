@@ -16,30 +16,56 @@ thing is the UI.
 
 ## What the visitor sees (current UI)
 
-- **Landing** (`src/intro/`): a still of the closed diary with "Enter here" on
-  its plate; over ~25 s the scene slowly turns colder and darker (CSS only). A
+- **Landing** (`src/intro/`): a title screen over the Owner's photo of the closed
+  diary: gilt "My Horror Diary", one promise line ("Write your school day. Six
+  characters turn it into a horror story."), a gold "Enter here" plate and a
+  three-step strip. Over ~25 s the scene turns colder and darker (CSS only). A
   click plays a short opening video (`public/intro-open.mp4`, not precached)
-  that ends on the open book, then cross-fades into the app. Skip button; a 4 s
-  stall or a blocked video goes straight in; reduced motion skips the video.
+  that ends on the open book. Skip button; a 4 s stall or a blocked video goes
+  straight in; reduced motion skips the video.
 - **Fixed stage** (`src/ui/useStageScale.ts`): on every landscape window the app
-  is laid out once on a 1440×810 design stage and scaled to fit, so cards never
-  move or stack with the window size. Portrait windows (phones) use a
-  one-column flow instead. Known limit: browser zoom does not enlarge the
-  landscape stage.
-- **Write mode / play mode** (`src/ui/layoutMode.ts`, `modeForPhase`): empty,
-  error and offline show the write card; loading and playing show the thoughts
-  panel instead. "Write another entry" returns to writing; "← Back to the story"
-  returns to the story.
-- **The book** is the Owner's journal picture (`public/journal-open.webp`); the
-  entry writes on the left page, the story on the right, paginated by
-  `src/playback/useBookPages.ts`. Blood splatter grows with intensity.
+  is laid out once on a 1440×810 design stage and scaled to fit. Portrait
+  windows (phones) use a one-column flow instead. Browser zoom does not enlarge
+  the landscape stage.
+- **Full-bleed book with edge drawers** (`src/ui/AppShell.tsx`,
+  `src/ui/layoutMode.ts` `drawersFor`): the open journal fills the stage. The
+  left drawer holds School (map and "Their thoughts") or Story Bank; the right
+  drawer holds the write controls. Each drawer opens from a handle on its inner
+  edge; the open handle shows "×", Esc closes, and the left drawer has "Back to
+  the story". Write mode opens the right drawer; play mode opens School; error
+  and offline open neither. A dock on the spine holds the source badge and the
+  playback controls.
+- **Write on the page:** in write mode the entry textarea is portaled onto the
+  left page (one state, one `<textarea id="entry">`, in Caveat); the right
+  drawer holds the hint "Write it plain directly on the journal.", Mode, "Who
+  leads tonight?", Intensity and submit.
+- **Mode:** Live AI ("The diary writes a new story.") or Story Bank ("Replays
+  the closest saved story. This is not AI generated.").
+- **Who leads:** six character chips plus "Surprise me" (default, picks one at
+  random on submit). Live AI only; dimmed with "Live AI only" in Story Bank.
+- **Intensity labels** (`INTENSITY_LABELS`, `src/shared/timeline.ts`): Eerie,
+  Creepy, Scary, Terrifying, The scariest.
+- **Type:** three roles only: Cinzel (`--font-title`) for labels, buttons and
+  names; the book serif (`--font-body`, Georgia) for sentences; Caveat
+  (`--font-diary`) only for diary writing. `--font-ui` points at the book serif.
+- **The story** streams scene by scene onto the right page (paginated by
+  `src/playback/useBookPages.ts`); the first line shows as soon as scene 1
+  arrives, and an ink-blot "the diary is writing back…" fills any wait.
+- **Blood:** per-story splatter grows with the beats (`splatterPlan`), and every
+  saved story leaves permanent drops in the page margins (`scarPlan`, both in
+  `src/shared/bloodSplatter.ts`): as many as its intensity, newest red, older
+  dried brown, at most 30 per page. Derived from history; nothing extra stored.
+- **Their thoughts** (`src/playback/PersonaDrawer.tsx`, `personaRows.ts`): each
+  character shows their latest thought so far ("Earlier" when not from this
+  scene). Order: this scene's speakers, then the lead, then by first spoken,
+  then those who never spoke.
 - **The school map** is the Owner's painting, graded dark grey
-  (`public/school-map.webp`). Six rooms; their geometry lives in ONE file,
-  `src/assets/mapGeometry.ts`. Stains and the cracking door sit under the
-  figures, kaput eyes and the storm over them; the camera spotlights the rooms
-  in play. The map can be switched off with the public build flag
-  `VITE_SHOW_SCHOOL_MAP` (default on; `"0"`/`"false"` = off), read only in
-  `src/lib/featureFlags.ts`.
+  (`public/school-map.webp`). Six rooms; geometry in ONE file,
+  `src/assets/mapGeometry.ts`. Effects draw in place; the camera follows the
+  rooms in play. Each figure is labelled with its character's name, exactly as
+  on the thought cards (Cinzel capitals, `src/map/mapLabels.ts`); the room name
+  shows under it only when the map zooms. Switch: `VITE_SHOW_SCHOOL_MAP`
+  (default on), read only in `src/lib/featureFlags.ts`.
 
 ## Architecture
 
@@ -47,8 +73,9 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
 `.kiro/steering/tech.md` (conventions, env vars).
 
 - **Frontend:** Vite + React + TypeScript SPA (all UI, map, playback, history).
-- **Server:** ONE Vercel serverless route (`/api/story`) that calls the LLM and
-  returns a typed, schema-validated story timeline. The LLM is called only here.
+- **Server:** two Vercel serverless routes: `/api/story` streams a gated,
+  schema-validated story (the only place a story-writing model is called) and
+  `/api/embed` embeds text for the Story Bank.
 - **No database.** Diary history is `localStorage` only, behind a `historyRepo`
   interface (`list/save/get`) so a backend can be swapped in later.
 - **PWA:** `vite-plugin-pwa` — installable, app-shell cached, orientation not
@@ -60,21 +87,34 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
 
 ## Data flow
 
-1. `JournalForm` emits `{ entry, intensity }`.
-2. `src/data/storyApi.ts` POSTs to `/api/story`.
-3. The route builds a prompt from entry + intensity + the cast
-   (`src/shared/cast.ts`), calls the LLM, validates with
-   `src/shared/timelineSchema.ts`, retries once on bad output, else returns an
-   in-theme error.
-4. On success the entry + timeline are saved via `historyRepo` and handed to the
-   `useStoryPlayback` hook.
-5. Playback steps through ordered beats: diary lines reveal, a surprise line is
-   added, thoughts and map effects update per beat; the `SchoolMap` highlights
-   affected characters and renders effects in place, and the thoughts show in
-   the persona panel (`src/playback/PersonaDrawer.tsx`).
+1. `JournalForm` emits `{ entry, intensity, leadCharacterId }` (the lead is one
+   of the six cast ids; "Surprise me" picks one client-side, `src/lib/lead.ts`).
+2. `src/lib/produceStory.ts` picks the path by mode. Live AI: `src/data/storyApi.ts`
+   POSTs to `/api/story` and reads the answer as a stream (plain JSON still
+   parses, as a fallback).
+3. The route (`api/story.ts`) runs the origin guard, the per-IP rate limit, the
+   entry cap and the strict request schema first, then streams
+   newline-delimited JSON (`src/server/generateStory.ts`):
+   - moderation runs in parallel with the model call (OpenAI, `stream: true`,
+     `LLM_MODEL` = gpt-4o-mini); nothing is written until it clears;
+   - each finished beat is found by a JSON scanner, checked with the shared
+     schema and `checkSafety`, then written; the title waits for beat 1;
+   - a failure before beat 1 retries once, silently; a failure after beats
+     ends the story at its last good beat (`done` with `truncated: true`);
+   - each gate failure logs one `[story-gate] <code>` line (no story text).
+   The prompt (`src/server/prompt.ts`) states the cast, the chosen lead (named
+   from `CAST`, never from request text) and that the other characters still
+   think, the tier wording
+   (`INTENSITY_RULES`), and below level 4 the words the safety check rejects.
+4. The client plays from beat 1 while later beats arrive, validates the whole
+   story on `done`, and only then saves it via `historyRepo`. With no story
+   store configured (v1) there is no embed or save call after a live story.
+5. Playback (`useStoryPlayback`) steps through beats: diary lines, the surprise
+   line, thoughts and map effects per beat.
 
-Shared contract (owned by task R1-3): `src/shared/cast.ts`,
-`src/shared/timeline.ts`, `src/shared/timelineSchema.ts`.
+Shared contract: `src/shared/cast.ts`, `src/shared/timeline.ts`,
+`src/shared/timelineSchema.ts` (`MAX_BEATS` = 6; request has optional
+`leadCharacterId`).
 
 ### Story Bank (second, no-LLM mode)
 
@@ -131,8 +171,18 @@ CI (GitHub Actions) runs lint, typecheck, test, build on Node 22.
 - **Typecheck is a no-op:** `npm run typecheck` runs `tsc --noEmit` on the root
   tsconfig, which checks no files. `npx tsc -p tsconfig.app.json --noEmit`
   shows 17 existing type errors that CI does not see. Backlog item.
-- **LLM latency vs Vercel limit:** the story route must finish inside Vercel's
-  execution window; shorten or stream output if the chosen model is slow.
+- **Story failures:** some beats fail the gate (`[story-gate] <code>` in the
+  Vercel runtime logs). Before beat 1 the route retries once, then the client
+  falls back to the Story Bank; after beats the story ends at its last good
+  beat. On 4 Dec, levels 4-5 failed before beat 1 in 3 of 6 preview runs; the
+  cause was not yet read from the logs.
+- **Lead character:** with a lead picked, the lead had the first thought in 8 of
+  10 preview runs (4 Dec, `3675fb9`), and at least three characters thought in
+  every story. Stories take longer: first words 2.3-7.1 s, finished 10.3-18.3 s
+  (before: 2.3-3.3 s and 7.9-11.3 s).
+- **Abandoned streams:** the client never aborts its fetch, so a story keeps
+  generating after the visitor leaves (small cost).
+- **Moderation fails open** on a moderation error; the output gate still runs.
 - **Intro video on iPhone:** muted inline autoplay is expected to work, and the
   fail-safe enters the app if it does not; not yet checked on a real iPhone.
 - **Browser zoom** does not enlarge the landscape stage (by design of the
@@ -184,6 +234,9 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `feature/r17-diary-stage` at `014d7e1` (pushed,
-  preview deployed): lint 0 errors, 284/284 tests, build OK, app typecheck 17
-  known errors. Not yet merged into `dev`.
+- **Last verified state:** `feature/r18-cinematic-book` at `3675fb9` (pushed,
+  preview deployed; `dev` has it up to `d27365a` via PR #50): lint 0 errors /
+  3 warnings, 403/403 tests, build OK, app typecheck 17 known errors. Live
+  (`main`) is R17 (`b851c82`).
+- **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
+  `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.

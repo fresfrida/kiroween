@@ -223,3 +223,35 @@ describe('generateStoryStream (brief 02e item 4)', () => {
     expect(codes()).toEqual(['[story-gate] ceiling']);
   });
 });
+
+describe('generateStoryStream lead (brief 02f item 7)', () => {
+  it('an unknown lead id gets only the in-theme error, before any call', async () => {
+    expect(await run({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'ghost' })).toEqual([
+      { error: true, message: expect.any(String) },
+    ]);
+    expect(mockedStream).not.toHaveBeenCalled();
+  });
+
+  it('a valid lead reaches the prompt; no lead sends no lead line', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(2))));
+    await run({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'classmate' });
+    await run({ entry: 'I went to class.', intensity: 2 });
+    const systemOf = (call: number) => (mockedStream.mock.calls[call][0] as { content: string }[])[0].content;
+    expect(systemOf(0)).toContain('The visitor chose Pim to lead this story.');
+    expect(systemOf(1)).not.toContain('to lead this story');
+  });
+});
+
+describe('generateStoryStream with repeated beat ids (02f)', () => {
+  it('a story whose beats share one id streams whole and ends normally, not truncated', async () => {
+    const t = story(3);
+    const same = { ...t, beats: t.beats.map((b) => ({ ...b, id: 'classmate' })) };
+    mockedStream.mockImplementation(pieces(JSON.stringify(same)));
+    const lines = await run();
+    expect(lines.filter((l) => 'beat' in l)).toHaveLength(3);
+    const done = lines.at(-1) as Extract<StreamLine, { done: true }>;
+    expect(done.done).toBe(true);
+    expect('truncated' in done).toBe(false);
+    expect(codes()).toEqual([]);
+  });
+});

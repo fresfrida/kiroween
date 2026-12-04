@@ -82,6 +82,9 @@ export const timelineRequestSchema = z
   .object({
     entry: z.string().min(1),
     intensity: intensitySchema,
+    /** The character the visitor chose to lead (brief 02f item 7). Only a cast
+     *  id passes; the server reads the name from CAST, never from the request. */
+    leadCharacterId: characterIdSchema.optional(),
   })
   .strict();
 

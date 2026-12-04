@@ -1,6 +1,6 @@
 /**
  * Brief 01h item 14, "a school you can see": the spotlight, the red edge under
- * the figures, the plates under the camera, the figures' outline and names.
+ * the figures, the figures' outline and names (02f item 8: no room plates).
  */
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -55,19 +55,24 @@ describe('the red edge', () => {
   });
 });
 
-describe('the plates under the camera', () => {
-  it('show every room at 1:1 on the whole map', () => {
-    const plates = draw([]).querySelectorAll('.map-plate');
-    expect(plates).toHaveLength(MAP_ROOMS.length);
-    for (const p of Array.from(plates)) expect((p as SVGElement).style.transform).toBe('');
+describe('one label per character (brief 02f item 8)', () => {
+  it('the overview shows the six names from CAST, no room plates', () => {
+    const c = draw([]);
+    expect(c.querySelectorAll('.map-plate')).toHaveLength(0);
+    expect(Array.from(c.querySelectorAll('.map-character__name')).map((t) => t.textContent)).toEqual(CAST.map((ch) => ch.name));
+    expect(c.querySelectorAll('.map-character__room')).toHaveLength(0);
+    for (const t of Array.from(c.querySelectorAll('.map-character__name'))) expect(t.getAttribute('font-family')).toBe('var(--font-title)');
   });
 
-  it("zoomed, show only the framed rooms, scaled by 1 / the camera's scale", () => {
+  it("zoomed, the framed room's name shows under its character's name, the label scaled by 1 / the camera's scale", () => {
     const c = draw([{ characterId: 'classmate', effect: 'bloodstain' }]);
-    const plates = Array.from(c.querySelectorAll('.map-plate'));
-    expect(plates.map((p) => p.textContent)).toEqual(['Back Row']);
+    expect(c.querySelectorAll('.map-plate')).toHaveLength(0);
+    const rooms = Array.from(c.querySelectorAll('.map-character__room'));
+    expect(rooms.map((r) => r.textContent)).toEqual(['Back Row']);
+    const label = rooms[0].parentElement as unknown as SVGElement;
+    expect(label.querySelector('.map-character__name')?.textContent).toBe('Pim');
     const k = 1 / cameraScale(focusBox(['map.backRow']));
-    expect((plates[0] as SVGElement).style.transform).toContain(`scale(${k})`);
+    expect(label.style.transform).toContain(`scale(${k})`);
   });
 });
 
@@ -82,19 +87,20 @@ describe('a figure on the map', () => {
     expect(Number(fo.getAttribute('width'))).toBeGreaterThan(44);
     expect((fo.firstElementChild as HTMLElement).style.filter).toBe('url(#map-figure-outline)');
     const bg = container.querySelector('.map-character__name-bg')!;
-    const text = container.querySelector('text')!;
+    const text = container.querySelector('.map-character__name')!;
     expect(bg.getAttribute('fill')).toBe('var(--map-name-bg)');
     expect(text.getAttribute('fill')).toBe('var(--map-name-ink)');
-    // the backing is painted first and spans the text (the ~0.6em estimate)
+    expect(text.textContent).toBe(ch.name);
+    // the backing is painted first and spans the text (Cinzel caps, <= 0.753em a letter measured)
     const all = Array.from(container.querySelectorAll('svg *'));
     expect(all.indexOf(bg)).toBeLessThan(all.indexOf(text));
     const size = Number(text.getAttribute('font-size'));
-    const half = (ch.name.length * size * 0.6) / 2;
+    const half = (ch.name.length * size * 0.753) / 2;
     expect(Number(bg.getAttribute('x'))).toBeLessThanOrEqual(-half);
     expect(Number(bg.getAttribute('x')) + Number(bg.getAttribute('width'))).toBeGreaterThanOrEqual(half);
     const baseline = Number(text.getAttribute('y'));
-    expect(Number(bg.getAttribute('y'))).toBeLessThanOrEqual(baseline - size);
-    expect(Number(bg.getAttribute('y')) + Number(bg.getAttribute('height'))).toBeGreaterThanOrEqual(baseline + size * 0.3);
+    expect(Number(bg.getAttribute('y'))).toBeLessThanOrEqual(baseline - size * 0.75);
+    expect(Number(bg.getAttribute('y')) + Number(bg.getAttribute('height'))).toBeGreaterThanOrEqual(baseline + size * 0.2);
   });
 });
 

@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Intensity, MapEffect, Thought, Timeline } from './shared/timeline';
+import type { CharacterId } from './shared/cast';
 import { diarySoak } from './shared/diarySoak';
 import { produceStory, type Mode } from './lib/produceStory';
 import type { StorySource } from './data/storyApi';
@@ -58,6 +59,9 @@ type Phase =
       /** The live story broke off after some beats: the in-theme line that
        *  ends the right page (the story is not saved). */
       broken?: string;
+      /** The lead the visitor chose for a live story (brief 02f item 7). Not
+       *  stored with the entry, so a saved story has none. */
+      leadId?: CharacterId;
     };
 
 interface AppProps {
@@ -65,7 +69,7 @@ interface AppProps {
   repo?: HistoryRepo;
 }
 
-const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[] } = { mapEffects: [], thoughts: [] };
+const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] } = { mapEffects: [], thoughts: [], earlier: [] };
 
 export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
@@ -106,11 +110,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   // makes an older stream's beats and result stale, so they are ignored.
   const request = useRef(0);
   const onBeatChange = useCallback(
-    (next: { mapEffects: MapEffect[]; thoughts: Thought[] }) => setActive(next),
+    (next: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] }) => setActive(next),
     [],
   );
 
-  async function handleSubmit({ entry, intensity }: { entry: string; intensity: Intensity }) {
+  async function handleSubmit({ entry, intensity, leadCharacterId }: { entry: string; intensity: Intensity; leadCharacterId?: CharacterId }) {
+    // Story Bank replays saved stories: the lead is ignored there (02f item 7).
+    const leadId = mode === 'live' ? leadCharacterId : undefined;
     setActive(EMPTY_ACTIVE);
     setWriteAgain(false);
     setPhase({ kind: 'loading', mode, entry });
@@ -129,9 +135,10 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         intensity,
         entry,
         source: 'live',
+        leadId,
       });
     };
-    const result = await produceStory(mode, entry, intensity, {}, undefined, { onPartial });
+    const result = await produceStory(mode, entry, intensity, {}, undefined, { onPartial, leadCharacterId: leadId });
     if (request.current !== req) return;
     if (!result.ok) {
       if (result.kind === 'broken') {
@@ -154,7 +161,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     if (result.unsaved) {
       // A shortened story that did not pass as one story (brief 02e D1): its
       // beats stay with a normal ending; nothing is saved.
-      setPhase({ kind: 'playing', storyKey, timeline: result.timeline, intensity, entry, source: 'live' });
+      setPhase({ kind: 'playing', storyKey, timeline: result.timeline, intensity, entry, source: 'live', leadId });
       return;
     }
     const saved: DiaryEntry = {
@@ -179,6 +186,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       entry,
       source: result.source,
       note: result.note,
+      // A Story Bank fallback did not honour the lead.
+      leadId: saved.source === 'live' ? leadId : undefined,
     });
   }
 
@@ -257,6 +266,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           broken={phase.broken}
           scars={scars}
           freshScarId={freshScarId ?? undefined}
+          leadId={phase.leadId}
           onBeatChange={onBeatChange}
         />
       );
@@ -296,6 +306,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
             intensity={draftIntensity}
             onIntensityChange={setDraftIntensity}
             onSubmit={handleSubmit}
+            mode={mode}
           />
         </>
       }
@@ -307,6 +318,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         <PersonaDrawer
           presentation="panel"
           thoughts={active.thoughts}
+          earlier={active.earlier}
+          leadId={phase.kind === 'playing' ? phase.leadId : undefined}
           status={
             phase.kind === 'loading' ? (
               <p className="persona-panel__status" role="status">

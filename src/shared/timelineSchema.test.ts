@@ -72,3 +72,28 @@ describe('parseTimeline', () => {
     expect(() => parseTimeline(t)).toThrow();
   });
 });
+
+describe('timelineRequestSchema leadCharacterId (brief 02f item 7)', () => {
+  it('accepts a cast id, and no lead at all', async () => {
+    const { timelineRequestSchema } = await import('./timelineSchema');
+    expect(timelineRequestSchema.safeParse({ entry: 'x', intensity: 2, leadCharacterId: 'classmate' }).success).toBe(true);
+    const absent = timelineRequestSchema.safeParse({ entry: 'x', intensity: 2 });
+    expect(absent.success).toBe(true);
+    if (absent.success) expect('leadCharacterId' in absent.data).toBe(false);
+  });
+
+  it('rejects an id that is not in the cast, or not a string', async () => {
+    const { timelineRequestSchema } = await import('./timelineSchema');
+    for (const bad of ['ghost', '', 'Pim', 3, null]) {
+      expect(timelineRequestSchema.safeParse({ entry: 'x', intensity: 2, leadCharacterId: bad }).success).toBe(false);
+    }
+  });
+});
+
+describe('beat ids (02f)', () => {
+  it('repeated beat ids parse: the schema does not require unique ids', () => {
+    const t = validTimeline();
+    const twice = { ...t, beats: [t.beats[0], { ...t.beats[0] }] };
+    expect(parseTimeline(twice).beats).toHaveLength(2);
+  });
+});

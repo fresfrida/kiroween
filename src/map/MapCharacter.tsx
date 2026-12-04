@@ -8,6 +8,7 @@
 
 import type { Character } from '../shared/cast';
 import { getCharacterVisual } from '../assets/assetSource';
+import { labelBox, labelSizes, type LabelSizes } from './mapLabels';
 
 interface MapCharacterProps {
   character: Character;
@@ -17,27 +18,32 @@ interface MapCharacterProps {
   affected: boolean;
   kaput: boolean;
   drained: number;
+  /** 1 / the camera's scale: the label keeps its on-screen size while zoomed. */
+  labelScale?: number;
+  /** The room's name, shown smaller under the character's name while zoomed. */
+  room?: string;
+  /** The label's font sizes for the map's drawn width (mapLabels.labelSizes). */
+  sizes?: LabelSizes;
+  /** Moves the label so it stays on the map and no two names collide (mapLabels.layoutLabels). */
+  shift?: { dx: number; dy: number };
 }
 
 /**
  * The figure's box around the slot centre, in viewBox units: as large as
  * SLOT_REACH (mapFocus.ts) allows. The visual is a 100x140 picture, so the box
- * keeps that shape; its top sits at the reach's top (slot - 60) and its bottom
- * leaves room for the name under it.
+ * keeps that shape; its top sits at the reach's top (slot - 60).
  */
 const FIG_TOP = -60;
 const FIG_H = 101;
 const FIG_W = Math.round((FIG_H * 100) / 140); // 72
-/** The name: baseline under the figure, on an opaque backing (>= 4.5:1). */
-const NAME_SIZE = 9;
-const NAME_BASELINE = 52;
-const NAME_PAD_X = 3;
-/** The drift test's own text estimate (~0.6em a character), so the backing always covers the text. */
-const nameHalfWidth = (name: string) => (name.length * NAME_SIZE * 0.6) / 2 + NAME_PAD_X;
 
-export function MapCharacter({ character, x, y, affected, kaput, drained }: MapCharacterProps) {
+export function MapCharacter({ character, x, y, affected, kaput, drained, labelScale = 1, room, sizes = labelSizes(), shift = { dx: 0, dy: 0 } }: MapCharacterProps) {
   const Visual = getCharacterVisual(character.id as Parameters<typeof getCharacterVisual>[0]);
-  const half = nameHalfWidth(character.name);
+  const box = labelBox(character.name, sizes, room);
+  const cx = x + shift.dx;
+  const top = y + box.y + shift.dy;
+  // Scale about the label's top centre, the point that stays under the figure.
+  const transform = labelScale === 1 ? undefined : `translate(${cx}px, ${top}px) scale(${labelScale}) translate(${-cx}px, ${-top}px)`;
   return (
     <g className="map-character">
       {/* The faint, COLD window light the figure stands in, so it reads on the
@@ -56,18 +62,43 @@ export function MapCharacter({ character, x, y, affected, kaput, drained }: MapC
           <Visual affected={affected} kaput={kaput} drained={drained} />
         </div>
       </foreignObject>
-      <rect
-        className="map-character__name-bg"
-        x={x - half}
-        y={y + NAME_BASELINE - NAME_SIZE - 1}
-        width={half * 2}
-        height={NAME_SIZE + 4}
-        rx={3}
-        fill="var(--map-name-bg)"
-      />
-      <text x={x} y={y + NAME_BASELINE} fontSize={NAME_SIZE} textAnchor="middle" fontFamily="var(--font-ui)" fill="var(--map-name-ink)">
-        {character.name}
-      </text>
+      {/* One label per character (brief 02f item 8): the CAST name in Cinzel
+          caps on an opaque backing (>= 4.5:1), the room under it while zoomed. */}
+      <g className="map-character__label" style={transform ? { transform } : undefined}>
+        <rect
+          className="map-character__name-bg"
+          x={cx + box.x}
+          y={top}
+          width={box.w}
+          height={box.h}
+          rx={4}
+          fill="var(--map-name-bg)"
+        />
+        <text
+          className="map-character__name"
+          x={cx}
+          y={y + box.nameBaseline + shift.dy}
+          fontSize={sizes.name}
+          textAnchor="middle"
+          fontFamily="var(--font-title)"
+          fill="var(--map-name-ink)"
+        >
+          {character.name}
+        </text>
+        {room && box.roomBaseline !== undefined && (
+          <text
+            className="map-character__room"
+            x={cx}
+            y={y + box.roomBaseline + shift.dy}
+            fontSize={sizes.room}
+            textAnchor="middle"
+            fontFamily="var(--font-body)"
+            fill="var(--map-name-ink)"
+          >
+            {room}
+          </text>
+        )}
+      </g>
     </g>
   );
 }

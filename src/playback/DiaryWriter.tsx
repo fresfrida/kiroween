@@ -39,6 +39,10 @@ export interface RenderLine {
  * surprise. Only the final revealed item is marked `fresh` so just that line
  * animates; everything above it is settled ink. Exported so the paginator in
  * ReadingView packs the SAME flat list into pages.
+ *
+ * Keys start with the beat's index: the model may repeat a beat id (02f: with
+ * a lead it copied the lead's id into every beat), and the schema does not ask
+ * for unique ids, so the id alone is not a key.
  */
 export function accumulate(
   beats: Beat[],
@@ -52,11 +56,11 @@ export function accumulate(
     const past = b < activeIndex;
     const count = past ? beat.diaryLines.length : revealedLines;
     for (let i = 0; i < count; i++) {
-      out.push({ key: `${beat.id}-${i}`, text: beat.diaryLines[i], fresh: false, surprise: false });
+      out.push({ key: `${b}:${beat.id}-${i}`, text: beat.diaryLines[i], fresh: false, surprise: false });
     }
     const showSurprise = beat.surpriseLine && (past || isSurprise);
     if (showSurprise) {
-      out.push({ key: `${beat.id}-surprise`, text: beat.surpriseLine as string, fresh: false, surprise: true });
+      out.push({ key: `${b}:${beat.id}-surprise`, text: beat.surpriseLine as string, fresh: false, surprise: true });
     }
   }
   // Mark the last item fresh so only the newest line writes in.

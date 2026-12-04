@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { DiaryWriter } from './DiaryWriter';
+import { describe, expect, it, vi } from 'vitest';
+import { accumulate, DiaryWriter } from './DiaryWriter';
 import type { Beat } from '../shared/timeline';
 
 const beats: Beat[] = [
@@ -47,5 +47,29 @@ describe('DiaryWriter', () => {
     for (const t of ['line one', 'line two', 'surprise one', 'line three', 'line four', 'the final surprise']) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
+  });
+});
+
+describe('DiaryWriter with repeated beat ids (02f: the model copied the lead id into every beat)', () => {
+  const same: Beat[] = [
+    { id: 'classmate', diaryLines: ['first a', 'first b'], surpriseLine: 'first twist', thoughts: [], mapEffects: [] },
+    { id: 'classmate', diaryLines: ['second a', 'second b'], surpriseLine: 'second twist', thoughts: [], mapEffects: [] },
+    { id: 'classmate', diaryLines: ['third a'], thoughts: [], mapEffects: [] },
+  ];
+
+  it('gives every line a unique key, and only the newest line is fresh', () => {
+    const lines = accumulate(same, 2, 1, false);
+    expect(new Set(lines.map((l) => l.key)).size).toBe(lines.length);
+    expect(lines.filter((l) => l.fresh).map((l) => l.text)).toEqual(['third a']);
+  });
+
+  it('renders every line once, with no duplicate-key warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<DiaryWriter beats={same} activeIndex={2} revealedLines={1} isSurprise={false} reducedMotion={false} />);
+    for (const t of ['first a', 'first b', 'first twist', 'second a', 'second b', 'second twist', 'third a']) {
+      expect(screen.getAllByText(t)).toHaveLength(1);
+    }
+    expect(error.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
+    error.mockRestore();
   });
 });

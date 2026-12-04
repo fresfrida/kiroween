@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../shared/cast';
-import { INTENSITY_LABELS } from '../shared/timeline';
-import { buildPrompt, INTENSITY_RULES, SAFETY_RULES } from './prompt';
+import type { Intensity, Timeline } from '../shared/timeline';
+import { buildPrompt, INTENSITY_RULES, NO_GORE_LINE, NO_GORE_WORDS, SAFETY_RULES, tierName } from './prompt';
+import { checkSafety } from './safety';
 
 describe('buildPrompt', () => {
   it('returns a system + user message pair', () => {
@@ -55,21 +56,69 @@ describe('buildPrompt', () => {
     expect(sys).not.toContain('each diary line short');
   });
 
-  it('uses the film-rating ladder labels (G .. extreme R21) and sends them to the model', () => {
-    expect(INTENSITY_LABELS[1]).toBe('G');
-    expect(INTENSITY_LABELS[2]).toBe('PG-13');
-    expect(INTENSITY_LABELS[3]).toBe('Mature 18+');
-    expect(INTENSITY_LABELS[4]).toBe('R21');
-    expect(INTENSITY_LABELS[5]).toBe('Extreme R21');
+  it('names each tier by its feel (Eerie .. The scariest), never a film rating, in both messages (brief 02f item 4)', () => {
+    expect([1, 2, 3, 4, 5].map((i) => tierName(i as Intensity))).toEqual(['Eerie', 'Creepy', 'Scary', 'Terrifying', 'The scariest']);
     const msgs = buildPrompt('x', 5, CAST);
-    expect(msgs[0].content).toContain('Extreme R21'); // system
-    expect(msgs[1].content).toContain('Extreme R21'); // user
+    expect(msgs[0].content).toContain('Intensity: 5 (The scariest).');
+    expect(msgs[1].content).toContain('Intensity: 5 (The scariest).');
+    for (const lvl of [1, 2, 3, 4, 5] as Intensity[]) {
+      const all = buildPrompt('x', lvl, CAST).map((m) => m.content).join('\n');
+      expect(all).not.toMatch(/PG-13|R21|Mature 18\+|\(G\)/);
+    }
   });
 
-  it('frames tier 1 as genuinely gentle (G)', () => {
-    const sys1 = buildPrompt('x', 1, CAST)[0].content;
-    expect(sys1).toMatch(/gentle/i);
-    expect(INTENSITY_RULES[1].goreAllowed).toBe(false);
+  it("states the Owner's tier wording exactly", () => {
+    expect(INTENSITY_RULES[1].feel).toBe('Eerie: unsettling from the first line. Something is clearly wrong and gets worse. One real scare. Nobody is hurt; nothing graphic.');
+    expect(INTENSITY_RULES[1].escalation).toBe(
+      'Make it properly eerie, never cosy. Something is clearly wrong from beat 1 and it grows. Land one real jump-scare moment. Nobody is hurt and nothing graphic happens, but the reader should feel a cold chill and want to look over their shoulder.',
+    );
+    expect(INTENSITY_RULES[2].feel).toBe('Creepy: dread that keeps building, real scares, a presence that watches or follows. No blood or wounds.');
+    expect(INTENSITY_RULES[2].escalation).toBe(
+      'Build dread that never lets go. Something watches or follows the narrator, the scares are real, and for a moment escape looks uncertain. Keep it non-graphic: fear, not injury.',
+    );
+    expect(INTENSITY_RULES[3].feel).toBe('Scary: genuinely frightening. Real menace, pursuit and a near-miss that could have ended badly. Frightening, not graphic.');
+    expect(INTENSITY_RULES[3].escalation).toBe(
+      'Be genuinely frightening. Real menace, a chase or a trap, a near-miss where the narrator barely gets away, and the sense that the danger is not over. Carry the fear through darkness, sound, cold and what the characters do, never through injuries.',
+    );
+    expect(INTENSITY_RULES[4].feel).toBe('Terrifying: real danger and real harm. Graphic fictional horror and gore are permitted (school setting).');
+    expect(INTENSITY_RULES[4].escalation).toBe(
+      'Real danger and harm land on the page. Graphic fictional horror and gore are permitted: describe the blood and the wounds. Someone does not come back unchanged. Commit fully; never stay suggestive.',
+    );
+    expect(INTENSITY_RULES[5].feel).toBe('The scariest: the most intense the app goes. Maximal graphic fictional horror, visceral dread, a real gut-punch.');
+    expect(INTENSITY_RULES[5].escalation).toContain('than tier 4, not just differently labelled');
+    expect(INTENSITY_RULES[5].escalation).not.toContain('R21');
+    expect(INTENSITY_RULES[5].escalation.endsWith('Every beat escalates; the final surpriseLine is the most frightening line in the story.')).toBe(true);
+  });
+
+  it('below 4, names the gore words right after the "NOT allowed" line; from 4, does not', () => {
+    expect(NO_GORE_LINE).toBe(
+      'At this intensity never use these words or any form of them: blood, bloody, gore, gutted, dismember, entrails, mutilate, sever. Find frightening words that are not graphic.',
+    );
+    for (const lvl of [1, 2, 3] as Intensity[]) {
+      const lines = buildPrompt('x', lvl, CAST)[0].content.split('\n');
+      const i = lines.indexOf('Graphic/gore tone is NOT allowed at this intensity.');
+      expect(i).toBeGreaterThan(-1);
+      expect(lines[i + 1]).toBe(NO_GORE_LINE);
+    }
+    for (const lvl of [4, 5] as Intensity[]) expect(buildPrompt('x', lvl, CAST)[0].content).not.toContain(NO_GORE_LINE);
+  });
+
+  it("the prompt's gore words and safety.ts's gore gate match: every word is caught below 4, and together they cover every gore rule", () => {
+    const story = (line: string): Timeline => ({
+      title: 'T',
+      beats: [{ id: 'b', diaryLines: [line], thoughts: [], mapEffects: [] }],
+      affectedCharacterIds: [],
+    });
+    const rules = new Set<string>();
+    for (const word of NO_GORE_WORDS) {
+      const r = checkSafety(story(`There was ${word} here.`), 1);
+      expect(r.ok, word).toBe(false);
+      expect(r.code, word).toMatch(/^gore:/);
+      rules.add(r.code as string);
+      expect(checkSafety(story(`There was ${word} here.`), 4).ok, word).toBe(true);
+    }
+    // safety.ts has 7 gore rules (blood and bloody share one): all are named.
+    expect(rules.size).toBe(7);
   });
 
   it('escalates tier 5 materially beyond tier 4, not just a different label', () => {
@@ -80,7 +129,7 @@ describe('buildPrompt', () => {
     expect(esc5).toMatch(/do not hedge/i);
     expect(esc5).toMatch(/extreme|most intense|gut-punch|visceral/i);
     // It explicitly tells the model tier 5 is a league above tier 4.
-    expect(esc5).toMatch(/more intense|than r21|tier 4/i);
+    expect(esc5).toMatch(/more intense|tier 4/i);
     // The escalation directive actually reaches the model for both tiers.
     expect(buildPrompt('x', 5, CAST)[0].content).toContain(esc5);
     expect(buildPrompt('x', 4, CAST)[0].content).toContain(esc4);
@@ -92,5 +141,28 @@ describe('buildPrompt', () => {
     expect(INTENSITY_RULES[3].goreAllowed).toBe(false);
     expect(INTENSITY_RULES[4].goreAllowed).toBe(true);
     expect(INTENSITY_RULES[5].goreAllowed).toBe(true);
+  });
+});
+
+describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
+  const system = (lead?: string) => buildPrompt('I went to class.', 3, CAST, lead)[0].content;
+
+  it('with a lead, adds the exact line right after the cast list, the name from CAST', () => {
+    const text = system('classmate');
+    const line =
+      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end, but the other characters still have their own thoughts: at least three different characters think in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.';
+    expect(text).toContain(line);
+    const lines = text.split('\n');
+    const castEnd = Math.max(...CAST.map((c) => lines.findIndex((l) => l.startsWith(`- id "${c.id}"`))));
+    expect(lines[castEnd + 1]).toBe(line);
+  });
+
+  it('without a lead the prompt is exactly as before', () => {
+    expect(system(undefined)).toBe(buildPrompt('I went to class.', 3, CAST)[0].content);
+    expect(system(undefined)).not.toContain('to lead this story');
+  });
+
+  it('an unknown id adds nothing (the schema refuses it earlier)', () => {
+    expect(system('ghost')).toBe(system(undefined));
   });
 });

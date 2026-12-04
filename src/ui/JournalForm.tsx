@@ -1,6 +1,6 @@
 /**
  * The "Dear diary..." form: a text box, the intensity selector, and submit. It
- * emits { entry, intensity } upward and does NO fetching itself — the parent
+ * emits { entry, intensity, leadCharacterId } upward and does NO fetching itself — the parent
  * owns the call to produceStory. Fully keyboard operable and labelled.
  *
  * Intensity is CONTROLLED by the parent so turning the dial drives the live
@@ -16,23 +16,31 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Intensity } from '../shared/timeline';
+import type { CharacterId } from '../shared/cast';
+import type { Mode } from '../lib/produceStory';
+import { resolveLead, SURPRISE, type LeadChoice } from '../lib/lead';
 import { Button } from './Button';
 import { Field } from './Field';
 import { IntensitySelector } from './IntensitySelector';
+import { LeadPicker } from './LeadPicker';
 import { EntrySlotContext } from './useStageScale';
 
-const HINT = 'Write it plain. The cast rewrites it.';
+/** The Owner's words (brief 02f item 2). */
+const HINT = 'Write it plain directly on the journal.';
 const PLACEHOLDER = 'Dear diary, today I went to class and ate lunch in the canteen…';
 
 interface JournalFormProps {
   pending: boolean;
   intensity: Intensity;
   onIntensityChange(value: Intensity): void;
-  onSubmit(value: { entry: string; intensity: Intensity }): void;
+  onSubmit(value: { entry: string; intensity: Intensity; leadCharacterId: CharacterId }): void;
+  /** The production mode: Story Bank dims the lead picker (it ignores the lead). */
+  mode?: Mode;
 }
 
-export function JournalForm({ pending, intensity, onIntensityChange, onSubmit }: JournalFormProps) {
+export function JournalForm({ pending, intensity, onIntensityChange, onSubmit, mode = 'live' }: JournalFormProps) {
   const [entry, setEntry] = useState('');
+  const [lead, setLead] = useState<LeadChoice>(SURPRISE);
   const slot = useContext(EntrySlotContext);
   const page = slot.active ? slot.el : null;
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -49,7 +57,7 @@ export function JournalForm({ pending, intensity, onIntensityChange, onSubmit }:
       className="journal-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (canSubmit) onSubmit({ entry: entry.trim(), intensity });
+        if (canSubmit) onSubmit({ entry: entry.trim(), intensity, leadCharacterId: resolveLead(lead) });
       }}
     >
       {page ? (
@@ -85,6 +93,7 @@ export function JournalForm({ pending, intensity, onIntensityChange, onSubmit }:
           />
         </Field>
       )}
+      <LeadPicker value={lead} onChange={setLead} liveOnly={mode === 'bank'} disabled={pending} />
       <IntensitySelector value={intensity} onChange={onIntensityChange} />
       <Button type="submit" disabled={!canSubmit}>
         {pending ? 'Writing…' : 'Let the diary write back'}

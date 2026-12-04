@@ -6,25 +6,30 @@ is the high-level view.
 
 ## Backlog
 
-- **PR `feature/r17-diary-stage` → `dev`**, then `dev` → `main` (production) on
-  the owner's yes.
+- **PR `feature/r18-cinematic-book` → `dev`** (02f and these docs; dev already
+  has R18 up to `d27365a` via PR #50), then `dev` → `main` (production) on the
+  owner's yes.
 - **Demo video** per `docs/DEMO_SCRIPT.md`: under 3 min, real device, public
   YouTube. Upload early (processing takes hours). Deadline Sat 5 Dec 06:00 SGT.
 - **Kiroween form "How you used Kiro"** from `docs/KIRO_LOG.md`.
-- **Owner: iPhone check** of the opening video on the preview.
-- **Map room labels at small windows:** ~6.6 px at 1000×540 in the whole-map
-  view. Owner to decide: enlarge or leave.
+- **Owner: read the `[story-gate]` codes** in the Vercel logs (filter on
+  `[story-gate]`) to see why beats fail the gate; the CLI here is logged out.
+- **"Scene 2 of …" while streaming:** the dock shows the scenes received so far
+  as the total.
+- **Abort the model call** when the visitor leaves mid-story (the client never
+  aborts its fetch today).
+- **Owner: blood drop size:** bigger and splashier, or keep subtle (undecided).
+- **Owner: iPhone check** of the opening video and the streamed story.
 - **Fix `npm run typecheck`** (checks no files today) and the 17 errors from
   `npx tsc -p tsconfig.app.json --noEmit`, so CI catches type errors.
-- **Zod advisory:** review and bump (deferred).
+- **Zod advisory** (GHSA-mrhx-c7xc-m3w5, zod < 4.6.6): review and bump; check
+  whether `/api/story` or `/api/embed` pass user arrays through Zod.
 - **Owner: run the Story Bank build** (`scripts/build-seed-stories.ts`) with a
-  real key to regenerate `data/seed-stories.json` with real embeddings (bump
-  `EMBEDDING_MODEL` first); review with `scripts/review-bank.ts` before
-  committing. Costs money; owner-run only.
-- **Story Bank v2 (droppable):** the live-growing SQLite Lightsail service behind
-  `src/lib/storyStore.ts`; if it does not land, v1 still ships.
-- **Housekeeping:** close or keep stale PRs #4, #5, #13; `.kiro/steering`
-  `product.md` / `design.md` still describe the old toy-block map (owner
+  real key; costs money; owner-run only.
+- **Story Bank v2 (droppable):** the SQLite Lightsail service behind
+  `src/lib/storyStore.ts`; v1 ships without it.
+- **Housekeeping:** stale PRs #4, #5, #13; `.kiro/steering` `product.md` /
+  `design.md` still describe the toy-block map and film-rating labels (owner
   authors `.kiro`).
 
 ## Doing
@@ -33,28 +38,24 @@ is the high-level view.
 
 ## Done
 
-- Repo baseline: README, MIT LICENSE, `.gitignore`.
-- Scaffold: Vite + React + TS, ESLint flat config, Vitest, GitHub Actions CI.
-- `.kiro` steering ×3, five spec triplets, two hooks; docs.
-- Shared contract (`src/shared/`), `/api/story` route with stub-first LLM
-  client, endpoint hardening, school map and effects, journal and reading UI,
-  playback and thoughts, PWA (via Kiro Crew, PRs into `dev`).
-- **Story Bank v1 (R4-1)** and its spec, scripts and docs (R4-3).
-- Deployed to Vercel: https://kiroween-gilt.vercel.app (`main`).
+- Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
+  `/api/story` with stub-first client and hardening, map and effects, journal
+  and reading UI, playback, PWA, Story Bank v1.
 - **R16 diary book** (PR #46).
-- **R17 diary stage** (`feature/r17-diary-stage`, pushed, preview deployed,
-  reviewed with no Blockers; not yet merged):
-  - 01 / 01b the open diary as the hero in every phase, cards around it.
-  - 01c the Owner's journal picture as the book; cards overlap its edge.
-  - 01d a map camera that follows the story; blood splatter by intensity.
-  - 01e school map switch (`VITE_SHOW_SCHOOL_MAP`) and the opening video.
-  - 01f the Owner's painted school as the map, graded dark grey; one geometry
-    file.
-  - 01g blood and door under the figures; a creepier landing.
-  - 01h write mode / play mode; readable figures and spotlight.
-  - 01i fixed 1440×810 stage.
-  - 01j stage on every landscape window; PWA reloads to a new version only when
-    nothing is lost.
+- **R17 diary stage** (PR #49 to `main`, live at https://kiroween-gilt.vercel.app).
+- **R18 cinematic book** (PR #50 into `dev`, `d27365a`):
+  - full-bleed book with edge drawers; dock on the spine;
+  - the entry written on the left page; "Write an entry";
+  - three type roles (Cinzel, book serif, Caveat);
+  - streamed stories (first words ~2.4 s), gated per beat; mid-way failures
+    end at the last good beat and are saved; `[story-gate]` reason logs;
+  - landing title screen; blood scars across stories.
+- **02f** (`feature/r18-cinematic-book`, after `d27365a`): "Back to the story" on
+  the left drawer; Owner's hint and mode copy; thoughts panel keeps everyone's
+  latest thought; scarier prompt tiers; Eerie .. The scariest; "Who leads
+  tonight?"; map labels = character names.
+- **02g** (`3675fb9`): with a lead picked, the other characters still think
+  (Owner's wording).
 
 ## Blocked
 

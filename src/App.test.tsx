@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { HistoryRepo } from './data/historyRepo';
 import type { Timeline } from './shared/timeline';
+import { CHARACTER_IDS } from './shared/cast';
 
 const timeline: Timeline = {
   title: 'A test day at school',
@@ -163,7 +164,7 @@ describe('App — write on the page (brief 02d)', () => {
     expect(boxes).toHaveLength(1);
     const box = entryBox();
     expect(container.querySelector('.diary__leaf--left')).toContainElement(box);
-    expect(box).toHaveAccessibleDescription('Write it plain. The cast rewrites it.');
+    expect(box).toHaveAccessibleDescription('Write it plain directly on the journal.');
     expect(container.querySelector('#drawer-write')).toContainElement(document.getElementById('entry-hint'));
     expect(screen.queryByText('Your school day')).not.toBeInTheDocument();
     expect(box).toHaveFocus();
@@ -283,6 +284,75 @@ describe('App — a story ended at its last good beat (brief 02e D1)', () => {
     await waitFor(() => expect(container.querySelector('.diary-writing')).toBeNull());
     expect(container.querySelector('.diary-broken')).toBeNull();
     expect(repo.list()).toHaveLength(0);
+  });
+});
+
+describe('App — the thoughts panel after a story (brief 02f item 6)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('after the story ends, everyone who spoke shows their last thought (not only the last beat)', async () => {
+    const two: Timeline = {
+      title: 'Two voices',
+      beats: [
+        { id: 'b1', diaryLines: ['One.'], thoughts: [{ characterId: 'auntie', thought: 'The pot is boiling over.' }], mapEffects: [] },
+        { id: 'b2', diaryLines: ['Two.'], thoughts: [{ characterId: 'nurse', thought: 'The scrape will not close.' }], mapEffects: [] },
+      ],
+      affectedCharacterIds: [],
+    };
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(async () => ({ ok: true, timeline: two, source: 'live' }));
+    render(<App repo={fakeRepo()} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(await screen.findByRole('heading', { name: /two voices/i })).toBeInTheDocument();
+    // Skip reveals the beat, then jumps to the end.
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    const panel = await screen.findByRole('group', { name: 'Their thoughts' });
+    await waitFor(() => expect(panel).toHaveTextContent('The scrape will not close.'));
+    expect(panel).toHaveTextContent('The pot is boiling over.');
+  });
+});
+
+describe('App — who leads (brief 02f item 7)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const submit = () => {
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+  };
+  const liveOpts = async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    await waitFor(() => expect(produceStory).toHaveBeenCalled());
+    return vi.mocked(produceStory).mock.calls[0];
+  };
+
+  it('"Surprise me" is the default and sends one of the six ids', async () => {
+    render(<App repo={fakeRepo()} />);
+    const picker = screen.getByRole('radiogroup', { name: 'Who leads tonight?' });
+    expect(within(picker).getAllByRole('radio')).toHaveLength(7);
+    expect(within(picker).getByRole('radio', { name: 'Surprise me' })).toBeChecked();
+    submit();
+    const [mode, , , , , live] = await liveOpts();
+    expect(mode).toBe('live');
+    expect(CHARACTER_IDS).toContain(live?.leadCharacterId);
+  });
+
+  it('picking Pim sends "classmate"', async () => {
+    render(<App repo={fakeRepo()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Pim' }));
+    submit();
+    expect((await liveOpts())[5]?.leadCharacterId).toBe('classmate');
+  });
+
+  it('Story Bank dims the picker with "Live AI only" and sends no lead', async () => {
+    render(<App repo={fakeRepo()} />);
+    fireEvent.click(screen.getByRole('radio', { name: /story bank/i }));
+    expect(screen.getByText('Live AI only')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Pim' })).toBeDisabled();
+    submit();
+    const [mode, , , , , live] = await liveOpts();
+    expect(mode).toBe('bank');
+    expect(live?.leadCharacterId).toBeUndefined();
   });
 });
 
