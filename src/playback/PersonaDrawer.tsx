@@ -48,8 +48,10 @@ function PersonaList({ thoughts, earlier, leadId }: { thoughts: Thought[]; earli
       {personaRows(thoughts, earlier, leadId).map((r) => (
         <li key={r.id} className={CARD_CLASS[r.state]}>
           <span className="persona-card__name">
-            {/* The same sprite the map draws, so card and figure match (02f item 8). */}
-            <CharacterChip id={r.id} className="char-chip--card" />
+            {/* The same face the map draws, so card and figure match (02f item 8).
+                A thought IS the character's hidden side: every card speaking now
+                shows the sinister face; earlier and resting cards the normal one (07b). */}
+            <CharacterChip id={r.id} className="char-chip--card" sinister={r.state === 'now'} />
             {r.name}
             {r.state === 'earlier' && <span className="persona-card__tag">earlier</span>}
           </span>

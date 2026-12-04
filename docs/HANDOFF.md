@@ -235,8 +235,8 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `fix/one-page-story` (`05a7c17`) on `dev` `bda9af4`:
-  lint 0 errors / 3 warnings, 415/415 tests, build OK, app typecheck 17 known
+- **Last verified state:** `feature/portraits` (`bd932e8`) on `dev` `3790301`:
+  lint 0 errors / 3 warnings, 422/422 tests, build OK, app typecheck 17 known
   errors. Live is R18.
 - **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.

@@ -94,8 +94,31 @@ describe('the card chip (brief 02f item 8)', () => {
       const chip = nameEl.firstElementChild!;
       expect(chip).toHaveClass('char-chip');
       expect(chip).toHaveAttribute('aria-hidden', 'true');
-      expect(chip.querySelector('svg')).not.toBeNull();
+      expect(chip.querySelector('.portrait img')).not.toBeNull(); // the portrait (brief 07), same seam as the map
       expect(CAST.map((c) => c.name)).toContain(nameEl.textContent?.replace(/earlier$/, ''));
     }
+  });
+});
+
+describe('a thought shows the hidden side: speaking cards are sinister (brief 07b)', () => {
+  const faces = (c: HTMLElement) =>
+    Array.from(c.querySelectorAll('.persona-card')).map((card) => ({
+      speaking: card.classList.contains('is-speaking'),
+      earlier: card.classList.contains('is-earlier'),
+      face: card.querySelector('.portrait')?.getAttribute('data-face'),
+    }));
+
+  it('shows every "now" card sinister and every earlier or resting card normal', () => {
+    const earlier = [{ characterId: 'janitor' as const, thought: 'The chain will not hold.' }];
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={thoughts} earlier={earlier} />);
+    const rows = faces(container);
+    expect(rows.filter((r) => r.speaking)).toHaveLength(2);
+    expect(rows.filter((r) => r.earlier)).toHaveLength(1);
+    for (const r of rows) expect(r.face).toBe(r.speaking ? 'sinister' : 'normal');
+  });
+
+  it('shows no sinister face before anyone thinks', () => {
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={[]} />);
+    expect(faces(container).every((r) => r.face === 'normal')).toBe(true);
   });
 });
