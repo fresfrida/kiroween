@@ -182,3 +182,18 @@ describe('produceStory — Live AI mode', () => {
     expect(onPartial).toHaveBeenCalledWith({ title: 't', beats: [] });
   });
 });
+
+describe('produceStory lead (brief 02f item 7)', () => {
+  it('Story Bank ignores the lead: no Live call is made with it', async () => {
+    const live = vi.fn<(e: string, i: Intensity, p: StoryProvider) => Promise<StoryResult>>();
+    const r = await produceStory('bank', 'the teacher kept smiling', 2, deps({ live }), undefined, { leadCharacterId: 'classmate' });
+    expect(r).toMatchObject({ ok: true, source: 'bank' });
+    expect(live).not.toHaveBeenCalled();
+  });
+
+  it('Live AI hands the lead to the live call', async () => {
+    const live = vi.fn(async () => ({ ok: true as const, timeline: timeline('live-story') }));
+    await produceStory('live', 'I went to class.', 2, deps({ live }), undefined, { leadCharacterId: 'classmate' });
+    expect(live).toHaveBeenCalledWith('I went to class.', 2, expect.anything(), expect.objectContaining({ leadCharacterId: 'classmate' }));
+  });
+});

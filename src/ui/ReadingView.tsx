@@ -64,6 +64,8 @@ interface ReadingViewProps {
   source?: StorySource;
   /** In-theme note explaining an approximate Story-Bank match, if any. */
   note?: string;
+  /** The lead the visitor chose (brief 02f item 7): first in the thoughts when not speaking. */
+  leadId?: string;
   /** Lifts the active beat's map effects + thoughts up to the map region. */
   onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] }): void;
   /** The error message written on the page in the 'error' status. */
@@ -113,6 +115,7 @@ export function ReadingView({
   broken,
   scars,
   freshScarId,
+  leadId,
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
@@ -398,7 +401,7 @@ export function ReadingView({
                 onSkip={pb.skip}
               />
             </div>
-            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} earlier={earlierThoughts} />
+            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} earlier={earlierThoughts} leadId={leadId} />
           </>
         )}
       </section>

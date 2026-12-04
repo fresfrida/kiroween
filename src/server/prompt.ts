@@ -123,13 +123,27 @@ function describeCast(cast: readonly Character[]): string {
 }
 
 /**
+ * The lead line (brief 02f item 7): the name comes from the server's cast, never
+ * from request text. No line for an unknown or absent id.
+ */
+export function leadLine(cast: readonly Character[], leadId: string | undefined): string[] {
+  const lead = leadId === undefined ? undefined : cast.find((c) => c.id === leadId);
+  if (!lead) return [];
+  return [
+    `The visitor chose ${lead.name} (id "${lead.id}") to lead this story. Open beat 1 with ${lead.name}, give them the first thought, and keep them central to the story.`,
+  ];
+}
+
+/**
  * Build the system + user messages for one story. `cast` is passed in (read
- * server-side from `src/shared/cast.ts`), never sent by the client.
+ * server-side from `src/shared/cast.ts`), never sent by the client. `leadId`
+ * is the validated lead (absent: the prompt is exactly as before).
  */
 export function buildPrompt(
   entry: string,
   intensity: Intensity,
   cast: readonly Character[],
+  leadId?: string,
 ): PromptMessage[] {
   const rules = INTENSITY_RULES[intensity];
   const label = tierName(intensity);
@@ -143,6 +157,7 @@ export function buildPrompt(
     'told as a timeline of beats, staying strictly in character for this cast:',
     '',
     describeCast(cast),
+    ...leadLine(cast, leadId),
     '',
     `Intensity: ${intensity} (${label}). Feel: ${rules.feel}`,
     `Escalation at this tier: ${rules.escalation}`,

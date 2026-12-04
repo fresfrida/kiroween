@@ -143,3 +143,26 @@ describe('buildPrompt', () => {
     expect(INTENSITY_RULES[5].goreAllowed).toBe(true);
   });
 });
+
+describe('buildPrompt lead line (brief 02f item 7)', () => {
+  const system = (lead?: string) => buildPrompt('I went to class.', 3, CAST, lead)[0].content;
+
+  it('with a lead, adds the exact line right after the cast list, the name from CAST', () => {
+    const text = system('classmate');
+    const line =
+      'The visitor chose Pim (id "classmate") to lead this story. Open beat 1 with Pim, give them the first thought, and keep them central to the story.';
+    expect(text).toContain(line);
+    const lines = text.split('\n');
+    const castEnd = Math.max(...CAST.map((c) => lines.findIndex((l) => l.startsWith(`- id "${c.id}"`))));
+    expect(lines[castEnd + 1]).toBe(line);
+  });
+
+  it('without a lead the prompt is exactly as before', () => {
+    expect(system(undefined)).toBe(buildPrompt('I went to class.', 3, CAST)[0].content);
+    expect(system(undefined)).not.toContain('to lead this story');
+  });
+
+  it('an unknown id adds nothing (the schema refuses it earlier)', () => {
+    expect(system('ghost')).toBe(system(undefined));
+  });
+});

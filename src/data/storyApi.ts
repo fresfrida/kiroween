@@ -16,6 +16,7 @@
 import type { Beat, Intensity, Timeline, TimelineRequest } from '../shared/timeline';
 import { MAX_BEATS, parseTimeline, timelineSchema } from '../shared/timeline';
 import { makeStubTimeline } from './stubStory';
+import type { CharacterId } from '../shared/cast';
 
 export type StoryResult =
   /** `truncated`: the server ended the story at its last good beat (brief 02e
@@ -37,6 +38,9 @@ export interface PartialStory {
 export interface GenerateOptions {
   /** Called with the story so far each time a beat arrives. */
   onPartial?(partial: PartialStory): void;
+  /** The character the visitor chose to lead (brief 02f item 7); sent with the
+   *  request. Absent: no lead, today's prompt. */
+  leadCharacterId?: CharacterId;
 }
 
 /** A provider turns a request into a typed StoryResult (never throws for an
@@ -243,7 +247,8 @@ export async function generateStory(
     return { ok: false, kind: 'offline', message: 'You are offline — story generation needs a connection.' };
   }
   try {
-    return await provider.generate({ entry, intensity }, opts);
+    const lead = opts.leadCharacterId;
+    return await provider.generate({ entry, intensity, ...(lead ? { leadCharacterId: lead } : {}) }, opts);
   } catch {
     // The real route was unreachable (no serverless function in plain `vite`).
     // Fall back to the local stub so the UI stays usable in dev-no-server.

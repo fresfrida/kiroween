@@ -223,3 +223,21 @@ describe('generateStoryStream (brief 02e item 4)', () => {
     expect(codes()).toEqual(['[story-gate] ceiling']);
   });
 });
+
+describe('generateStoryStream lead (brief 02f item 7)', () => {
+  it('an unknown lead id gets only the in-theme error, before any call', async () => {
+    expect(await run({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'ghost' })).toEqual([
+      { error: true, message: expect.any(String) },
+    ]);
+    expect(mockedStream).not.toHaveBeenCalled();
+  });
+
+  it('a valid lead reaches the prompt; no lead sends no lead line', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(2))));
+    await run({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'classmate' });
+    await run({ entry: 'I went to class.', intensity: 2 });
+    const systemOf = (call: number) => (mockedStream.mock.calls[call][0] as { content: string }[])[0].content;
+    expect(systemOf(0)).toContain('The visitor chose Pim (id "classmate") to lead this story.');
+    expect(systemOf(1)).not.toContain('to lead this story');
+  });
+});

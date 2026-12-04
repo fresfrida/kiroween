@@ -78,7 +78,7 @@ export async function generateStory(
   const parsed = timelineRequestSchema.safeParse(input);
   if (!parsed.success) return inThemeError();
 
-  const { entry, intensity } = parsed.data;
+  const { entry, intensity, leadCharacterId } = parsed.data;
   if (entry.length > MAX_ENTRY_CHARS) return inThemeError();
 
   // Free moderation pass on the raw entry BEFORE spending a story call. No-ops
@@ -86,7 +86,7 @@ export async function generateStory(
   // below is the always-on backstop. Refuse flagged input in-theme.
   if (await isFlagged(entry, { signal: opts.signal })) return inThemeError();
 
-  const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST);
+  const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST, leadCharacterId);
 
   // Attempt 1.
   try {
@@ -308,7 +308,7 @@ export async function generateStoryStream(
   const t0 = now();
   const parsed = timelineRequestSchema.safeParse(input);
   if (!parsed.success) return emit(inThemeError());
-  const { entry, intensity } = parsed.data;
+  const { entry, intensity, leadCharacterId } = parsed.data;
   if (entry.length > MAX_ENTRY_CHARS) return emit(inThemeError());
 
   // One controller for the story call(s): aborted when moderation flags the
@@ -324,7 +324,7 @@ export async function generateStoryStream(
     return flagged;
   });
 
-  const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST);
+  const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST, leadCharacterId);
   const retryMessages: PromptMessage[] = [
     ...messages,
     {
