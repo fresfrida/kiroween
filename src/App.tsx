@@ -278,6 +278,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           freshScarId={freshScarId ?? undefined}
           leadId={phase.leadId}
           onBeatChange={onBeatChange}
+          onWriteAgain={() => setWriteAgain(true)}
         />
       );
     }

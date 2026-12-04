@@ -502,3 +502,10 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   the server-side env vars (`LLM_PROVIDER/LLM_API_KEY/LLM_MODEL/LLM_BASE_URL`).
   The code is written provider-agnostically behind `llmClient` so the choice is a
   config change.
+
+### End-of-story actions live in the playback dock (R21-4)
+- **Decision:** at Ended the disabled "Ended" button becomes "Write a new entry" (primary,
+  reuses write-again) and "Read it again" (ghost, restarts the same timeline in memory).
+- **Why:** the only end action was a side tab or a panel far below on phones. Removing
+  Skip (PR #66) did not cause it: Ended and Skip were both disabled before. No refetch, saved history untouched.
+- **Status:** button wording is a placeholder until the Owner approves it.
