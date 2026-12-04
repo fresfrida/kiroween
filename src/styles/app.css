@@ -665,6 +665,10 @@ body {
 
 /* ---- "Who leads tonight?" (brief 02f item 7): six portrait chips + "Surprise
  * me" in the Mode plate style, four to a row so every full name fits. ---- */
+/* The map's character labels (02f item 8): the name in the cards' Cinzel caps
+   (the shared rule above), bold like the cards; the room line stays the book serif. */
+.map-character__name { font-weight: 700; }
+
 .lead-picker { position: relative; border: 0; padding: 0; margin: 0; }
 .lead-picker__grid {
   display: grid;
@@ -721,6 +725,10 @@ body {
 }
 /* The sprite is 100 x 140: show the head and shoulders. */
 .char-chip > svg { width: 150%; height: auto; margin-top: 55%; }
+/* On a thought card: smaller, before the name. */
+.persona-card__name { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.char-chip--card { width: 1.9rem; height: 1.9rem; }
+
 .char-chip--surprise {
   font-family: var(--font-title);
   font-weight: 700;
@@ -2112,6 +2120,7 @@ body {
   .diary__turn,
   .persona-tab,
   .persona-card__name,
+  .map-character__name,
   .thought-bubble__name,
   .persona-panel__title,
   .bank__trigger,

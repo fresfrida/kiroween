@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import type { Thought } from '../shared/timeline';
 import { personaRows, type PersonaState } from './personaRows';
+import { CharacterChip } from '../ui/CharacterChip';
 
 interface PersonaDrawerProps {
   /** The active beat's thoughts (once they show), keyed by characterId. */
@@ -47,6 +48,8 @@ function PersonaList({ thoughts, earlier, leadId }: { thoughts: Thought[]; earli
       {personaRows(thoughts, earlier, leadId).map((r) => (
         <li key={r.id} className={CARD_CLASS[r.state]}>
           <span className="persona-card__name">
+            {/* The same sprite the map draws, so card and figure match (02f item 8). */}
+            <CharacterChip id={r.id} className="char-chip--card" />
             {r.name}
             {r.state === 'earlier' && <span className="persona-card__tag">earlier</span>}
           </span>

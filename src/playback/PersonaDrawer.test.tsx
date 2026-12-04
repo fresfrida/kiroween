@@ -85,3 +85,17 @@ describe('personaRows — everyone who spoke keeps a thought (brief 02f item 6)'
     expect(cards[1]).toHaveTextContent('Auntie 2');
   });
 });
+
+describe('the card chip (brief 02f item 8)', () => {
+  it("every card shows its character's map sprite chip before the name, and the name matches the map label", () => {
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={thoughts} />);
+    for (const card of Array.from(container.querySelectorAll('.persona-card'))) {
+      const nameEl = card.querySelector('.persona-card__name')!;
+      const chip = nameEl.firstElementChild!;
+      expect(chip).toHaveClass('char-chip');
+      expect(chip).toHaveAttribute('aria-hidden', 'true');
+      expect(chip.querySelector('svg')).not.toBeNull();
+      expect(CAST.map((c) => c.name)).toContain(nameEl.textContent?.replace(/earlier$/, ''));
+    }
+  });
+});

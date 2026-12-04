@@ -14,13 +14,14 @@
  * decorative effects use pointer-events:none so the UI above is never blocked.
  */
 
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CAST, getCharacter } from '../shared/cast';
 import type { Intensity, MapEffect } from '../shared/timeline';
 import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
 import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { MapCharacter } from './MapCharacter';
+import { DEFAULT_MAP_PX, labelSizes, layoutLabels } from './mapLabels';
 import { FULL_MAP, cameraScale, cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, KaputEyes, LockedDoorCracks, RoomFlicker, Storm } from './EffectPrimitives';
 
@@ -32,6 +33,27 @@ interface SchoolMapProps {
 
 const SLOT_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, roomSlot(r)]));
 const ROOM_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, r]));
+/** Every figure's label anchor (brief 02f item 8). */
+const LABEL_ANCHORS = CAST.flatMap((c) => {
+  const slot = SLOT_BY_POSITION[c.mapPositionId];
+  return slot ? [{ id: c.id, name: c.name, x: slot.x, y: slot.y }] : [];
+});
+
+/** The map's drawn layout width (design px on the stage; unaffected by the
+ *  stage's scale transform), so labels keep one on-screen size. */
+function useMapWidth(ref: RefObject<HTMLDivElement | null>): number {
+  const [w, setW] = useState(DEFAULT_MAP_PX);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth > 0) setW(el.offsetWidth);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
 
 /**
  * Effects that lie on the floor of the room, drawn UNDER the figures so the
@@ -61,6 +83,10 @@ function spotlightPath(rooms: readonly { x: number; y: number; w: number; h: num
 
 export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: SchoolMapProps) {
   const MapVisual = getMapVisual();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapPx = useMapWidth(mapRef);
+  const sizes = useMemo(() => labelSizes(mapPx), [mapPx]);
+  const shifts = useMemo(() => layoutLabels(LABEL_ANCHORS, sizes), [sizes]);
   const affected = new Set(affectedCharacterIds);
   const effectsByChar = new Map(mapEffects.map((e) => [e.characterId, e.effect]));
   const activeRooms = focusRoomIds(mapEffects);
@@ -112,6 +138,7 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
 
   return (
     <div
+      ref={mapRef}
       className="school-map"
       style={{ zIndex: 'var(--z-map)', ['--map-w' as string]: MAP_VIEWBOX.width, ['--map-h' as string]: MAP_VIEWBOX.height }}
     >
@@ -119,9 +146,9 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
         className="school-map__camera"
         style={{ transform: cameraTransform(focus), aspectRatio: `${MAP_VIEWBOX.width} / ${MAP_VIEWBOX.height}` }}
       >
-        {/* Plates keep their on-screen size (1 / the camera's scale); while
-            zoomed only the framed rooms keep theirs. */}
-        <MapVisual plates={{ scale: 1 / cameraScale(focus), rooms: zoomed ? activeRooms : undefined }}>
+        {/* No room plates (brief 02f item 8): the map reads as the six
+            characters. A zoomed room's name shows under its character's name. */}
+        <MapVisual plates={{ scale: 1, rooms: [] }}>
           {/* Everything from here to the figures tints the PAINTING only: the
               figures and their names are drawn after it, never washed. */}
 
@@ -148,6 +175,7 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
 
           {CAST.map((c) => {
             const slot = SLOT_BY_POSITION[c.mapPositionId];
+            const framed = zoomed && activeRooms.includes(c.mapPositionId);
             if (!slot) return null;
             const effect = effectsByChar.get(c.id);
             const kaput = effect === 'kaputEyes' && effectState('kaputEyes', intensity).visible;
@@ -161,6 +189,10 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
                 affected={affected.has(c.id)}
                 kaput={kaput}
                 drained={drained}
+                labelScale={1 / cameraScale(focus)}
+                room={framed ? ROOM_BY_POSITION[c.mapPositionId]?.name : undefined}
+                sizes={sizes}
+                shift={zoomed ? undefined : shifts.get(c.id)}
               />
             );
           })}

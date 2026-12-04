@@ -30,7 +30,8 @@ export const FULL_MAP: MapBox = { x: 0, y: 0, w: MAP_VIEWBOX.width, h: MAP_VIEWB
  * How far the drawing around a character slot reaches from the slot centre, in
  * viewBox units. It covers:
  *  - the character (MapCharacter's 44x62 slot: x +-22, y +-31);
- *  - its name (baseline y+41 at 9px; the longest name, ~15 chars, is ~81 wide);
+ *  - (its name label is not in here: it keeps one on-screen size, scaled by
+ *    1 / the camera, and mapFocus.test checks it stays inside the frame);
  *  - every effect primitive at full strength (flicker glow to y-60, the
  *    bloodstain pool to x+-36 and its drip to y+56.4, storm cloud and kaput
  *    eyes to y-53).
