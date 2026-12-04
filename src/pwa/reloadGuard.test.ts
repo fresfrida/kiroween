@@ -7,9 +7,9 @@ const memory = () => {
 };
 
 /** A page: the intro, or the app with a book status and an entry box. */
-function page({ intro = false, status, draft }: { intro?: boolean; status?: string; draft?: string }) {
+function page({ intro = false, phase = 'idle', status, draft }: { intro?: boolean; phase?: string; status?: string; draft?: string }) {
   document.body.innerHTML = `
-    ${intro ? '<div class="intro"></div>' : ''}
+    ${intro ? `<section class="intro" data-phase="${phase}"></section>` : ''}
     ${status ? `<div class="reading-view" data-status="${status}"></div>` : ''}
     ${draft !== undefined ? '<textarea id="entry"></textarea>' : ''}`;
   const entry = document.querySelector<HTMLTextAreaElement>('#entry');
@@ -22,8 +22,18 @@ afterEach(() => {
 });
 
 describe('an update reload never costs the visitor their work', () => {
-  it('reloads on the intro', () => {
-    expect(shouldReloadForUpdate(page({ intro: true }), memory(), 1)).toBe(true);
+  it('reloads on the idle title screen (before "Enter here")', () => {
+    expect(shouldReloadForUpdate(page({ intro: true, phase: 'idle' }), memory(), 1)).toBe(true);
+  });
+
+  it.each(['playing', 'handoff', 'leaving'])('does NOT reload while the intro is %s (brief 09: never cut the video)', (phase) => {
+    const store = memory();
+    expect(shouldReloadForUpdate(page({ intro: true, phase }), store, 1)).toBe(false);
+    expect(store.m.has(RELOAD_KEY)).toBe(false);
+  });
+
+  it('does NOT reload during the hand-off even though the app is mounted under it', () => {
+    expect(shouldReloadForUpdate(page({ intro: true, phase: 'handoff', status: 'empty', draft: '' }), memory(), 1)).toBe(false);
   });
 
   it('reloads on an empty app (nothing typed, no story)', () => {
@@ -45,9 +55,9 @@ describe('an update reload never costs the visitor their work', () => {
     expect(shouldReloadForUpdate(page({ status: 'error', draft: 'my day' }), memory(), 1)).toBe(false);
   });
 
-  it('treats the intro hand-off (intro and app both on the page) by the app’s state', () => {
+  it('reads an idle intro with the app under it by the app’s state', () => {
     expect(readVisitorState(page({ intro: true, status: 'empty', draft: '' })).onIntro).toBe(false);
-    expect(visitorIsIdle({ onIntro: false, draft: '   ', story: 'empty' })).toBe(true);
+    expect(visitorIsIdle({ onIntro: false, introBusy: false, draft: '   ', story: 'empty' })).toBe(true);
   });
 });
 

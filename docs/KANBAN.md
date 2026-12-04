@@ -66,6 +66,12 @@ is the high-level view.
   sentence each plus a bold line, under 60 words.
 - **07** (`feature/portraits`): the Owner's portraits replace the drawn figures;
   normal by default, sinister when hit or thinking.
+- **R19 release** (PR #60 to `main`, `5bc89f8`): 04, 05, 07 and 08.
+- **09** (`fix/landing`): the opening video is never cut off by an update; a
+  frozen video goes into the book; drawn blood runs down from the top;
+  two-line tagline.
+- **R20 release** (PR #62 to `main`): 09 live at
+  https://my-horror-diary.vercel.app.
 
 ## Blocked
 
