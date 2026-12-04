@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroGate } from './IntroGate';
-import { SKIP_SEEK_MS, START_TIMEOUT_MS } from './Intro';
+import { PLAYBACK_RATE, SKIP_SEEK_MS, START_TIMEOUT_MS } from './Intro';
 
 // App is heavy (story engine, map, fonts). The gate's job is only to swap Intro
 // -> App, so we stub App with a sentinel and assert the swap, not App's innards.
@@ -111,6 +111,15 @@ describe('IntroGate', () => {
     expect(screen.getByTestId('app-root')).toBeInTheDocument();
     // ...and the intro goes once it has faded (no Web Animations in jsdom).
     await waitFor(() => expect(intro()).toBeNull());
+  });
+
+  it('plays the opening video at 1.5x (brief 04 item 1)', () => {
+    stubReducedMotion(false);
+    render(<IntroGate />);
+    enter();
+    expect(PLAYBACK_RATE).toBe(1.5);
+    expect(video().playbackRate).toBe(1.5);
+    expect(video().defaultPlaybackRate).toBe(1.5);
   });
 
 /** Give the jsdom video a known length (jsdom has no media pipeline). */
