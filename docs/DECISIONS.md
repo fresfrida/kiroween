@@ -5,6 +5,15 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### AI story prompt: show, never name the fear
+- **Date:** 2026-12-05
+- **Status:** tentative (PR #65, the Owner reads the stories first)
+- **Reason:** AI stories used stock images and named feelings; the bank stories
+  use one small wrong detail from the entry.
+- **Trade-off:** the model (a preview on gpt-4.1-mini) still slips in stock
+  phrases and cast cameos in diary text; the word cap is prompt-only, so a story
+  can reach 62 words. Two fixed thoughts per beat make all six characters think.
+
 ### No "Skip animation" in the playback dock
 - **Date:** 2026-12-05
 - **Status:** final

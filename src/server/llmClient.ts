@@ -80,8 +80,8 @@ export async function callLlm(
       // Ask for JSON only so the handler can parse the first choice directly.
       response_format: { type: 'json_object' },
       temperature: 0.9,
-      // Headroom for a 4–6 beat mini-chapter with paragraph diaryLines; the
-      // prompt's beat/length ceiling keeps the request inside the serverless
+      // Headroom for the 3-beat story (one sentence per beat plus thoughts);
+      // the prompt's beat/length ceiling keeps the request inside the serverless
       // time budget (see docs/DECISIONS.md). shortcut: fixed cap, not per-model
       // — raise if a future model needs more and the function limit allows.
       max_tokens: 2500,
