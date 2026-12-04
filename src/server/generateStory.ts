@@ -23,13 +23,16 @@ import {
 } from '../shared/timeline.js';
 import { buildPrompt, type PromptMessage } from './prompt.js';
 import { callLlm, streamLlm } from './llmClient.js';
-import { checkSafety } from './safety.js';
+import { checkSafety, collectText } from './safety.js';
 import { isFlagged } from './moderation.js';
 
 /** In-theme error the client renders; carries no internal detail. */
 export interface StoryError {
   error: true;
   message: string;
+  /** Streaming only (brief 12 A1): beat 1 was already shown and its output
+   *  moderation flagged it, so the client must take the shown story down. */
+  retract?: true;
 }
 
 export type StoryResult = Timeline | StoryError;
@@ -88,10 +91,16 @@ export async function generateStory(
 
   const messages: PromptMessage[] = buildPrompt(entry, intensity, CAST, leadCharacterId);
 
+  // Output moderation (brief 12 A1): a flagged story counts as a miss.
+  const moderated = async (timeline: Timeline): Promise<Timeline> => {
+    if (await isFlagged(collectText(timeline), { signal: opts.signal })) throw new Error('moderation-output');
+    return timeline;
+  };
+
   // Attempt 1.
   try {
     const raw = await callLlm(messages, entry, intensity, { signal: opts.signal });
-    return validateOutput(raw, intensity);
+    return await moderated(validateOutput(raw, intensity));
   } catch {
     // fall through to the single retry
   }
@@ -107,7 +116,7 @@ export async function generateStory(
   ];
   try {
     const raw = await callLlm(retryMessages, entry, intensity, { signal: opts.signal });
-    return validateOutput(raw, intensity);
+    return await moderated(validateOutput(raw, intensity));
   } catch {
     return inThemeError();
   }
@@ -123,6 +132,14 @@ export async function generateStory(
  *   - each finished beat is parsed with the shared timeline schema (shape,
  *     strict keys, cast-id + effect cross-checks) and checkSafety (as a
  *     one-beat timeline with the title) before its line is written;
+ *   - OUTPUT moderation (brief 12 A1, with the Owner's "latency must not
+ *     increase"): each beat's visible text (with the title) goes to isFlagged
+ *     the moment the beat arrives. Beats 2+ wait for it before they leave (the
+ *     wait hides behind the next beat's generation); beat 1 leaves after the
+ *     local gates and runs it alongside, and beat 2, done and any ending wait
+ *     for it. A flagged beat 2+ is a gate failure (`moderation-output`, the
+ *     story ends at its last good beat); a flagged beat 1 ends the stream with
+ *     the in-theme error marked `retract`, and the client takes it down;
  *   - the title is held until beat 1 passes, so a failure before any beat is
  *     retried ONCE silently (as today); after a beat is out there is no retry;
  *   - at the end the WHOLE text is validated again (parseTimeline +
@@ -244,7 +261,14 @@ function safeJson<T>(raw: string): T | undefined {
  * Why the gate stopped a story, as a short code for the server log (brief 02e
  * D1). Codes name a rule, never any entry or story text, key or model name.
  */
-export type GateCode = 'schema' | `safety:${string}` | 'ceiling' | 'final-invalid' | 'mismatch' | 'upstream';
+export type GateCode =
+  | 'schema'
+  | `safety:${string}`
+  | 'moderation-output'
+  | 'ceiling'
+  | 'final-invalid'
+  | 'mismatch'
+  | 'upstream';
 
 /** One log line per gate failure: `[story-gate] <code>`. */
 export function logGate(code: string): void {
@@ -266,15 +290,24 @@ class AfterBeats extends Error {
 }
 /** Moderation flagged the entry: nothing is written but the error. */
 class Flagged extends Error {}
+/** Beat 1 was shown, then its output moderation flagged it (brief 12 A1):
+ *  the error line tells the client to take the shown beat down. */
+class Retract extends Error {}
 
-/** Validate one arrived beat with the shared schema + the safety gate. */
-function gateBeat(title: string, raw: string, intensity: TimelineRequest['intensity']): { beat: Beat } | { code: GateCode } {
+/** Validate one arrived beat with the shared schema + the safety gate. On a
+ *  pass, `text` is what the visitor would see of it (the title, its lines and
+ *  thoughts) for the output moderation (brief 12 A1). */
+function gateBeat(
+  title: string,
+  raw: string,
+  intensity: TimelineRequest['intensity'],
+): { beat: Beat; text: string } | { code: GateCode } {
   const beat = safeJson<unknown>(raw);
   const one = timelineSchema.safeParse({ title, beats: [beat], affectedCharacterIds: [] });
   if (!one.success) return { code: 'schema' };
   const safety = checkSafety(one.data, intensity);
   if (!safety.ok) return { code: `safety:${safety.code ?? 'unknown'}` };
-  return { beat: one.data.beats[0] };
+  return { beat: one.data.beats[0], text: collectText(one.data) };
 }
 
 /** The cast a shortened story touched: every character with a map effect in
@@ -338,38 +371,112 @@ export async function generateStoryStream(
   let title: string | undefined;
   let firstBeatMs: number | null = null;
   let attempts = 0;
+  /** Beat 1's output moderation (brief 12 A1 addendum). Beat 1 is shown as
+   *  soon as it passes the local gates and the entry's moderation; this runs
+   *  alongside, and beat 2, the done line and any ending wait for it. */
+  let firstBeatModeration: Promise<boolean> | null = null;
+  const assertBeat1Clean = async () => {
+    if (firstBeatModeration && (await firstBeatModeration)) throw new Retract();
+  };
 
   const timing = (): StreamTiming => ({ moderationMs, firstBeatMs, totalMs: now() - t0, attempts });
 
+  /*
+   * One attempt. Each finished beat is gated at once (schema + checkSafety)
+   * and its output moderation starts the moment it arrives, so the model keeps
+   * streaming while moderation runs: the wait is hidden behind the next beat's
+   * generation. Beats still leave strictly in order through `queue`. Beat 1
+   * leaves after the local gates and the entry's moderation (as before); beats
+   * 2+ leave after their own moderation and beat 1's. The first failure stops
+   * this attempt's model call (not the retry's) and is thrown from the attempt
+   * once the steps before it have run.
+   */
   const attempt = async (msgs: PromptMessage[]): Promise<void> => {
     attempts += 1;
+    const call = new AbortController();
+    const stopCall = () => call.abort();
+    story.signal.addEventListener('abort', stopCall);
     const scanner = new TimelineScanner();
-    for await (const piece of streamLlm(msgs, entry, intensity, { signal: story.signal })) {
-      scanner.feed(piece);
-      for (const raw of scanner.takeBeats()) {
-        if (written.length === 0) {
-          // Nothing leaves before moderation has cleared the entry.
-          if (await moderation) throw new Flagged();
-          if (scanner.title === undefined) throw new BeforeFirstBeat('no-title');
+    let queue: Promise<void> = Promise.resolve();
+    let failure: unknown = null;
+    let arrived = 0;
+
+    /** Classify a gate failure by what has been written when it is reached. */
+    const fail = (code: GateCode | 'no-title') =>
+      written.length === 0 ? new BeforeFirstBeat(code) : new AfterBeats(code as GateCode);
+    /** Queue a step; before beat 1 is out the entry's moderation must have
+     *  cleared, after it beat 1's own moderation must have. */
+    const enqueue = (step: () => Promise<void>) => {
+      queue = queue.then(async () => {
+        if (failure) return;
+        try {
+          if (written.length === 0) {
+            if (await moderation) throw new Flagged();
+          } else {
+            await assertBeat1Clean();
+          }
+          await step();
+        } catch (e) {
+          failure = e;
+          call.abort(); // stop the rest of this attempt's reply
         }
-        if (written.length >= MAX_BEATS) throw new AfterBeats('ceiling');
-        const gated = gateBeat(scanner.title as string, raw, intensity);
-        if ('code' in gated) {
-          if (written.length === 0) throw new BeforeFirstBeat(gated.code);
-          throw new AfterBeats(gated.code);
+      });
+    };
+
+    try {
+      for await (const piece of streamLlm(msgs, entry, intensity, { signal: call.signal })) {
+        scanner.feed(piece);
+        for (const raw of scanner.takeBeats()) {
+          if (failure) break;
+          arrived += 1;
+          const failWith = (code: GateCode | 'no-title') =>
+            enqueue(async () => {
+              throw fail(code);
+            });
+          if (arrived === 1 && scanner.title === undefined) {
+            failWith('no-title');
+            break;
+          }
+          if (arrived > MAX_BEATS) {
+            failWith('ceiling');
+            break;
+          }
+          const beatTitle = scanner.title as string;
+          const gated = gateBeat(beatTitle, raw, intensity);
+          if ('code' in gated) {
+            failWith(gated.code);
+            break;
+          }
+          const flaggedOut = isFlagged(gated.text, { signal: story.signal });
+          enqueue(async () => {
+            if (written.length === 0) {
+              firstBeatModeration = flaggedOut;
+              title = beatTitle;
+              firstBeatMs = now() - t0;
+              emit({ title });
+            } else if (await flaggedOut) {
+              throw fail('moderation-output');
+            }
+            written = [...written, gated.beat];
+            emit({ beat: gated.beat });
+          });
         }
-        const { beat } = gated;
-        if (written.length === 0) {
-          title = scanner.title as string;
-          firstBeatMs = now() - t0;
-          emit({ title });
-        }
-        written = [...written, beat];
-        emit({ beat });
+        if (failure) break;
       }
+    } catch (e) {
+      // The model call was stopped by a gate failure: report that instead.
+      await queue;
+      if (failure) throw failure;
+      throw e;
+    } finally {
+      story.signal.removeEventListener('abort', stopCall);
     }
+    await queue;
+    if (failure) throw failure;
+
     // The whole story, validated again, and it must be what was streamed.
     if (await moderation) throw new Flagged();
+    await assertBeat1Clean();
     const full = finalCheck(scanner.all, intensity);
     if (typeof full === 'string') {
       if (written.length === 0) throw new BeforeFirstBeat(full);
@@ -386,11 +493,17 @@ export async function generateStoryStream(
    *  (brief 02e D1): the written beats, checked once more as one story with the
    *  shared schema and checkSafety, end with a truncated done line. */
   const endAtLastGoodBeat = () => {
-    story.abort(); // stop the rest of the model's reply
     const short = { title, beats: written, affectedCharacterIds: affectedBy(written) };
     const ok = timelineSchema.safeParse(short);
     if (!ok.success || !checkSafety(ok.data, intensity).ok) return emit(inThemeError());
     emit({ done: true, truncated: true, affectedCharacterIds: short.affectedCharacterIds, timing: timing() });
+  };
+
+  /** Beat 1 was shown and then flagged: the in-theme error, and the client
+   *  takes the shown beat down. */
+  const retract = () => {
+    logGate('moderation-output:retract');
+    emit({ ...inThemeError(), retract: true });
   };
 
   try {
@@ -401,7 +514,18 @@ export async function generateStoryStream(
       logGate(`before-first-beat:${e.code}`);
       await attempt(retryMessages);
     }
-  } catch (e) {
+  } catch (caught) {
+    // Every ending after beat 1 was shown waits for beat 1's moderation: a
+    // flagged beat 1 turns any ending into the retraction.
+    let e = caught;
+    if (!(e instanceof Retract) && written.length > 0) {
+      try {
+        await assertBeat1Clean();
+      } catch (r) {
+        e = r;
+      }
+    }
+    if (e instanceof Retract) return retract();
     if (e instanceof BeforeFirstBeat) logGate(`before-first-beat:${e.code}`);
     if (e instanceof AfterBeats) {
       logGate(e.code);

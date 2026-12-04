@@ -64,10 +64,20 @@ export async function isFlagged(text: string, opts: { signal?: AbortSignal } = {
       body: JSON.stringify({ model: MODERATION_MODEL, input: text }),
       signal: opts.signal,
     });
-    if (!res.ok) return false; // fail open on upstream error
+    if (!res.ok) return failOpen(opts.signal); // fail open on upstream error
     const data = (await res.json()) as { results?: { flagged?: boolean }[] };
     return data.results?.[0]?.flagged === true;
   } catch {
-    return false; // network/abort error: fail open, output gate still applies
+    return failOpen(opts.signal); // network/abort error: fail open, output gate still applies
   }
+}
+
+/**
+ * Moderation is on but did not answer: fail open, and say so in the log
+ * (brief 12 A1) so an outage is visible. The line names no text and no key. A
+ * call cut short because the visitor left is not an outage and is not logged.
+ */
+function failOpen(signal: AbortSignal | undefined): false {
+  if (!signal?.aborted) console.warn('[story-gate] moderation-unavailable');
+  return false;
 }
