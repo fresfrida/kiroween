@@ -94,7 +94,7 @@ describe('the card chip (brief 02f item 8)', () => {
       const chip = nameEl.firstElementChild!;
       expect(chip).toHaveClass('char-chip');
       expect(chip).toHaveAttribute('aria-hidden', 'true');
-      expect(chip.querySelector('svg')).not.toBeNull();
+      expect(chip.querySelector('.portrait img')).not.toBeNull(); // the portrait (brief 07), same seam as the map
       expect(CAST.map((c) => c.name)).toContain(nameEl.textContent?.replace(/earlier$/, ''));
     }
   });
