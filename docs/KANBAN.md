@@ -12,9 +12,10 @@ is the high-level view.
   understated wrong detail from the real entry ("She already knew what I
   wanted, which is strange, because I had not decided."). Prompt in
   `src/server/prompt.ts`; keep the one-page shape and safety rules.
-  **In review (PR #65):** prompt now bans naming feelings and stock images, asks
-  for one wrong concrete detail per beat; Owner reads the stories first
-  (`.artifacts/r21-3/after.md`). Stale "4–6 beat" comment in `llmClient.ts`
+  **In review (PR #65):** prompt bans named feelings and stock images, twists one
+  entry detail per beat, keeps diary text to the narrator (the model still adds
+  cast cameos), caps words, and ends L4-5 on a concrete graphic event; Owner
+  reads the stories first (`.artifacts/r21-3/after6.md`). Stale "4–6 beat" comment in `llmClient.ts`
   fixed.
 - **Owner: sound** (brief 06 idea): 6 audio files (background loop, book creak,
   page turn, scare sting, drip, soft click) and on/off by default.

@@ -59,7 +59,8 @@ thing is the UI.
   fills any wait. Opening a saved log closes the drawers and shows its own
   entry and date.
   Writing rules (PR #65): plain diary voice, one wrong concrete detail per
-  scene, no named feelings, no stock images.
+  scene, narrator-only diary text (the six characters live in their thoughts),
+  no named feelings, no stock images, under 60 words, a sharp last beat.
 - **Blood:** per-story splatter grows with the beats (`splatterPlan`), and every
   saved story leaves permanent drops in the page margins (`scarPlan`, both in
   `src/shared/bloodSplatter.ts`): as many as its intensity, newest red, older
