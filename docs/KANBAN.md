@@ -64,6 +64,8 @@ is the high-level view.
   close, its own date).
 - **08** (`fix/one-page-story`): the story fits one diary page: 3 scenes, one
   sentence each plus a bold line, under 60 words.
+- **07** (`feature/portraits`): the Owner's portraits replace the drawn figures;
+  normal by default, sinister when hit or thinking.
 
 ## Blocked
 

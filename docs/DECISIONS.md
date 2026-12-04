@@ -5,6 +5,17 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Portraits: normal by default, sinister when hit or thinking
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "i would like to change the funny drawn characters to a
+  properly drawn one". The Owner's six side-by-side portraits are cropped to
+  head and shoulders (badges cut out) as 12 web-size webp files behind the asset
+  seam; the SVG figures stay as the load-failure fallback. A character shows the
+  sinister face when hit in a beat and on every card of a character thinking now.
+- **Trade-off:** the art styles are mixed (photo-real and softer 3D), evened out
+  with a yearbook-photo look; the precache grows by about 208 KiB.
+
 ### One-page story (reverses the length half of "Richer mini-chapter")
 - **Date:** 2026-12-04
 - **Status:** final
