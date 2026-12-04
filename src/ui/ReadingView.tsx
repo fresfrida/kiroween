@@ -60,6 +60,8 @@ interface ReadingViewProps {
   entry?: string;
   /** A reopened log's createdAt (ISO): the left page's date. Absent: today (brief 05b). */
   entryDate?: string;
+  /** At the end of the story: start a new entry (App's write-again). */
+  onWriteAgain?(): void;
   /** The lifted playback (App drives the one map rail from it). Optional. */
   playback?: Playback;
   /** Which mode produced this story (badge). Carried outside the Timeline. */
@@ -121,6 +123,7 @@ export function ReadingView({
   scars,
   freshScarId,
   leadId,
+  onWriteAgain,
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
@@ -389,7 +392,7 @@ export function ReadingView({
                 the source badge (+ note) and the playback controls. In the flow
                 the wrapper is layout-free (display: contents) and the badge
                 still shows above the book (CSS order), as before. */}
-            <div className="reading-view__dock">
+            <div className={`reading-view__dock${pb.atEnd && onWriteAgain ? ' is-ended' : ''}`}>
               {source && (
                 <p className="reading-view__meta">
                   <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
@@ -403,6 +406,8 @@ export function ReadingView({
                 total={pb.total}
                 onPlay={pb.play}
                 onPause={pb.pause}
+                onWriteAgain={onWriteAgain}
+                onReplay={pb.replay}
                 streaming={streaming}
               />
             </div>

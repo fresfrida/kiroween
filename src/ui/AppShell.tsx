@@ -92,7 +92,7 @@ const HANDLE = {
   school: 'School',
   bank: 'Story Bank',
   write: 'Write an entry',
-  writeAgain: 'Write another entry',
+  writeAgain: 'New entry',
 } as const;
 /** The left drawer's own close (the Owner's words, brief 02f; TENTATIVE casing). */
 const BACK = 'Back to the story';

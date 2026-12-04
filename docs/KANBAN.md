@@ -54,6 +54,8 @@ is the high-level view.
 
 - **R21-1 Skip animation removed** from the playback dock (Play/Pause/Ended and
   "Scene N of M" stay; the landing video's own Skip is untouched).
+- **R21-4 End-of-story actions** (draft, wording pending Owner approval): when the story
+  ends the dock offers "New entry" (primary) and "Read again" (side tab and panel say "New entry" too).
 - Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
   `/api/story` with stub-first client and hardening, map and effects, journal
   and reading UI, playback, PWA, Story Bank v1.

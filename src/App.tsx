@@ -278,6 +278,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           freshScarId={freshScarId ?? undefined}
           leadId={phase.leadId}
           onBeatChange={onBeatChange}
+          onWriteAgain={() => setWriteAgain(true)}
         />
       );
     }
@@ -340,7 +341,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           }
           action={
             <button type="button" className="btn btn--primary persona-panel__write" disabled={pending} onClick={() => setWriteAgain(true)}>
-              Write another entry
+              New entry
             </button>
           }
         />

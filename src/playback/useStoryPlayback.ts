@@ -34,6 +34,8 @@ export interface Playback {
   play(): void;
   pause(): void;
   skip(): void;
+  /** Read the same story again from its first line (no refetch, nothing saved or changed). */
+  replay(): void;
 }
 
 const LINE_MS = 1100;
@@ -168,6 +170,15 @@ export function useStoryPlayback(timeline: Timeline | null, opts: PlaybackOption
     setIsPlaying(false);
   }, [clearTimer, revealedLines, lineCount, hasSurprise, isSurprise, total, timeline]);
 
+  const replay = useCallback(() => {
+    if (!timeline) return;
+    clearTimer();
+    setIndex(0);
+    setRevealedLines(0);
+    setIsSurprise(false);
+    setIsPlaying(true);
+  }, [clearTimer, timeline]);
+
   return {
     beat,
     index,
@@ -181,5 +192,6 @@ export function useStoryPlayback(timeline: Timeline | null, opts: PlaybackOption
     play,
     pause,
     skip,
+    replay,
   };
 }
