@@ -9,11 +9,14 @@ is the high-level view.
 - **Remove "Skip animation"** from the playback dock (Owner: "remove the skip
   animation because it's not needed anymore"): stories are one page now.
   `src/playback/PlaybackControls.tsx:43-45`, its tests, any `onSkip` wiring.
-- **Thought card layout** (Owner: "the card is also a bit messy"): one
-  two-column grid (portrait | name, one dim public-face line, the thought as
-  the largest text); every text line on one left edge; the card CSS in one
-  block (today spread over `app.css` 409, 778-779, 1656-1672, 1736, 2171,
-  2252-2260, 2355-2374); the list's bottom fade must not hide the last card.
+- **Map faces and names** (Owner: "the card is also a bit messy", then "i was
+  referring to this alignment"): on the School map at rest the portrait tokens
+  and name labels do not line up. Labels move on their own to avoid collisions
+  (`layoutLabels`, `src/map/SchoolMap.tsx:89`, `:195`) while the face stays put
+  (`src/map/MapCharacter.tsx:43-44`), and the round token sits in the old 72x101
+  figure box (`FIG_TOP`/`FIG_H`; `LABEL_TOP` 43 in `src/map/mapLabels.ts`). Make
+  face and name one unit, centred, one fixed gap; move whole units on a
+  collision.
 - **AI story quality** (Owner: "the AI stories are not as good as our story
   bank"): AI stories lean on cliches ("the lights flicker", "shadows loom")
   and name feelings ("dread", "fear"), where the bank stories use one concrete,
