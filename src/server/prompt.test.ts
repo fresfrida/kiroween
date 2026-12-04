@@ -50,7 +50,7 @@ describe('buildPrompt', () => {
       "- Write in the first-person diary voice, plain and matter-of-fact, like a",
       '  real student writing down their day. Each beat\'s diaryLines is ONE short',
       '  sentence (about 10 words). Each surpriseLine is one short sentence (under',
-      '  8 words): quiet and specific, never a shout.',
+      '  8 words): plain and concrete.',
     ].join('\n');
     const wordCap = [
       '- The whole story, surprise lines included, stays under 60 words, so it fits',
@@ -220,7 +220,7 @@ describe('buildPrompt writing rules (story quality)', () => {
     }
     expect(sys).toMatch(/show, never name/);
     expect(sys).toMatch(/ONE concrete, specific detail/);
-    expect(sys).toMatch(/Understate/);
+    expect(sys).toMatch(/sharp turn/);
   });
 
   it('keeps the shape rules: 3 beats, under 60 words, 2 to 5 word title', () => {
@@ -230,11 +230,23 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(sys).toContain('2 to 5 words');
   });
 
-  it('twists only what the entry names, bans the "not X but Y" reveal, and limits gore to the last beat at 4-5', () => {
-    const sys3 = buildPrompt('x', 3, CAST)[0].content;
-    expect(sys3).toContain('Never add a new object or event');
-    expect(sys3).toContain('"not X but Y"');
-    expect(sys3).not.toContain('Any gore appears only in the last beat');
-    for (const i of [4, 5] as const) expect(buildPrompt('x', i, CAST)[0].content).toContain('Any gore appears only in the last beat');
+  it('twists only what the entry names and bans the "not X but Y" reveal', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('Never add a new object or event');
+    expect(sys).toContain('"not X but Y"');
+  });
+
+  it('makes the last beat a sharp turn, with a tier-specific ending and exactly two thoughts per beat', () => {
+    const ending = (i: Intensity) => buildPrompt('x', i, CAST)[0].content;
+    for (const i of [1, 2, 3, 4, 5] as const) {
+      expect(ending(i)).toContain('The LAST beat is a sharp turn from 0 to 100');
+      expect(ending(i)).toContain('exactly two thoughts in every beat');
+    }
+    expect(ending(1)).toContain('could really happen in real life');
+    expect(ending(2)).toContain('could really happen in real life');
+    expect(ending(3)).toContain('harm is clearly implied');
+    expect(ending(3)).toContain('NOT allowed'); // gore gate and NO_GORE_LINE still apply
+    expect(ending(4)).toContain('turns horrific very fast');
+    expect(ending(5)).toContain('clearly worse than a level 4 ending');
   });
 });

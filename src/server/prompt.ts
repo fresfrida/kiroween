@@ -107,6 +107,16 @@ export const SAFETY_RULES: readonly string[] = [
 export const NO_GORE_WORDS: readonly string[] = ['blood', 'bloody', 'gore', 'gutted', 'dismember', 'entrails', 'mutilate', 'sever'];
 export const NO_GORE_LINE = `At this intensity never use these words or any form of them: ${NO_GORE_WORDS.join(', ')}. Find frightening words that are not graphic.`;
 
+/** How the last beat ends at each tier (Owner, R21-3). Wording only: the gore
+ *  floor itself is enforced in safety.ts and NO_GORE_LINE, not here. */
+const LAST_BEAT_RULE: Readonly<Record<Intensity, string>> = {
+  1: 'The ending is sinister but could really happen in real life: grounded, plausible, non-graphic (someone gone, a locked door, a name already written down, a stranger who knows too much).',
+  2: 'The ending is sinister but could really happen in real life: grounded, plausible, non-graphic (someone gone, a locked door, a name already written down, a stranger who knows too much).',
+  3: 'The ending is frightening and menacing, and harm is clearly implied, but nothing graphic is shown.',
+  4: 'The ending turns horrific very fast: graphic, plain and brief.',
+  5: 'The ending is clearly worse than a level 4 ending: the most graphic and horrific thing in the story, plain and brief.',
+};
+
 /** The tier's name for the prompt: the feel's lead before the colon ("Eerie" .. "The scariest"). */
 export function tierName(intensity: Intensity): string {
   return INTENSITY_RULES[intensity].feel.split(':')[0];
@@ -199,14 +209,13 @@ export function buildPrompt(
     '- Write in the first-person diary voice, plain and matter-of-fact, like a',
     '  real student writing down their day. Each beat\'s diaryLines is ONE short',
     '  sentence (about 10 words). Each surpriseLine is one short sentence (under',
-    '  8 words): quiet and specific, never a shout.',
+    '  8 words): plain and concrete.',
     '- Each beat names ONE concrete, specific detail from the visitor\'s entry',
     '  (an object, person, place or time they wrote) and makes it slightly wrong.',
     '- The wrong detail is a twist on something the visitor named (an object,',
     '  person, place or number), made subtly off. Never add a new object or event',
     '  the entry does not contain. Never use the reveal "not X but Y", and never',
     '  end a line with "..." or a question.',
-    ...(rules.goreAllowed ? ['- Any gore appears only in the last beat, stated plainly and briefly, never as a reveal.'] : []),
     '- These writing rules win over the tier wording above: show, never name, the fear. Never write "fear", "dread", "scared", "chill",',
     '  "terror", "ominous", "eerie" or any word that names a feeling; the reader',
     '  feels it from what happens, not from being told.',
@@ -217,8 +226,11 @@ export function buildPrompt(
     '  marked my pencil case as present." Wrong things are small and factual:',
     '  someone knew what they should not, a count is off by one, a thing is',
     '  already done.',
-    '- Understate. A small, calm, wrong detail beats a loud one; the narrator',
-    '  notices and does not panic. The final surpriseLine is a quiet uncanny line.',
+    '- Shape of the story: beats 1 and 2 stay calm, plain and diary-voiced, with',
+    '  small wrong details and no gore. The LAST beat is a sharp turn from 0 to 100:',
+    '  its surpriseLine is the worst thing in the story, plain and concrete, never',
+    '  a vague shout and never a reveal.',
+    `- ${LAST_BEAT_RULE[intensity]}`,
     '- The whole story, surprise lines included, stays under 60 words, so it fits',
     '  on one diary page. No scene-setting filler.',
     '- Style example (not a template; use the visitor\'s own details): entry "auntie',
@@ -231,8 +243,8 @@ export function buildPrompt(
     '  is coming without spoiling it.',
     '- Every one of the six characters has at least one thought in the story, even a',
     '  character the diary never mentions.',
-    '- Write two thoughts in every beat, so the three beats together cover all six',
-    '  ids. Thoughts follow the same plain, show-never-name style.',
+    '- Write exactly two thoughts in every beat, six in all, one for each of the six',
+    '  ids, none repeated. Thoughts follow the same plain, show-never-name style.',
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',
