@@ -5,6 +5,18 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### With a lead, the other characters still think
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** with "Keep <Name> at the centre of the story to the end", the lead
+  was the only character thinking in 4 of 5 stories. The Owner's wording adds:
+  "but the other characters still have their own thoughts: at least three
+  different characters think in the story, and from beat 2 on each beat has at
+  least two thoughts." In 10 preview runs the lead had the first thought in 8,
+  and at least three characters thought in all 10.
+- **Trade-off:** longer stories: first words 2.3-7.1 s (was 2.3-3.3 s),
+  finished 10.3-18.3 s (was 7.9-11.3 s). 1 of 10 broke off mid-way.
+
 ### Stories stream beat by beat (reverses "prompt-side ceiling over streaming")
 - **Date:** 2026-12-04
 - **Status:** final

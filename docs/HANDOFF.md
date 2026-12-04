@@ -103,7 +103,8 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
      ends the story at its last good beat (`done` with `truncated: true`);
    - each gate failure logs one `[story-gate] <code>` line (no story text).
    The prompt (`src/server/prompt.ts`) states the cast, the chosen lead (named
-   from `CAST`, never from request text), the tier wording
+   from `CAST`, never from request text) and that the other characters still
+   think, the tier wording
    (`INTENSITY_RULES`), and below level 4 the words the safety check rejects.
 4. The client plays from beat 1 while later beats arrive, validates the whole
    story on `done`, and only then saves it via `historyRepo`. With no story
@@ -175,8 +176,10 @@ CI (GitHub Actions) runs lint, typecheck, test, build on Node 22.
   falls back to the Story Bank; after beats the story ends at its last good
   beat. On 4 Dec, levels 4-5 failed before beat 1 in 3 of 6 preview runs; the
   cause was not yet read from the logs.
-- **Lead character:** with a lead picked, the model opened with that character
-  in only 2 of 5 runs (4 Dec); a reworded lead line waits on the Owner.
+- **Lead character:** with a lead picked, the lead had the first thought in 8 of
+  10 preview runs (4 Dec, `3675fb9`), and at least three characters thought in
+  every story. Stories take longer: first words 2.3-7.1 s, finished 10.3-18.3 s
+  (before: 2.3-3.3 s and 7.9-11.3 s).
 - **Abandoned streams:** the client never aborts its fetch, so a story keeps
   generating after the visitor leaves (small cost).
 - **Moderation fails open** on a moderation error; the output gate still runs.
@@ -231,7 +234,7 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `feature/r18-cinematic-book` at `456fbb0` (pushed,
+- **Last verified state:** `feature/r18-cinematic-book` at `3675fb9` (pushed,
   preview deployed; `dev` has it up to `d27365a` via PR #50): lint 0 errors /
   3 warnings, 403/403 tests, build OK, app typecheck 17 known errors. Live
   (`main`) is R17 (`b851c82`).

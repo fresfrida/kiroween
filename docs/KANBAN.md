@@ -54,6 +54,8 @@ is the high-level view.
   the left drawer; Owner's hint and mode copy; thoughts panel keeps everyone's
   latest thought; scarier prompt tiers; Eerie .. The scariest; "Who leads
   tonight?"; map labels = character names.
+- **02g** (`3675fb9`): with a lead picked, the other characters still think
+  (Owner's wording).
 
 ## Blocked
 
