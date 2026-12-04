@@ -187,7 +187,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     // server took back (brief 12 A1), so it plays from the start.
     setPhase({
       kind: 'playing',
-      storyKey: result.source === 'live' ? storyKey : crypto.randomUUID(),
+      storyKey: saved.source === 'live' ? storyKey : crypto.randomUUID(),
       timeline: result.timeline,
       intensity,
       entry,
