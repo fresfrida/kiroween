@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectState } from './effectRules';
-import { dropCap, splatterPlan, TEXT_BOX, touchesText, IN_TEXT_MAX_OPACITY, type Drop } from './bloodSplatter';
+import { dropCap, scarPlan, SCAR_CAP, splatterPlan, TEXT_BOX, touchesText, IN_TEXT_MAX_OPACITY, type Drop, type ScarStory } from './bloodSplatter';
 import type { Intensity } from './timeline';
 
 const LEVELS: Intensity[] = [1, 2, 3, 4, 5];
@@ -101,5 +101,78 @@ describe('splatterPlan — one rule, gated by effectState("bloodstain")', () => 
     // The text column constant describes a real inner box.
     expect(TEXT_BOX.x0).toBeLessThan(TEXT_BOX.x1);
     expect(TEXT_BOX.y0).toBeLessThan(TEXT_BOX.y1);
+  });
+});
+
+describe('scarPlan — saved stories leave permanent drops (brief 02e item 3)', () => {
+  const story = (n: number, intensity: Intensity = 3): ScarStory => ({ id: `story-${n}`, intensity });
+  /** Newest first, like historyRepo.list(). */
+  const shelf = (count: number, intensity: Intensity = 3) => Array.from({ length: count }, (_, i) => story(count - i, intensity));
+  const drops = (stories: ScarStory[]) => {
+    const p = scarPlan(stories);
+    return [...p.left, ...p.right];
+  };
+  const of = (stories: ScarStory[], id: string) => drops(stories).filter((d) => d.key?.startsWith(`${id}:`));
+
+  it('no saved stories: clean pages', () => {
+    expect(scarPlan([])).toEqual({ left: [], right: [] });
+  });
+
+  it('one drop per intensity level, split across both pages', () => {
+    for (const lvl of LEVELS) {
+      const p = scarPlan([story(1, lvl)]);
+      expect(p.left.length + p.right.length).toBe(lvl);
+      expect(Math.abs(p.left.length - p.right.length)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('deterministic per id: the same drops in the same places, whatever else is saved', () => {
+    const place = (d: Drop) => [d.key, d.x, d.y, d.r];
+    expect(of([story(7)], 'story-7').map(place)).toEqual(of([story(7)], 'story-7').map(place));
+    // Newer and older stories around it do not move it.
+    expect(of([story(9), story(8), story(7), story(6)], 'story-7').map(place)).toEqual(of([story(7)], 'story-7').map(place));
+    // Different ids land differently.
+    expect(of([story(1)], 'story-1').map((d) => [d.x, d.y])).not.toEqual(of([story(2)], 'story-2').map((d) => [d.x, d.y]));
+  });
+
+  it('the newest story is fresh blood; older ones dry, browner and fainter with age', () => {
+    const stories = shelf(6);
+    const newest = of(stories, stories[0].id);
+    const older = of(stories, stories[1].id);
+    const oldest = of(stories, stories[5].id);
+    expect(newest.every((d) => d.tone === 'blood')).toBe(true);
+    expect(older.every((d) => d.tone === 'dried')).toBe(true);
+    expect(Math.max(...older.map((d) => d.opacity))).toBeLessThan(Math.min(...newest.map((d) => d.opacity)));
+    expect(Math.max(...oldest.map((d) => d.opacity))).toBeLessThan(Math.min(...older.map((d) => d.opacity)));
+  });
+
+  it(`each page keeps at most ${SCAR_CAP}: past the cap the OLDEST drops go first`, () => {
+    const stories = shelf(40, 5); // 200 drops
+    const p = scarPlan(stories);
+    expect(p.left.length).toBe(SCAR_CAP);
+    expect(p.right.length).toBe(SCAR_CAP);
+    const kept = new Set(drops(stories).map((d) => d.key?.split(':')[0]));
+    expect(kept.has(stories[0].id)).toBe(true); // the newest stays
+    expect(kept.has(stories[39].id)).toBe(false); // the oldest went
+  });
+
+  it('more saved stories, more blood: 0 < 1 < 5 < 15', () => {
+    const n = (k: number) => drops(shelf(k)).length;
+    expect(n(0)).toBe(0);
+    expect(n(1)).toBeLessThan(n(5));
+    expect(n(5)).toBeLessThan(n(15));
+  });
+
+  it('never inside the text column: every scar sits wholly in the page margin', () => {
+    for (const lvl of LEVELS) {
+      for (const d of drops(shelf(40, lvl))) {
+        expect(touchesText(d.x, d.y, d.r + 0.8)).toBe(false); // with room for the ragged edge
+        expect(d.x - d.r).toBeGreaterThanOrEqual(0);
+        expect(d.x + d.r).toBeLessThanOrEqual(100);
+        expect(d.satellites).toEqual([]);
+        expect(d.kind).toBe('drop');
+      }
+    }
+    expect(TEXT_BOX.x0).toBeGreaterThan(0);
   });
 });

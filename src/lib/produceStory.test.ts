@@ -106,7 +106,11 @@ describe('produceStory — Live AI mode', () => {
       'live',
       'I went to class.',
       2,
-      deps({ live: async () => ({ ok: true, timeline: timeline('live-story') }), storeSave }),
+      deps({
+        live: async () => ({ ok: true, timeline: timeline('live-story') }),
+        storeSave,
+        storeConfig: { baseUrl: 'https://store.example.test', key: 'test-only' },
+      }),
       (p) => (savePromise = p),
     );
     // The story is returned unchanged even though the save will reject.
@@ -117,5 +121,64 @@ describe('produceStory — Live AI mode', () => {
     }
     // The save settles without throwing to the caller.
     await expect(savePromise).resolves.toBeUndefined();
+  });
+
+  it('a shortened story that is "unsaved" is returned for the page but never saved to the store (brief 02e D1)', async () => {
+    const storeSave = vi.fn(async () => undefined);
+    const onSaved = vi.fn();
+    const r = await produceStory(
+      'live',
+      'x',
+      2,
+      deps({
+        live: async () => ({ ok: true, timeline: timeline('short'), truncated: true, unsaved: true }),
+        storeSave,
+        storeConfig: { baseUrl: 'https://store.example.test', key: 'test-only' },
+      }),
+      onSaved,
+    );
+    expect(r).toMatchObject({ ok: true, unsaved: true, source: 'live' });
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(storeSave).not.toHaveBeenCalled();
+  });
+
+  it('with no store configured (v1), a live story spends no embed call and no save (brief 02e item 4f)', async () => {
+    const embed = vi.fn(async (t: string) => stubEmbed(t));
+    const storeSave = vi.fn(async () => undefined);
+    const onLiveSaved = vi.fn();
+    const r = await produceStory(
+      'live',
+      'I went to class.',
+      2,
+      deps({ live: async () => ({ ok: true, timeline: timeline('live-story') }), embed, storeSave }),
+      onLiveSaved,
+    );
+    expect(r.ok).toBe(true);
+    await new Promise((res) => setTimeout(res, 0));
+    expect(embed).not.toHaveBeenCalled();
+    expect(storeSave).not.toHaveBeenCalled();
+    expect(onLiveSaved).not.toHaveBeenCalled();
+  });
+
+  it('a live story that broke off after beats stays broken: no Story Bank swap', async () => {
+    const embed = vi.fn(async (t: string) => stubEmbed(t));
+    const r = await produceStory(
+      'live',
+      'I went to class.',
+      2,
+      deps({ live: async () => ({ ok: false, kind: 'broken', message: 'The ink ran dry.' }), embed }),
+    );
+    expect(r).toEqual({ ok: false, kind: 'broken', message: 'The ink ran dry.' });
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it('hands each streamed beat to the app through live.onPartial', async () => {
+    const onPartial = vi.fn();
+    const live = vi.fn(async (_e: string, _i: Intensity, _p: StoryProvider, opts?: { onPartial?(p: unknown): void }) => {
+      opts?.onPartial?.({ title: 't', beats: [] });
+      return { ok: true as const, timeline: timeline('live-story') };
+    });
+    await produceStory('live', 'I went to class.', 2, deps({ live }), undefined, { onPartial });
+    expect(onPartial).toHaveBeenCalledWith({ title: 't', beats: [] });
   });
 });

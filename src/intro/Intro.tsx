@@ -3,12 +3,15 @@
  * the Owner's opening video as the way into the open book.
  *
  * Idle: the video's first frame (/intro-open-poster.webp) fills the screen, dust
- * drifts, and a real <button> "Enter here" sits just under the MY DIARY plate.
+ * drifts, and a game title screen sits on it: the "My Horror Diary" lockup and
+ * its one-line promise over the wall, a real <button> "Enter here" as a gilded
+ * plate just under the MY DIARY plate, and the three steps under that.
  * Over ~25 s the room CREEPS (CSS only, intro.css): the warm light fades to
  * about half, the edges darken, the photo greys and dims, it flickers twice and
  * a thin dark-red seep rises from the bottom, then it holds.
  *
- * Click: the creep eases back to warm (~400 ms), the button goes, and the muted
+ * Click: the creep eases back to warm (~400 ms), the title, promise, button and
+ * steps fade out with it, and the muted
  * video (/intro-open.mp4) plays full-screen over the poster, with a small
  * "Skip". When it ends (or Skip lands on the last frame), `onEnter` mounts the app UNDER this screen
  * and the video's last frame — the open spread, the same picture as the book —
@@ -197,6 +200,8 @@ export function Intro({ onEnter, onDone }: IntroProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  const idle = phase === 'idle';
+
   return (
     <section
       ref={rootRef}
@@ -255,10 +260,28 @@ export function Intro({ onEnter, onDone }: IntroProps) {
         </button>
       )}
 
-      {phase === 'idle' && (
-        <button type="button" className="intro__btn" onClick={open}>
-          Enter here
-        </button>
+      {/* The title screen (brief 02e item 2): the lockup over the wall, the
+          gilded plate under MY DIARY and the three steps. They stay mounted
+          while the video starts so they can fade with the button (intro.css);
+          from the click on they are hidden from the a11y tree and inert. */}
+      {(phase === 'idle' || phase === 'playing') && (
+        <>
+          <div className="intro__shade" aria-hidden="true" />
+          <div className="intro__lockup" aria-hidden={idle ? undefined : true}>
+            <h1 className="intro__title">My Horror Diary</h1>
+            <p className="intro__promise">Write your school day. Six characters turn it into a horror story.</p>
+          </div>
+          <div className="intro__cta" aria-hidden={idle ? undefined : true}>
+            <button type="button" className="intro__btn" onClick={open} disabled={!idle} tabIndex={idle ? undefined : -1}>
+              Enter here
+            </button>
+            <ol className="intro__steps">
+              <li>Write your day</li>
+              <li>Pick how scary</li>
+              <li>The diary writes back</li>
+            </ol>
+          </div>
+        </>
       )}
 
       {phase === 'playing' && (

@@ -21,16 +21,31 @@ import type { Drop } from '../shared/bloodSplatter';
  */
 const PAGE_W = Math.round(((0.355 * 1920) / (0.928 * 1080)) * 100 * 100) / 100;
 
-const FILL = { blood: 'var(--blood)', bright: 'var(--blood-bright)' } as const;
+const FILL = {
+  blood: 'var(--blood)',
+  bright: 'var(--blood-bright)',
+  // An old scar: blood dried brown.
+  dried: 'color-mix(in srgb, var(--blood) 62%, #3a2414)',
+} as const;
 
-export function BloodSplatter({ side, drops }: { side: 'left' | 'right'; drops: Drop[] }) {
+interface BloodSplatterProps {
+  side: 'left' | 'right';
+  drops: Drop[];
+  /** 'scars': the saved stories' permanent drops (brief 02e item 3). They do
+   *  not land like a story's drops; only `fresh`'s drops fade in, once. */
+  variant?: 'story' | 'scars';
+  /** The story whose scars just appeared (its playback ended). */
+  fresh?: string;
+}
+
+export function BloodSplatter({ side, drops, variant = 'story', fresh }: BloodSplatterProps) {
   const filterId = `blood-edge-${useId().replace(/:/g, '')}`;
   if (drops.length === 0) return null;
   // Drop x and radii are % of the page width; y and drip length % of its height.
   const sx = PAGE_W / 100;
   return (
     <svg
-      className={`blood-splatter blood-splatter--${side}`}
+      className={`blood-splatter blood-splatter--${side}${variant === 'scars' ? ' blood-splatter--scars' : ''}`}
       viewBox={`0 0 ${PAGE_W} 100`}
       preserveAspectRatio="none"
       aria-hidden="true"
@@ -48,10 +63,12 @@ export function BloodSplatter({ side, drops }: { side: 'left' | 'right'; drops: 
         const cy = d.y;
         const r = d.r * sx;
         const fill = FILL[d.tone];
+        const drop =
+          variant === 'story' ? 'blood-drop' : fresh && d.key?.startsWith(`${fresh}:`) ? 'blood-scar blood-scar--fresh' : 'blood-scar';
         return (
           <g
-            key={i}
-            className="blood-drop"
+            key={d.key ?? i}
+            className={drop}
             fill={fill}
             opacity={d.opacity}
             filter={`url(#${filterId})`}
