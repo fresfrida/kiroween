@@ -45,9 +45,9 @@ BOXES = {
     'teacher': {'normal': (253, 60, 500), 'sinister': (252, 60, 500)},
     'principal': {'normal': (253, 70, 500), 'sinister': (252, 70, 500)},
     'janitor': {'normal': (253, 70, 500), 'sinister': (252, 70, 500)},
-    'classmate': {'normal': (256, 120, 440), 'sinister': (252, 120, 440)},
-    'auntie': {'normal': (256, 20, 470), 'sinister': (254, 170, 420)},
-    'nurse': {'normal': (252, 20, 480), 'sinister': (250, 20, 480)},
+    'classmate': {'normal': (258, 181, 270), 'sinister': (250, 204, 270)},
+    'auntie': {'normal': (256, 55, 375), 'sinister': (254, 160, 330)},
+    'nurse': {'normal': (245, 70, 387), 'sinister': (235, 121, 387)},
 }
 
 
