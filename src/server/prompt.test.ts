@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../shared/cast';
 import type { Intensity, Timeline } from '../shared/timeline';
-import { buildPrompt, INTENSITY_RULES, NO_GORE_LINE, NO_GORE_WORDS, SAFETY_RULES, tierName } from './prompt';
+import { buildPrompt, thoughtPlan, INTENSITY_RULES, NO_GORE_LINE, NO_GORE_WORDS, SAFETY_RULES, tierName } from './prompt';
 import { checkSafety } from './safety';
 
 describe('buildPrompt', () => {
@@ -47,17 +47,21 @@ describe('buildPrompt', () => {
 
   it('asks for a one-page story: 3 beats, one short sentence each, under 60 words (brief 08)', () => {
     const lines = [
-      "- Write in the first-person diary voice. Each beat's diaryLines is ONE short",
-      '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
-      '  sentence (under 8 words).',
+      "- Write in the first-person diary voice, plain and matter-of-fact, like a",
+      '  real student writing down their day. Each beat\'s diaryLines is ONE short',
+      '  sentence (about 10 words). Each surpriseLine is one short sentence (under',
+      '  8 words): plain and concrete.',
+    ].join('\n');
+    const wordCap = [
       '- The whole story, surprise lines included, stays under 60 words, so it fits',
-      '  on one diary page. Every word must scare: no scene-setting filler.',
+      '  on one diary page. No scene-setting filler.',
     ].join('\n');
     const ending = 'Write exactly 3 beats: open on the real entry, turn it wrong, then the gut-punch.\nThe title is 2 to 5 words.';
     for (const lead of [undefined, 'classmate']) {
       const sys = buildPrompt('I went to class.', 3, CAST, lead)[0].content;
       if (lead) expect(sys).toContain('at the centre of the story');
       expect(sys).toContain(lines);
+      expect(sys).toContain(wordCap);
       expect(sys).toContain(ending);
       expect(sys).toContain('      "diaryLines": [string]  // exactly ONE string: one short sentence\n      "surpriseLine": string,  // every beat\n');
       expect(sys).not.toContain('"surpriseLine"?');
@@ -205,5 +209,62 @@ describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
 
   it('an unknown id adds nothing (the schema refuses it earlier)', () => {
     expect(system('ghost')).toBe(system(undefined));
+  });
+});
+
+describe('buildPrompt writing rules (story quality)', () => {
+  it('bans naming the fear and stock horror images, and asks for one wrong concrete detail', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    for (const w of ['"fear"', '"dread"', '"scared"', '"chill"', '"terror"', '"lights flicker"', '"whispers"', '"smile too wide"']) {
+      expect(sys).toContain(w);
+    }
+    expect(sys).toMatch(/show, never name/);
+    expect(sys).toMatch(/ONE concrete, specific detail/);
+    expect(sys).toMatch(/sharp turn/);
+  });
+
+  it('keeps the shape rules: 3 beats, under 60 words, 2 to 5 word title', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('exactly 3 beats');
+    expect(sys).toContain('under 60 words');
+    expect(sys).toContain('2 to 5 words');
+  });
+
+  it('twists only what the entry names and bans the "not X but Y" reveal', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('Never add a new object or event');
+    expect(sys).toContain('"not X but Y"');
+  });
+
+  it('makes the last beat a sharp turn, with a tier-specific ending and exactly two thoughts per beat', () => {
+    const ending = (i: Intensity) => buildPrompt('x', i, CAST)[0].content;
+    for (const i of [1, 2, 3, 4, 5] as const) {
+      expect(ending(i)).toContain('The LAST beat is a sharp turn from 0 to 100');
+      expect(ending(i)).toContain('exactly two per beat, six in all');
+    }
+    expect(ending(1)).toContain('could really happen in real life');
+    expect(ending(2)).toContain('could really happen in real life');
+    expect(ending(3)).toContain('harm is clearly implied');
+    expect(ending(3)).toContain('NOT allowed'); // gore gate and NO_GORE_LINE still apply
+    expect(ending(4)).toContain('ONE concrete graphic event');
+    expect(ending(5)).toContain('most extreme concrete bodily event');
+    expect(ending(5)).toContain('far worse than a level 4 ending');
+    // strong wording is only for 4-5
+    for (const i of [1, 2, 3] as const) expect(ending(i)).not.toMatch(/super gory|horrifying as possible/);
+  });
+
+  it('assigns two distinct ids to each beat so all six characters think, lead first', () => {
+    const plan = thoughtPlan(CAST);
+    for (const c of CAST) expect(plan.split(`"${c.id}"`).length - 1).toBe(1);
+    expect(thoughtPlan(CAST, 'nurse')).toContain('beat 1: "nurse"');
+  });
+
+  it('keeps the cast out of the diary text and caps the words and bans vague reveals', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('the entry itself names');
+    expect(sys).toContain('never as cameos in the diary text');
+    expect(sys).toContain('HARD word cap');
+    expect(sys).toContain('"a shadow reached out"');
+    expect(sys).toContain('"something red"');
   });
 });

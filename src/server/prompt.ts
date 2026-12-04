@@ -107,6 +107,24 @@ export const SAFETY_RULES: readonly string[] = [
 export const NO_GORE_WORDS: readonly string[] = ['blood', 'bloody', 'gore', 'gutted', 'dismember', 'entrails', 'mutilate', 'sever'];
 export const NO_GORE_LINE = `At this intensity never use these words or any form of them: ${NO_GORE_WORDS.join(', ')}. Find frightening words that are not graphic.`;
 
+/** How the last beat ends at each tier (Owner, R21-3). Wording only: the gore
+ *  floor itself is enforced in safety.ts and NO_GORE_LINE, not here. */
+const LAST_BEAT_RULE: Readonly<Record<Intensity, string>> = {
+  1: 'The ending is sinister but could really happen in real life: grounded, plausible, non-graphic (someone gone, a locked door, a name already written down, a stranger who knows too much).',
+  2: 'The ending is sinister but could really happen in real life: grounded, plausible, non-graphic (someone gone, a locked door, a name already written down, a stranger who knows too much).',
+  3: 'The ending is frightening and menacing, and harm is clearly implied, but nothing graphic is shown.',
+  4: 'The ending turns horrific very fast: super gory, super scary, ONE concrete graphic event in the fictional school, plain and brief.',
+  5: 'The ending is as graphic and horrifying as possible (fictional school setting): the most extreme concrete bodily event in the story, specific and never vague, plain and brief, and clearly far worse than a level 4 ending.',
+};
+
+/** Which two cast ids think in which beat, so all six always think: the cast
+ *  order, with the visitor's lead (when valid) moved first. */
+export function thoughtPlan(cast: readonly Character[], leadId?: string): string {
+  const ids = cast.map((c) => c.id);
+  const ordered = leadId && ids.includes(leadId) ? [leadId, ...ids.filter((i) => i !== leadId)] : ids;
+  return [0, 2, 4].map((i) => `beat ${i / 2 + 1}: "${ordered[i]}" and "${ordered[i + 1]}"`).join('; ');
+}
+
 /** The tier's name for the prompt: the feel's lead before the colon ("Eerie" .. "The scariest"). */
 export function tierName(intensity: Intensity): string {
   return INTENSITY_RULES[intensity].feel.split(':')[0];
@@ -196,17 +214,53 @@ export function buildPrompt(
     '- Begin from the visitor\'s real entry and keep evolving IT; keep their',
     '  situation, people and details recognisable throughout. Never drift into a',
     '  generic haunted-school story that ignores what they wrote.',
-    '- Write in the first-person diary voice. Each beat\'s diaryLines is ONE short',
-    '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
-    '  sentence (under 8 words).',
+    '- Write in the first-person diary voice, plain and matter-of-fact, like a',
+    '  real student writing down their day. Each beat\'s diaryLines is ONE short',
+    '  sentence (about 10 words). Each surpriseLine is one short sentence (under',
+    '  8 words): plain and concrete.',
+    '- Each beat names ONE concrete, specific detail from the visitor\'s entry',
+    '  (an object, person, place or time they wrote) and makes it slightly wrong.',
+    '- The wrong detail is a twist on something the visitor named (an object,',
+    '  person, place or number), made subtly off. Never add a new object or event',
+    '  the entry does not contain. Never use the reveal "not X but Y", and never',
+    '  end a line with "..." or a question. Never use a vague',
+    '  reveal like "something red", "something dark", "something cold", "blood red"',
+    '  or "a shadow reached out": name the concrete thing.',
+    '- diaryLines and surpriseLines are about the narrator (the visitor) and only',
+    '  the people and places the entry itself names. No other character appears in',
+    '  them unless the entry names them or the visitor chose them as lead. The six',
+    '  characters live in their thoughts, never as cameos in the diary text.',
+    '- These writing rules win over the tier wording above: show, never name, the fear. Never write "fear", "dread", "scared", "chill",',
+    '  "terror", "ominous", "eerie" or any word that names a feeling; the reader',
+    '  feels it from what happens, not from being told.',
+    '- No stock horror images: never "lights flicker", "shadows" doing anything,',
+    '  "whispers", "echoed", "a chill runs down", "eyes glint/dark/bright",',
+    '  "smile too wide", "uneasy", "something watching", "something reached".',
+    '- Bad: "The lights flicker as I eat, shadows loom." Good: "The teacher',
+    '  marked my pencil case as present." Wrong things are small and factual:',
+    '  someone knew what they should not, a count is off by one, a thing is',
+    '  already done.',
+    '- Shape of the story: beats 1 and 2 stay calm, plain and diary-voiced, with',
+    '  small wrong details and no gore. The LAST beat is a sharp turn from 0 to 100:',
+    '  its surpriseLine is the worst thing in the story: a concrete EVENT that',
+    '  happens, much worse than anything in beats 1 and 2, plain, never a mood,',
+    '  never a vague shout and never a reveal.',
+    `- ${LAST_BEAT_RULE[intensity]}`,
     '- The whole story, surprise lines included, stays under 60 words, so it fits',
-    '  on one diary page. Every word must scare: no scene-setting filler.',
+    '  on one diary page. No scene-setting filler.',
+    '- HARD word cap: three diaryLines of about 8 words plus three surpriseLines of',
+    '  about 5 words. Aim for 40 to 55 words in all and never reach 60.',
+    '- Style example (not a template; use the visitor\'s own details): entry "auntie',
+    '  gave me extra noodles" becomes "Auntie gave me an extra scoop without',
+    '  asking. She already knew what I wanted, which is strange, because I had',
+    '  not decided."',
     '- Keep each character in their speech style. A thought may contradict what',
     '  the character says out loud (a nice teacher with a sinister thought).',
     '- Each thought is one short sentence (roughly 10–30 words) that hints at what',
     '  is coming without spoiling it.',
     '- Every one of the six characters has at least one thought in the story, even a',
     '  character the diary never mentions.',
+    `- Thoughts, exactly two per beat, six in all: ${thoughtPlan(cast, leadId)}. Every id is used once and never repeated; a beat with fewer than two thoughts is wrong. Each thought is in that character's voice and tied to what happens in that beat; a thought may hint at the narrator's situation. Thoughts follow the same plain, show-never-name style.`,
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',

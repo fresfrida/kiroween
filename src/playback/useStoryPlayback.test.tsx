@@ -30,6 +30,18 @@ describe('useStoryPlayback', () => {
     expect(result.current.isPlaying).toBe(false);
   });
 
+  it('replay restarts the same story from its first line and plays', () => {
+    const { result } = renderHook(() => useStoryPlayback(timeline));
+    act(() => result.current.skip());
+    act(() => result.current.skip());
+    expect(result.current.atEnd).toBe(true);
+    act(() => result.current.replay());
+    expect(result.current.atEnd).toBe(false);
+    expect(result.current.index).toBe(0);
+    expect(result.current.revealedLines).toBe(0);
+    expect(result.current.isPlaying).toBe(true);
+  });
+
   it('advances through beats in order while playing', async () => {
     const { result } = renderHook(() => useStoryPlayback(timeline));
     // Step the timers in chunks; each chunk lets the effect reschedule.

@@ -5,6 +5,23 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### AI story prompt: show, never name the fear
+- **Date:** 2026-12-05
+- **Status:** tentative (PR #65, the Owner reads the stories first)
+- **Reason:** AI stories used stock images and named feelings; the bank stories
+  use one small wrong detail from the entry.
+- **Trade-off:** the model (a preview on gpt-4.1-mini) still slips in stock
+  phrases and cast cameos in diary text; the word cap is prompt-only, so a story
+  can reach 62 words. Two fixed thoughts per beat make all six characters think.
+
+### No "Skip animation" in the playback dock
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "remove the skip animation because it's not needed
+  anymore"; stories are one short page now.
+- **Trade-off:** none. `useStoryPlayback.skip` stays in the hook (tested) but
+  no UI calls it.
+
 ### An update reloads only the idle title screen
 - **Date:** 2026-12-05
 - **Status:** final (narrows the 01j "reload only on the landing" rule)
@@ -184,6 +201,10 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   character's name in Cinzel capitals (~13 px at 1440x810), the room name only
   when zoomed, and each thought card shows the same map sprite.
 - **Trade-off:** at a 1000x540 window the names scale to ~8.7 px.
+- **Update (R21-2):** at rest a 13 px name is wider than its room (Nurse
+  Halloway ~140 px against a ~98 px Sickbay), so it cannot sit under its face
+  without covering a neighbour. The rest view now shows faces only (name as
+  `<title>`); names show when zoomed.
 
 ### LLM provider: OpenAI, gpt-4o-mini
 - **Date:** 2026-12-04
@@ -481,3 +502,10 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   the server-side env vars (`LLM_PROVIDER/LLM_API_KEY/LLM_MODEL/LLM_BASE_URL`).
   The code is written provider-agnostically behind `llmClient` so the choice is a
   config change.
+
+### End-of-story actions live in the playback dock (R21-4)
+- **Decision:** at Ended the disabled "Ended" button becomes "New entry" (primary,
+  reuses write-again) and "Read again" (ghost, restarts the same timeline in memory).
+- **Why:** the only end action was a side tab or a panel far below on phones. Removing
+  Skip (PR #66) did not cause it: Ended and Skip were both disabled before. No refetch, saved history untouched.
+- **Status:** button wording is a placeholder until the Owner approves it.

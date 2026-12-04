@@ -1220,6 +1220,17 @@ body {
    card and keep the base .btn tokens. */
 .app-shell:not([data-layout='stage']) .diary .playback-controls .btn { color: var(--diary-ink); background: color-mix(in srgb, var(--diary-paper) 78%, #fff); border-color: var(--gilt-live); }
 .app-shell:not([data-layout='stage']) .diary .playback-controls .btn:focus-visible { outline-color: var(--blood-bright); }
+/* The end actions keep their own variants inside the flow's paper-button rule above:
+   that rule (higher specificity) had flattened both to identical cream pills. */
+.app-shell:not([data-layout='stage']) .diary .playback-controls__end .btn--primary { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--toy-red) 92%, #fff 8%), var(--toy-red)); border-color: #a8322b; }
+.app-shell:not([data-layout='stage']) .diary .playback-controls__end .btn--ghost { color: var(--ink-dim); background: transparent; }
+.playback-controls__end .btn--ghost { border-width: 1px; border-color: color-mix(in srgb, var(--glow) 40%, transparent); }
+.app-shell:not([data-layout='stage']) .diary .playback-controls__end .btn--ghost { border-width: 1px; border-color: color-mix(in srgb, var(--ink-dim) 55%, transparent); }
+.reading-view__dock.is-ended .playback-pos { display: none; }
+@media (max-width: 600px) {
+  .playback-controls__end { display: flex; flex-direction: column; width: 100%; }
+  .playback-controls__end > .btn { width: 100%; }
+}
 .diary .playback-controls .btn:disabled { opacity: 0.45; }
 
 /* Diary ink. Dark ink on light parchment — AA proven (see
@@ -1317,6 +1328,16 @@ body {
   margin-top: auto;
   padding-top: var(--space-4);
   border-top: 1px solid color-mix(in srgb, var(--glow) 16%, transparent);
+}
+/* The story's end: the next move, one primary and one quieter (R21-4). A short fade; none under reduced motion. */
+.playback-controls__end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); animation: end-in 0.5s ease-out both; }
+@keyframes end-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .playback-controls__end { animation: none; } }
+/* On a short or narrow stage the ended dock keeps only badge + actions (the match note would wrap over them). */
+@media (max-width: 900px), (max-height: 520px) {
+  .reading-view__dock.is-ended .reading-view__note { display: none; }
+  .app-shell[data-layout='stage'] .reading-view__dock.is-ended { max-width: calc(100% - 2 * var(--grid-outer)); }
+  .reading-view__dock.is-ended .reading-view__meta { flex: none; }
 }
 .playback-pos { font-size: var(--fs-small); color: var(--ink-dim); margin-left: auto; font-variant-numeric: tabular-nums; }
 

@@ -12,18 +12,21 @@ inner thoughts are shown. Past entries are saved in the browser. The judged
 thing is the UI.
 
 - **Live (production):** https://my-horror-diary.vercel.app (`main`, R20,
-  release PR #62); the old https://kiroween-gilt.vercel.app still works.
+  `39ba844`, release PR #62); the old https://kiroween-gilt.vercel.app still works.
 - Full product definition: `.kiro/steering/product.md`.
 
 ## What the visitor sees (current UI)
 
 - **Landing** (`src/intro/`): a title screen over the Owner's photo of the closed
-  diary: gilt "My Horror Diary", one promise line ("Write your school day. Six
-  characters turn it into a horror story."), a gold "Enter here" plate and a
-  three-step strip. Over ~25 s the scene turns colder and darker (CSS only). A
-  click plays a short opening video (`public/intro-open.mp4`, not precached)
-  that ends on the open book. Skip button; a 4 s stall or a blocked video goes
-  straight in; reduced motion skips the video.
+  diary: gilt "My Horror Diary", a two-line promise ("Write your school day." /
+  "Six characters turn it into a horror story."), a gold "Enter here" plate and
+  a three-step strip. Drawn blood runs down from the top edge (an inline SVG in
+  `Intro.tsx`; edge runs only on a phone). Over ~25 s the scene turns colder and
+  darker (CSS only). A click plays a short opening video at 1.5x
+  (`public/intro-open.mp4`, not precached) that ends on the open book. Skip
+  button; a 4 s start stall, a 2.5 s mid-video stall or a blocked video goes
+  straight in; reduced motion skips the video. A new site version reloads the
+  page only while the title screen is idle (`src/pwa/reloadGuard.ts`).
 - **Fixed stage** (`src/ui/useStageScale.ts`): on every landscape window the app
   is laid out once on a 1440×810 design stage and scaled to fit. Portrait
   windows (phones) use a one-column flow instead. Browser zoom does not enlarge
@@ -49,23 +52,33 @@ thing is the UI.
 - **Type:** three roles only: Cinzel (`--font-title`) for labels, buttons and
   names; the book serif (`--font-body`, Georgia) for sentences; Caveat
   (`--font-diary`) only for diary writing. `--font-ui` points at the book serif.
-- **The story** streams scene by scene onto the right page (paginated by
-  `src/playback/useBookPages.ts`); the first line shows as soon as scene 1
-  arrives, and an ink-blot "the diary is writing back…" fills any wait.
+- **The story** is 3 short scenes (one sentence each plus a bold scariest
+  line, under 60 words, title 2-5 words) that fit one right page on every
+  landscape size; a phone takes 2 leaves. It streams scene by scene (paginated
+  by `src/playback/useBookPages.ts`); an ink-blot "the diary is writing back…"
+  fills any wait. Opening a saved log closes the drawers and shows its own
+  entry and date.
+  Writing rules (PR #65): plain diary voice, one wrong concrete detail per
+  scene, narrator-only diary text (the six characters live in their thoughts),
+  no named feelings, no stock images, under 60 words, a sharp last beat.
 - **Blood:** per-story splatter grows with the beats (`splatterPlan`), and every
   saved story leaves permanent drops in the page margins (`scarPlan`, both in
   `src/shared/bloodSplatter.ts`): as many as its intensity, newest red, older
   dried brown, at most 30 per page. Derived from history; nothing extra stored.
 - **Their thoughts** (`src/playback/PersonaDrawer.tsx`, `personaRows.ts`): each
   character shows their latest thought so far ("Earlier" when not from this
-  scene). Order: this scene's speakers, then the lead, then by first spoken,
+  scene). Every character thinks at least once per story. Cards speaking now
+  show the character's sinister portrait. Order: this scene's speakers, then the lead, then by first spoken,
   then those who never spoke.
 - **The school map** is the Owner's painting, graded dark grey
   (`public/school-map.webp`). Six rooms; geometry in ONE file,
   `src/assets/mapGeometry.ts`. Effects draw in place; the camera follows the
-  rooms in play. Each figure is labelled with its character's name, exactly as
-  on the thought cards (Cinzel capitals, `src/map/mapLabels.ts`); the room name
-  shows under it only when the map zooms. Switch: `VITE_SHOW_SCHOOL_MAP`
+  rooms in play. Each figure is the character's portrait in a round token
+  (`public/portraits/<id>-normal|sinister.webp`, through the asset seam
+  `src/assets/assetSource.tsx`; sinister when hit; the SVG figure is the
+  load-failure fallback). At rest the map shows faces only (the name is the
+  figure's `<title>`); when the map zooms, each shows its name in Cinzel
+  capitals (`src/map/mapLabels.ts`) and the framed room's name under it. Switch: `VITE_SHOW_SCHOOL_MAP`
   (default on), read only in `src/lib/featureFlags.ts`.
 
 ## Architecture
@@ -237,6 +250,9 @@ the whole codebase.
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
 - **Last verified state:** `fix/landing` (`ca1c2c5`) on `dev` `27797d8`:
   lint 0 errors / 3 warnings, 428/428 tests, build OK, app typecheck 17 known
-  errors. Live is R20.
-- **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
+  errors. Live is R20 (`main` `39ba844`).
+- **Continuing in Kiro (from 2026-12-05):** the Owner continues the work in
+  Kiro. The open tasks are at the top of the Backlog in `docs/KANBAN.md`
+  (the map faces and names, AI story quality; "Skip animation" is removed; R21-4 adds placeholder end-of-story buttons in the dock).
+- **Briefs and reports** for R18-R20 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.

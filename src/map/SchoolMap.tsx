@@ -21,7 +21,7 @@ import { effectState } from '../shared/effectRules';
 import { getMapVisual } from '../assets/assetSource';
 import { MAP_ROOMS, MAP_VIEWBOX, roomSlot } from '../assets/mapGeometry';
 import { MapCharacter } from './MapCharacter';
-import { DEFAULT_MAP_PX, labelSizes, layoutLabels } from './mapLabels';
+import { DEFAULT_MAP_PX, labelSizes } from './mapLabels';
 import { FULL_MAP, cameraScale, cameraTransform, focusBox, focusRoomIds } from './mapFocus';
 import { Bloodstain, KaputEyes, LockedDoorCracks, RoomFlicker, Storm } from './EffectPrimitives';
 
@@ -33,11 +33,6 @@ interface SchoolMapProps {
 
 const SLOT_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, roomSlot(r)]));
 const ROOM_BY_POSITION = Object.fromEntries(MAP_ROOMS.map((r) => [r.id, r]));
-/** Every figure's label anchor (brief 02f item 8). */
-const LABEL_ANCHORS = CAST.flatMap((c) => {
-  const slot = SLOT_BY_POSITION[c.mapPositionId];
-  return slot ? [{ id: c.id, name: c.name, x: slot.x, y: slot.y }] : [];
-});
 
 /** The map's drawn layout width (design px on the stage; unaffected by the
  *  stage's scale transform), so labels keep one on-screen size. */
@@ -86,7 +81,6 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
   const mapRef = useRef<HTMLDivElement>(null);
   const mapPx = useMapWidth(mapRef);
   const sizes = useMemo(() => labelSizes(mapPx), [mapPx]);
-  const shifts = useMemo(() => layoutLabels(LABEL_ANCHORS, sizes), [sizes]);
   const affected = new Set(affectedCharacterIds);
   const effectsByChar = new Map(mapEffects.map((e) => [e.characterId, e.effect]));
   const activeRooms = focusRoomIds(mapEffects);
@@ -192,7 +186,7 @@ export function SchoolMap({ intensity, mapEffects, affectedCharacterIds }: Schoo
                 labelScale={1 / cameraScale(focus)}
                 room={framed ? ROOM_BY_POSITION[c.mapPositionId]?.name : undefined}
                 sizes={sizes}
-                shift={zoomed ? undefined : shifts.get(c.id)}
+                showName={zoomed}
               />
             );
           })}
