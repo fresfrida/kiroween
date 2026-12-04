@@ -229,4 +229,12 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(sys).toContain('under 60 words');
     expect(sys).toContain('2 to 5 words');
   });
+
+  it('twists only what the entry names, bans the "not X but Y" reveal, and limits gore to the last beat at 4-5', () => {
+    const sys3 = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys3).toContain('Never add a new object or event');
+    expect(sys3).toContain('"not X but Y"');
+    expect(sys3).not.toContain('Any gore appears only in the last beat');
+    for (const i of [4, 5] as const) expect(buildPrompt('x', i, CAST)[0].content).toContain('Any gore appears only in the last beat');
+  });
 });
