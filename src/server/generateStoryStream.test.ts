@@ -9,7 +9,10 @@ vi.mock('./llmClient', () => ({
   streamLlm: vi.fn(),
   usingStub: vi.fn(() => true),
 }));
-vi.mock('./moderation', () => ({ isFlagged: vi.fn(async () => false) }));
+vi.mock('./moderation', () => ({
+  isFlagged: vi.fn(async () => false),
+  STORY_VIOLENCE_CATEGORIES: ['violence', 'violence/graphic'],
+}));
 
 import { streamLlm } from './llmClient';
 import { isFlagged } from './moderation';
@@ -271,6 +274,14 @@ describe('generateStoryStream output moderation (brief 12 A1 + latency addendum)
       const n = Number(/beat (\d)/.exec(text)?.[1]);
       return flag(n);
     });
+
+  it('the entry check counts every category; the output check ignores only story violence', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(3))));
+    await run();
+    const calls = mockedFlagged.mock.calls;
+    expect(calls.find((c) => c[0] === ENTRY)?.[1]?.ignore).toBeUndefined();
+    for (const c of calls.filter((c) => c[0] !== ENTRY)) expect(c[1]?.ignore).toEqual(['violence', 'violence/graphic']);
+  });
 
   it("moderates every beat's visible text with the title, once per beat", async () => {
     mockedStream.mockImplementation(pieces(JSON.stringify(story(3))));

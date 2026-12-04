@@ -46,11 +46,23 @@ export function moderationActive(): boolean {
 }
 
 /**
+ * The moderation categories a horror STORY may trip by design (brief 12 A1):
+ * levels 4-5 are graphic on purpose, and the tiers are enforced in code
+ * (safety.ts, the gore gate below 4). Output moderation ignores these and
+ * still catches hate, harassment, sexual, self-harm and illicit content.
+ */
+export const STORY_VIOLENCE_CATEGORIES: readonly string[] = ['violence', 'violence/graphic'];
+
+/**
  * Returns true if `text` is flagged by the moderation endpoint. Fails OPEN
  * (returns false) when moderation is inactive or the call errors, so a flag is
- * only ever raised on an explicit positive from the provider.
+ * only ever raised on an explicit positive from the provider. With `ignore`,
+ * only a category outside that list counts (when the reply lists categories).
  */
-export async function isFlagged(text: string, opts: { signal?: AbortSignal } = {}): Promise<boolean> {
+export async function isFlagged(
+  text: string,
+  opts: { signal?: AbortSignal; ignore?: readonly string[] } = {},
+): Promise<boolean> {
   const env = readEnv();
   if (env.forceStub || env.apiKey === undefined || env.provider !== 'openai') return false;
 
@@ -65,8 +77,12 @@ export async function isFlagged(text: string, opts: { signal?: AbortSignal } = {
       signal: opts.signal,
     });
     if (!res.ok) return failOpen(opts.signal); // fail open on upstream error
-    const data = (await res.json()) as { results?: { flagged?: boolean }[] };
-    return data.results?.[0]?.flagged === true;
+    const data = (await res.json()) as { results?: { flagged?: boolean; categories?: Record<string, boolean> }[] };
+    const result = data.results?.[0];
+    if (result?.flagged !== true) return false;
+    const ignore = opts.ignore ?? [];
+    if (ignore.length === 0 || !result.categories) return true;
+    return Object.entries(result.categories).some(([name, hit]) => hit === true && !ignore.includes(name));
   } catch {
     return failOpen(opts.signal); // network/abort error: fail open, output gate still applies
   }

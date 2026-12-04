@@ -53,4 +53,18 @@ describe('isFlagged fails open, and says so in the log (brief 12 A1)', () => {
     expect(f).not.toHaveBeenCalled();
     expect(logs()).toEqual([]);
   });
+
+  it('with ignore, story violence alone does not count; any other category still does', async () => {
+    const answer = (categories: Record<string, boolean>) =>
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json({ results: [{ flagged: true, categories }] })));
+    const ignore = ['violence', 'violence/graphic'];
+    answer({ violence: true, 'violence/graphic': true, harassment: false });
+    expect(await isFlagged('x', { ignore })).toBe(false);
+    expect(await isFlagged('x')).toBe(true); // the entry check ignores nothing
+    answer({ violence: true, harassment: true });
+    expect(await isFlagged('x', { ignore })).toBe(true);
+    answer({ hate: true });
+    expect(await isFlagged('x', { ignore })).toBe(true);
+  });
 });
+

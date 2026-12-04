@@ -24,7 +24,7 @@ import {
 import { buildPrompt, type PromptMessage } from './prompt.js';
 import { callLlm, streamLlm } from './llmClient.js';
 import { checkSafety, collectText } from './safety.js';
-import { isFlagged } from './moderation.js';
+import { isFlagged, STORY_VIOLENCE_CATEGORIES } from './moderation.js';
 
 /** In-theme error the client renders; carries no internal detail. */
 export interface StoryError {
@@ -93,7 +93,9 @@ export async function generateStory(
 
   // Output moderation (brief 12 A1): a flagged story counts as a miss.
   const moderated = async (timeline: Timeline): Promise<Timeline> => {
-    if (await isFlagged(collectText(timeline), { signal: opts.signal })) throw new Error('moderation-output');
+    if (await isFlagged(collectText(timeline), { signal: opts.signal, ignore: STORY_VIOLENCE_CATEGORIES })) {
+      throw new Error('moderation-output');
+    }
     return timeline;
   };
 
@@ -447,7 +449,9 @@ export async function generateStoryStream(
             failWith(gated.code);
             break;
           }
-          const flaggedOut = isFlagged(gated.text, { signal: story.signal });
+          // Story violence is the product at 4-5 (the code gate tiers it); the
+          // output check is for hate, harassment, sexual and self-harm text.
+          const flaggedOut = isFlagged(gated.text, { signal: story.signal, ignore: STORY_VIOLENCE_CATEGORIES });
           enqueue(async () => {
             if (written.length === 0) {
               firstBeatModeration = flaggedOut;

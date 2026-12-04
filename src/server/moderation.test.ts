@@ -11,6 +11,7 @@ vi.mock('./llmClient', () => ({
 vi.mock('./moderation', () => ({
   isFlagged: vi.fn(async () => false),
   moderationActive: vi.fn(() => false),
+  STORY_VIOLENCE_CATEGORIES: ['violence', 'violence/graphic'],
 }));
 
 import { callLlm } from './llmClient';
