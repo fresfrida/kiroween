@@ -5,6 +5,29 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Reopened logs load like a save
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "when i go back to my previous log, the story in the
+  left part of the journal should be changed corresponding to that log story",
+  then "senior game dev and game designer fix". Opening a log from the Story
+  Bank closes the drawers so both pages show it, with the log's own date. Write
+  mode stays a new entry.
+- **Trade-off:** for this one action the play default (the School drawer opens
+  over the left page, 02c) does not apply until the visitor opens a drawer.
+
+### Every character thinks, and every scene has a bold line
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "i really like having the scariest sentences being bold
+  and i noticed it was missing previously. please reinstate it back." and "for
+  every story, all characters should have some thoughts even if it's not
+  depicted in the story." Every beat ends with a surpriseLine; all six
+  characters think at least once. Replaces "at least three different
+  characters" from "With a lead, the other characters still think".
+- **Trade-off:** longer output, so a story may hit the safety gate or the time
+  limit a little more often.
+
 ### Panels follow the journal's type treatment
 - **Date:** 2026-12-04
 - **Status:** final
