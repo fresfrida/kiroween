@@ -5,6 +5,14 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### No "Skip animation" in the playback dock
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "remove the skip animation because it's not needed
+  anymore"; stories are one short page now.
+- **Trade-off:** none. `useStoryPlayback.skip` stays in the hook (tested) but
+  no UI calls it.
+
 ### An update reloads only the idle title screen
 - **Date:** 2026-12-05
 - **Status:** final (narrows the 01j "reload only on the landing" rule)

@@ -6,9 +6,6 @@ is the high-level view.
 
 ## Backlog
 
-- **Remove "Skip animation"** from the playback dock (Owner: "remove the skip
-  animation because it's not needed anymore"): stories are one page now.
-  `src/playback/PlaybackControls.tsx:43-45`, its tests, any `onSkip` wiring.
 - **AI story quality** (Owner: "the AI stories are not as good as our story
   bank"): AI stories lean on cliches ("the lights flicker", "shadows loom")
   and name feelings ("dread", "fear"), where the bank stories use one concrete,
@@ -50,6 +47,8 @@ is the high-level view.
 
 ## Done
 
+- **R21-1 Skip animation removed** from the playback dock (Play/Pause/Ended and
+  "Scene N of M" stay; the landing video's own Skip is untouched).
 - Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
   `/api/story` with stub-first client and hardening, map and effects, journal
   and reading UI, playback, PWA, Story Bank v1.

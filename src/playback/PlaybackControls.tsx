@@ -1,5 +1,5 @@
 /**
- * Play / pause / skip-animation controls. Keyboard operable (real buttons,
+ * Play / pause controls. Keyboard operable (real buttons,
  * focus-visible from CSS). Presentational: it reports intent upward and shows
  * the current beat position. While the story is still streaming in (brief 03)
  * the total is not known yet, so the counter shows no "of".
@@ -14,7 +14,6 @@ interface PlaybackControlsProps {
   total: number;
   onPlay(): void;
   onPause(): void;
-  onSkip(): void;
   /** The story is still streaming in: show "Scene N" without a total. */
   streaming?: boolean;
 }
@@ -26,7 +25,6 @@ export function PlaybackControls({
   total,
   onPlay,
   onPause,
-  onSkip,
   streaming = false,
 }: PlaybackControlsProps) {
   return (
@@ -40,9 +38,6 @@ export function PlaybackControls({
           {atEnd ? 'Ended' : 'Play'}
         </Button>
       )}
-      <Button variant="ghost" onClick={onSkip} disabled={atEnd} aria-label="Skip animation">
-        Skip animation
-      </Button>
       <span className="playback-pos" aria-live="polite">
         {streaming ? `Scene ${index + 1}` : `Scene ${Math.min(index + 1, total)} of ${total}`}
       </span>

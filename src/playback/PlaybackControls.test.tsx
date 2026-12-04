@@ -12,12 +12,16 @@ const controls = (streaming?: boolean) =>
       total={5}
       onPlay={noop}
       onPause={noop}
-      onSkip={noop}
       {...(streaming === undefined ? {} : { streaming })}
     />,
   );
 
 describe('PlaybackControls scene counter (brief 03)', () => {
+  it('has no Skip button', () => {
+    controls();
+    expect(screen.queryByRole('button', { name: /skip/i })).toBeNull();
+  });
+
   it('while streaming shows "Scene N" with no total', () => {
     controls(true);
     const pos = screen.getByText(/^Scene/);
