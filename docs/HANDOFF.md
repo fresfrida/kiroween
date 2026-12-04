@@ -58,6 +58,8 @@ thing is the UI.
   by `src/playback/useBookPages.ts`); an ink-blot "the diary is writing back…"
   fills any wait. Opening a saved log closes the drawers and shows its own
   entry and date.
+  Writing rules (PR #65): plain diary voice, one wrong concrete detail per
+  scene, no named feelings, no stock images.
 - **Blood:** per-story splatter grows with the beats (`splatterPlan`), and every
   saved story leaves permanent drops in the page margins (`scarPlan`, both in
   `src/shared/bloodSplatter.ts`): as many as its intensity, newest red, older
