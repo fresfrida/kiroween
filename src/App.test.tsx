@@ -163,7 +163,7 @@ describe('App — write on the page (brief 02d)', () => {
     expect(boxes).toHaveLength(1);
     const box = entryBox();
     expect(container.querySelector('.diary__leaf--left')).toContainElement(box);
-    expect(box).toHaveAccessibleDescription('Write it plain. The cast rewrites it.');
+    expect(box).toHaveAccessibleDescription('Write it plain directly on the journal.');
     expect(container.querySelector('#drawer-write')).toContainElement(document.getElementById('entry-hint'));
     expect(screen.queryByText('Your school day')).not.toBeInTheDocument();
     expect(box).toHaveFocus();

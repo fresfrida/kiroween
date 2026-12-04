@@ -21,7 +21,8 @@ import { Field } from './Field';
 import { IntensitySelector } from './IntensitySelector';
 import { EntrySlotContext } from './useStageScale';
 
-const HINT = 'Write it plain. The cast rewrites it.';
+/** The Owner's words (brief 02f item 2). */
+const HINT = 'Write it plain directly on the journal.';
 const PLACEHOLDER = 'Dear diary, today I went to class and ate lunch in the canteen…';
 
 interface JournalFormProps {

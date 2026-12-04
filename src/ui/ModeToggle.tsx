@@ -13,9 +13,10 @@ interface ModeToggleProps {
   disabled?: boolean;
 }
 
+/** The Owner's words (brief 02f item 3; the final full stops TENTATIVE). */
 const OPTIONS: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'live', label: 'Live AI', hint: 'The diary writes a new story.' },
-  { mode: 'bank', label: 'Story Bank', hint: 'Replays the closest saved story. No story-writing AI.' },
+  { mode: 'bank', label: 'Story Bank', hint: 'Replays the closest saved story. This is not AI generated.' },
 ];
 
 export function ModeToggle({ value, onChange, disabled = false }: ModeToggleProps) {
