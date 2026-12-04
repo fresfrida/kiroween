@@ -246,13 +246,23 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(ending(2)).toContain('could really happen in real life');
     expect(ending(3)).toContain('harm is clearly implied');
     expect(ending(3)).toContain('NOT allowed'); // gore gate and NO_GORE_LINE still apply
-    expect(ending(4)).toContain('turns horrific very fast');
-    expect(ending(5)).toContain('clearly worse than a level 4 ending');
+    expect(ending(4)).toContain('super gory, super scary');
+    expect(ending(5)).toContain('as graphic and horrifying as possible');
+    expect(ending(5)).toContain('far worse than a level 4 ending');
+    // strong wording is only for 4-5
+    for (const i of [1, 2, 3] as const) expect(ending(i)).not.toMatch(/super gory|horrifying as possible/);
   });
 
   it('assigns two distinct ids to each beat so all six characters think, lead first', () => {
     const plan = thoughtPlan(CAST);
     for (const c of CAST) expect(plan.split(`"${c.id}"`).length - 1).toBe(1);
     expect(thoughtPlan(CAST, 'nurse')).toContain('beat 1: "nurse"');
+  });
+
+  it('keeps cameos out of the diary text and bans vague reveals', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('never as cameos in the diary');
+    expect(sys).toContain('Another character appears');
+    expect(sys).toContain('"something red"');
   });
 });
