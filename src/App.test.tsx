@@ -189,7 +189,7 @@ describe('App — write on the page (brief 02d)', () => {
     expect(entryBox()).toHaveValue('I went to class.');
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await screen.findByRole('heading', { name: /a test day at school/i });
-    expect(produceStory).toHaveBeenCalledWith('live', 'I went to class.', 2);
+    expect(vi.mocked(produceStory).mock.calls[0].slice(0, 3)).toEqual(['live', 'I went to class.', 2]);
     // Play mode: the left page shows the entry as written, no text box.
     const left = container.querySelector('.diary__leaf--left') as HTMLElement;
     expect(left).toHaveTextContent('I went to class.');
@@ -203,6 +203,45 @@ describe('App — write on the page (brief 02d)', () => {
     expect(container.querySelector('.write-card')).toContainElement(box);
     expect(container.querySelector('.diary__leaf--left')).not.toContainElement(box);
     expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('Dear diary…');
+  });
+});
+
+describe('App — a live story streaming in (brief 02e)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('plays from beat 1 while the rest streams, and saves only the full story on "done"', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    let finish!: () => void;
+    vi.mocked(produceStory).mockImplementationOnce(async (_m, _e, _i, _d, _s, live) => {
+      live?.onPartial?.({ title: timeline.title, beats: timeline.beats });
+      await new Promise<void>((r) => (finish = r));
+      return { ok: true, timeline, source: 'live' };
+    });
+    const repo = fakeRepo();
+    render(<App repo={repo} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+    expect(repo.list()).toHaveLength(0); // not saved while it streams
+    finish();
+    await waitFor(() => expect(repo.list()).toHaveLength(1));
+    expect(repo.list()[0].timeline).toEqual(timeline);
+  });
+
+  it('a story that broke off keeps its beats, ends with the in-theme line, and is not saved', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(async (_m, _e, _i, _d, _s, live) => {
+      live?.onPartial?.({ title: timeline.title, beats: timeline.beats });
+      return { ok: false, kind: 'broken', message: 'The ink ran dry.' };
+    });
+    const repo = fakeRepo();
+    const { container } = render(<App repo={repo} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    await waitFor(() => expect(container.querySelector('.diary-broken')).toHaveTextContent('The ink ran dry.'));
+    expect(repo.list()).toHaveLength(0);
   });
 });
 

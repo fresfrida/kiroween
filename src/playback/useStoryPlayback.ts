@@ -5,8 +5,14 @@
  * current beat fully, then jumps to the end on a second call. Under reduced
  * motion, reveal and surprise are instant.
  *
- * ALL timers are cleared on unmount and whenever the timeline changes, so no
+ * ALL timers are cleared on unmount and whenever the story changes, so no
  * stray timer fires into a stale beat.
+ *
+ * STREAMING (brief 02e): a live story arrives beat by beat. With `streaming`
+ * the timeline grows in place (same `storyKey`, more beats): playback keeps its
+ * place, and when it has shown every beat that has arrived it WAITS (`waiting`)
+ * instead of ending, then carries on when the next beat lands. The first line
+ * of a story shows at once (no LINE_MS before it); later pacing is unchanged.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -23,6 +29,8 @@ export interface Playback {
   isSurprise: boolean;
   atEnd: boolean;
   reducedMotion: boolean;
+  /** Streaming and every arrived beat is shown: the diary is still writing. */
+  waiting: boolean;
   play(): void;
   pause(): void;
   skip(): void;
@@ -32,7 +40,16 @@ const LINE_MS = 1100;
 const SURPRISE_MS = 1400;
 const BEAT_GAP_MS = 900;
 
-export function useStoryPlayback(timeline: Timeline | null): Playback {
+export interface PlaybackOptions {
+  /** Identifies the story: playback resets only when it changes (defaults to
+   *  the timeline object itself). A streaming story keeps one key. */
+  storyKey?: string;
+  /** More beats are still arriving. */
+  streaming?: boolean;
+}
+
+export function useStoryPlayback(timeline: Timeline | null, opts: PlaybackOptions = {}): Playback {
+  const streaming = Boolean(opts.streaming);
   const reducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [revealedLines, setRevealedLines] = useState(0);
@@ -51,16 +68,21 @@ export function useStoryPlayback(timeline: Timeline | null): Playback {
   const beat = timeline?.beats[index];
   const lineCount = beat?.diaryLines.length ?? 0;
   const hasSurprise = Boolean(beat?.surpriseLine);
-  const atEnd = total > 0 && index >= total - 1 && revealedLines >= lineCount && (!hasSurprise || isSurprise);
+  const caughtUp = index >= total - 1 && revealedLines >= lineCount && (!hasSurprise || isSurprise);
+  const atEnd = !streaming && total > 0 && caughtUp;
+  const waiting = streaming && (total === 0 || caughtUp);
 
-  // Reset whenever the timeline changes; clear any pending timer first.
+  // Reset whenever the STORY changes (not when a streaming story grows); clear
+  // any pending timer first.
+  const resetKey: unknown = opts.storyKey ?? timeline;
+  const hasTimeline = Boolean(timeline);
   useEffect(() => {
     clearTimer();
     setIndex(0);
     setRevealedLines(0);
     setIsSurprise(false);
-    setIsPlaying(Boolean(timeline));
-  }, [timeline, clearTimer]);
+    setIsPlaying(hasTimeline);
+  }, [resetKey, hasTimeline, clearTimer]);
 
   // Clear on unmount.
   useEffect(() => clearTimer, [clearTimer]);
@@ -79,9 +101,10 @@ export function useStoryPlayback(timeline: Timeline | null): Playback {
         setIndex((i) => i + 1);
         setRevealedLines(0);
         setIsSurprise(false);
-      } else {
+      } else if (!streaming) {
         setIsPlaying(false);
       }
+      // Streaming and caught up: wait; the next beat re-runs this effect.
     };
 
     if (reducedMotion) {
@@ -97,17 +120,28 @@ export function useStoryPlayback(timeline: Timeline | null): Playback {
           setRevealedLines(0);
           setIsSurprise(false);
         }, BEAT_GAP_MS);
-      } else {
+      } else if (!streaming) {
         setIsPlaying(false);
       }
       return;
     }
 
-    const delay =
-      revealedLines < lineCount ? LINE_MS : hasSurprise && !isSurprise ? SURPRISE_MS : BEAT_GAP_MS;
+    // Caught up with a streaming story: nothing to schedule until a beat lands.
+    if (streaming && index >= total - 1 && revealedLines >= lineCount && (!hasSurprise || isSurprise)) return;
+
+    // The story's very first line shows at once: the visitor has waited long
+    // enough for the diary to start writing.
+    const firstLine = index === 0 && revealedLines === 0;
+    const delay = firstLine
+      ? 0
+      : revealedLines < lineCount
+        ? LINE_MS
+        : hasSurprise && !isSurprise
+          ? SURPRISE_MS
+          : BEAT_GAP_MS;
     timer.current = setTimeout(step, delay);
     return clearTimer;
-  }, [isPlaying, timeline, beat, revealedLines, lineCount, hasSurprise, isSurprise, index, total, reducedMotion, clearTimer]);
+  }, [isPlaying, timeline, beat, revealedLines, lineCount, hasSurprise, isSurprise, index, total, reducedMotion, streaming, clearTimer]);
 
   const play = useCallback(() => {
     if (timeline) setIsPlaying(true);
@@ -143,6 +177,7 @@ export function useStoryPlayback(timeline: Timeline | null): Playback {
     isSurprise,
     atEnd,
     reducedMotion,
+    waiting,
     play,
     pause,
     skip,

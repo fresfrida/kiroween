@@ -45,3 +45,10 @@ export const INTENSITY_LABELS: Readonly<Record<Intensity, string>> = {
   4: 'R21',
   5: 'Extreme R21',
 } as const;
+
+/**
+ * The story's beat ceiling: the prompt asks for 4 to 6 beats, "never more than
+ * 6". A streamed story is held to it on the server (a 7th beat ends the
+ * stream) and again on the client before the full story is saved.
+ */
+export const MAX_BEATS = 6;

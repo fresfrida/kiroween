@@ -13,18 +13,33 @@
  * server is the HTTP call below.
  */
 
-import type { Intensity, Timeline, TimelineRequest } from '../shared/timeline';
-import { parseTimeline } from '../shared/timeline';
+import type { Beat, Intensity, Timeline, TimelineRequest } from '../shared/timeline';
+import { MAX_BEATS, parseTimeline, timelineSchema } from '../shared/timeline';
 import { makeStubTimeline } from './stubStory';
 
 export type StoryResult =
   | { ok: true; timeline: Timeline }
-  | { ok: false; kind: 'offline' | 'error'; message: string };
+  | { ok: false; kind: 'offline' | 'error'; message: string }
+  /** The live story stopped AFTER some beats were shown (brief 02e): the shown
+   *  beats stay on the page, the story is not saved, no Story Bank fallback. */
+  | { ok: false; kind: 'broken'; message: string };
+
+/** The story so far while it streams in: the title and the beats that have
+ *  arrived (each one already gated by the server and re-checked here). */
+export interface PartialStory {
+  title: string;
+  beats: Beat[];
+}
+
+export interface GenerateOptions {
+  /** Called with the story so far each time a beat arrives. */
+  onPartial?(partial: PartialStory): void;
+}
 
 /** A provider turns a request into a typed StoryResult (never throws for an
  *  expected failure; it returns an error result the UI renders in theme). */
 export interface StoryProvider {
-  generate(req: TimelineRequest): Promise<StoryResult>;
+  generate(req: TimelineRequest, opts?: GenerateOptions): Promise<StoryResult>;
 }
 
 /** The server's in-theme error payload: HTTP 200 with `{ error: true, message }`. */
@@ -77,7 +92,7 @@ export const stubStoryProvider: StoryProvider = {
  *   - any other reachable fault with JSON -> generic in-theme error.
  */
 export const httpStoryProvider: StoryProvider = {
-  async generate(req) {
+  async generate(req, opts = {}) {
     const res = await fetch('/api/story', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -87,6 +102,11 @@ export const httpStoryProvider: StoryProvider = {
     // 404/405 means there is no serverless function answering here.
     if (res.status === 404 || res.status === 405) {
       throw new ServerUnreachableError(`no /api/story (status ${res.status})`);
+    }
+
+    // The live story streams in as newline-delimited JSON (brief 02e).
+    if (res.body && (res.headers.get('content-type') ?? '').includes('application/x-ndjson')) {
+      return readStoryStream(res.body, opts);
     }
 
     let body: unknown;
@@ -112,6 +132,85 @@ export const httpStoryProvider: StoryProvider = {
   },
 };
 
+/** One line of the /api/story stream (the server's StreamLine). */
+type StreamLine =
+  | { title: string }
+  | { beat: unknown }
+  | { done: true; affectedCharacterIds: unknown }
+  | ServerErrorPayload;
+
+/**
+ * Read the NDJSON story stream. Each beat is re-checked with the shared schema
+ * (with the title) before the app sees it; on "done" the WHOLE story is
+ * validated (parseTimeline + the beat ceiling) and only then returned (and so
+ * saved). A failure before any beat is a plain error (the Story Bank fallback
+ * applies); after beats it is 'broken' (they stay on the page, nothing saved).
+ */
+export async function readStoryStream(body: ReadableStream<Uint8Array>, opts: GenerateOptions = {}): Promise<StoryResult> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let title: string | undefined;
+  const beats: Beat[] = [];
+  const fail = (message = GENERIC_ERROR): StoryResult =>
+    beats.length > 0 ? { ok: false, kind: 'broken', message } : { ok: false, kind: 'error', message };
+
+  const handle = (line: StreamLine): StoryResult | null => {
+    if (isServerErrorPayload(line)) return fail(line.message ?? GENERIC_ERROR);
+    if ('title' in line && typeof line.title === 'string') {
+      title = line.title;
+      return null;
+    }
+    if ('beat' in line) {
+      const one = timelineSchema.safeParse({ title, beats: [line.beat], affectedCharacterIds: [] });
+      if (!one.success || beats.length >= MAX_BEATS) return fail();
+      beats.push(one.data.beats[0]);
+      opts.onPartial?.({ title: one.data.title, beats: [...beats] });
+      return null;
+    }
+    if ('done' in line && line.done === true) {
+      try {
+        const timeline = parseTimeline({ title, beats, affectedCharacterIds: line.affectedCharacterIds });
+        if (timeline.beats.length > MAX_BEATS) return fail();
+        return { ok: true, timeline };
+      } catch {
+        return fail();
+      }
+    }
+    return null; // an unknown line: ignore it
+  };
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: true });
+      let nl: number;
+      while ((nl = buffer.indexOf('\n')) >= 0) {
+        const text = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!text) continue;
+        let line: StreamLine;
+        try {
+          line = JSON.parse(text) as StreamLine;
+        } catch {
+          return fail();
+        }
+        const result = handle(line);
+        if (result) {
+          void reader.cancel().catch(() => {});
+          return result;
+        }
+      }
+      if (done) break;
+    }
+  } catch {
+    // The connection dropped mid-story.
+    return fail();
+  }
+  // The stream ended without a done line.
+  return fail();
+}
+
 /** The active provider: the real serverless route. */
 export const activeProvider: StoryProvider = httpStoryProvider;
 
@@ -129,12 +228,13 @@ export async function generateStory(
   entry: string,
   intensity: Intensity,
   provider: StoryProvider = activeProvider,
+  opts: GenerateOptions = {},
 ): Promise<StoryResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { ok: false, kind: 'offline', message: 'You are offline — story generation needs a connection.' };
   }
   try {
-    return await provider.generate({ entry, intensity });
+    return await provider.generate({ entry, intensity }, opts);
   } catch {
     // The real route was unreachable (no serverless function in plain `vite`).
     // Fall back to the local stub so the UI stays usable in dev-no-server.

@@ -318,3 +318,30 @@ describe('ReadingView — blood splatter on the pages (brief 01 Part B)', () => 
     }
   });
 });
+
+describe('ReadingView — a live story streaming in (brief 02e)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('under reduced motion, a caught-up streaming story shows the static "writing back" line, decorative (announced once by the loading state)', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={2} streaming />);
+    const writing = container.querySelector('.diary__leaf--right .diary-writing') as HTMLElement;
+    expect(writing).toHaveTextContent('the diary is writing back…');
+    expect(writing).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.diary__leaf--right')).toHaveTextContent('Dear diary, today began.');
+  });
+
+  it('the loading state before beat 1 is a polite status (one announcement)', () => {
+    stubReducedMotion(true);
+    render(<ReadingView status="loading" intensity={2} />);
+    expect(screen.getByRole('status')).toHaveTextContent('the diary is writing back…');
+  });
+
+  it('a story that broke off ends the right page with the in-theme line', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={2} broken="The ink ran dry." />);
+    expect(container.querySelector('.diary-writing')).toBeNull();
+    expect(within(container.querySelector('.diary__leaf--right') as HTMLElement).getByRole('alert')).toHaveTextContent('The ink ran dry.');
+  });
+});
+

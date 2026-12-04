@@ -1,0 +1,170 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHARACTER_IDS } from '../shared/cast';
+import type { Timeline } from '../shared/timeline';
+
+// No network, no key: the model's streamed text and the moderation answer are
+// driven by each test.
+vi.mock('./llmClient', () => ({
+  callLlm: vi.fn(),
+  streamLlm: vi.fn(),
+  usingStub: vi.fn(() => true),
+}));
+vi.mock('./moderation', () => ({ isFlagged: vi.fn(async () => false) }));
+
+import { streamLlm } from './llmClient';
+import { isFlagged } from './moderation';
+import { generateStoryStream, TimelineScanner, type StreamLine } from './generateStory';
+
+const mockedStream = vi.mocked(streamLlm);
+const mockedFlagged = vi.mocked(isFlagged);
+const id = CHARACTER_IDS[0];
+
+function beat(n: number, line = `Dear diary, beat ${n} {with "braces" and \\\\ escapes}.`) {
+  return {
+    id: `beat-${n}`,
+    diaryLines: [line],
+    thoughts: [{ characterId: id, thought: `Thought ${n}.` }],
+    mapEffects: [{ characterId: id, effect: 'flicker' as const }],
+  };
+}
+
+function story(n = 3, over: Partial<Timeline> = {}): Timeline {
+  return { title: 'A quiet, wrong morning', beats: Array.from({ length: n }, (_, i) => beat(i + 1)), affectedCharacterIds: [id], ...over };
+}
+
+/** Yield the JSON text in awkward small pieces (splits strings and escapes). */
+function pieces(text: string, size = 7) {
+  return async function* () {
+    for (let i = 0; i < text.length; i += size) yield text.slice(i, i + size);
+  };
+}
+
+async function run(input: unknown = { entry: 'I went to class.', intensity: 1 }) {
+  const lines: StreamLine[] = [];
+  await generateStoryStream(input, (l) => lines.push(l));
+  return lines;
+}
+
+beforeEach(() => {
+  mockedStream.mockReset();
+  mockedFlagged.mockReset();
+  mockedFlagged.mockResolvedValue(false);
+});
+
+describe('TimelineScanner (finds each finished beat in the arriving text)', () => {
+  it('reports the title and every beat in order, across any chunk split, ignoring braces inside strings', () => {
+    const t = story(3);
+    const text = JSON.stringify(t);
+    for (const size of [1, 3, 17, text.length]) {
+      const s = new TimelineScanner();
+      const got: string[] = [];
+      for (let i = 0; i < text.length; i += size) {
+        s.feed(text.slice(i, i + size));
+        got.push(...s.takeBeats());
+      }
+      expect(s.title).toBe(t.title);
+      expect(got.map((g) => JSON.parse(g))).toEqual(t.beats);
+    }
+  });
+
+  it('only reports objects directly inside the root "beats" array', () => {
+    const s = new TimelineScanner();
+    s.feed(JSON.stringify({ title: 'x', other: [{ a: 1 }], beats: [beat(1)], affectedCharacterIds: [] }));
+    expect(s.takeBeats()).toHaveLength(1);
+  });
+});
+
+describe('generateStoryStream (brief 02e item 4)', () => {
+  it('writes the title, then each beat in order, then done with durations only', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(3))));
+    const lines = await run();
+    expect(lines[0]).toEqual({ title: 'A quiet, wrong morning' });
+    expect(lines.slice(1, 4)).toEqual([{ beat: beat(1) }, { beat: beat(2) }, { beat: beat(3) }]);
+    const done = lines[4] as Extract<StreamLine, { done: true }>;
+    expect(done.done).toBe(true);
+    expect(done.affectedCharacterIds).toEqual([id]);
+    expect(Object.keys(done.timing).sort()).toEqual(['attempts', 'firstBeatMs', 'moderationMs', 'totalMs']);
+    expect(done.timing.attempts).toBe(1);
+    expect(lines).toHaveLength(5);
+  });
+
+  it('a beat that fails the schema is never written; after beats the error line ends it (no retry)', async () => {
+    const t = story(3);
+    const bad = { ...t, beats: [t.beats[0], { ...t.beats[1], mapEffects: [{ characterId: 'nobody', effect: 'flicker' }] }, t.beats[2]] };
+    mockedStream.mockImplementation(pieces(JSON.stringify(bad)));
+    const lines = await run();
+    expect(lines).toEqual([
+      { title: t.title },
+      { beat: t.beats[0] },
+      { error: true, message: expect.any(String) },
+    ]);
+    expect(mockedStream).toHaveBeenCalledTimes(1);
+  });
+
+  it('a beat that fails checkSafety is never written (gore below intensity 4)', async () => {
+    const t = story(2);
+    const unsafe = { ...t, beats: [t.beats[0], beat(2, 'There was blood on the floor.')] };
+    mockedStream.mockImplementation(pieces(JSON.stringify(unsafe)));
+    const lines = await run();
+    expect(lines.some((l) => 'beat' in l && l.beat.id === 'beat-2')).toBe(false);
+    expect(lines.at(-1)).toEqual({ error: true, message: expect.any(String) });
+  });
+
+  it('retries once, silently, when the story fails before any beat was written', async () => {
+    const unsafeFirst = story(2, { beats: [beat(1, 'blood everywhere'), beat(2)] });
+    mockedStream.mockImplementationOnce(pieces(JSON.stringify(unsafeFirst))).mockImplementationOnce(pieces(JSON.stringify(story(2))));
+    const lines = await run();
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+    expect(lines[0]).toEqual({ title: 'A quiet, wrong morning' });
+    expect(lines.filter((l) => 'beat' in l)).toHaveLength(2);
+    expect((lines.at(-1) as Extract<StreamLine, { done: true }>).timing.attempts).toBe(2);
+  });
+
+  it('two misses before any beat: only the in-theme error is written', async () => {
+    mockedStream.mockImplementation(pieces('not json at all'));
+    const lines = await run();
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+    expect(lines).toEqual([{ error: true, message: expect.any(String) }]);
+  });
+
+  it('a flagged entry gets nothing but the in-theme error, even when the story was quick', async () => {
+    let release!: (v: boolean) => void;
+    mockedFlagged.mockImplementation(() => new Promise<boolean>((r) => (release = r)));
+    mockedStream.mockImplementation(async function* () {
+      setTimeout(() => release(true), 5); // moderation answers while beats wait
+      yield JSON.stringify(story(3)).slice(0, 400); // beat 1 is finished in here
+      yield JSON.stringify(story(3)).slice(400);
+    });
+    const lines = await run();
+    expect(lines).toEqual([{ error: true, message: expect.any(String) }]);
+  });
+
+  it('holds finished beats until moderation answers "not flagged"', async () => {
+    let release!: (v: boolean) => void;
+    mockedFlagged.mockImplementation(() => new Promise<boolean>((r) => (release = r)));
+    const lines: StreamLine[] = [];
+    const text = JSON.stringify(story(2));
+    mockedStream.mockImplementation(async function* () {
+      yield text;
+    });
+    const p = generateStoryStream({ entry: 'I went to class.', intensity: 1 }, (l) => lines.push(l));
+    await new Promise((r) => setTimeout(r, 5));
+    expect(lines).toEqual([]);
+    release(false);
+    await p;
+    expect(lines[0]).toEqual({ title: 'A quiet, wrong morning' });
+  });
+
+  it('an invalid request or an over-long entry is refused before any call', async () => {
+    expect(await run({ entry: '', intensity: 1 })).toEqual([{ error: true, message: expect.any(String) }]);
+    expect(await run({ entry: 'x'.repeat(2001), intensity: 1 })).toEqual([{ error: true, message: expect.any(String) }]);
+    expect(mockedStream).not.toHaveBeenCalled();
+  });
+
+  it('a 7th beat ends the stream (the beat ceiling)', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(7))));
+    const lines = await run();
+    expect(lines.filter((l) => 'beat' in l)).toHaveLength(6);
+    expect(lines.at(-1)).toEqual({ error: true, message: expect.any(String) });
+  });
+});

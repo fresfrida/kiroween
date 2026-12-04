@@ -50,6 +50,14 @@ type Phase =
       entry: string;
       source?: StorySource;
       note?: string;
+      /** Identifies this story: playback restarts only when it changes, so a
+       *  live story that streams in beat by beat keeps its place (brief 02e). */
+      storyKey: string;
+      /** More beats are still arriving. */
+      streaming?: boolean;
+      /** The live story broke off after some beats: the in-theme line that
+       *  ends the right page (the story is not saved). */
+      broken?: string;
     };
 
 interface AppProps {
@@ -85,7 +93,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   }, [repo]);
 
   const playingTimeline = phase.kind === 'playing' ? phase.timeline : null;
-  const playback = useStoryPlayback(playingTimeline);
+  const playback = useStoryPlayback(playingTimeline, {
+    storyKey: phase.kind === 'playing' ? phase.storyKey : undefined,
+    streaming: phase.kind === 'playing' && phase.streaming,
+  });
+  // The story request in flight: a newer submit (or opening a saved entry)
+  // makes an older stream's beats and result stale, so they are ignored.
+  const request = useRef(0);
   const onBeatChange = useCallback(
     (next: { mapEffects: MapEffect[]; thoughts: Thought[] }) => setActive(next),
     [],
@@ -96,8 +110,34 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     setWriteAgain(false);
     setPhase({ kind: 'loading', mode, entry });
     revealBook();
-    const result = await produceStory(mode, entry, intensity);
+    const req = ++request.current;
+    const storyKey = crypto.randomUUID();
+    // A live story plays from its first beat while the rest streams in.
+    const onPartial = ({ title, beats }: { title: string; beats: Timeline['beats'] }) => {
+      if (request.current !== req) return;
+      setPhase({
+        kind: 'playing',
+        storyKey,
+        streaming: true,
+        timeline: { title, beats, affectedCharacterIds: [] },
+        intensity,
+        entry,
+        source: 'live',
+      });
+    };
+    const result = await produceStory(mode, entry, intensity, {}, undefined, { onPartial });
+    if (request.current !== req) return;
     if (!result.ok) {
+      if (result.kind === 'broken') {
+        // The shown beats stay; the right page ends with the in-theme line.
+        // Nothing is saved.
+        setPhase((p) =>
+          p.kind === 'playing' && p.storyKey === storyKey
+            ? { ...p, streaming: false, broken: result.message }
+            : { kind: 'error', message: result.message, entry },
+        );
+        return;
+      }
       setPhase(
         result.kind === 'offline'
           ? { kind: 'offline', entry }
@@ -117,8 +157,10 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     repo.save(saved);
     setEntries(repo.list());
     setActiveId(saved.id);
+    // The full, validated story (same key: a streamed story keeps playing).
     setPhase({
       kind: 'playing',
+      storyKey,
       timeline: result.timeline,
       intensity,
       entry,
@@ -128,11 +170,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   }
 
   function openEntry(e: DiaryEntry) {
+    request.current += 1; // a story still streaming in is left behind
     setActive(EMPTY_ACTIVE);
     setWriteAgain(false);
     setActiveId(e.id);
     setPhase({
       kind: 'playing',
+      storyKey: crypto.randomUUID(),
       timeline: e.timeline,
       intensity: e.intensity,
       entry: e.entry,
@@ -195,6 +239,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           playback={playback}
           source={phase.source}
           note={phase.note}
+          streaming={phase.streaming}
+          broken={phase.broken}
           onBeatChange={onBeatChange}
         />
       );

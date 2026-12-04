@@ -1083,6 +1083,52 @@ body {
   line-height: var(--lh-tight);
   color: var(--diary-ink);
 }
+/* THE DIARY IS WRITING BACK (brief 02e): before the first beat (the loading
+   state) and whenever playback waits for the next one, a slow spreading ink
+   blot and a quill's scratch rhythm under the line. CSS only; static under
+   reduced motion. */
+.page-state--loading .page-state__title,
+.diary-writing { position: relative; display: flex; align-items: center; gap: var(--space-2); width: max-content; max-width: 100%; }
+.diary-writing { margin: var(--space-2) 0 0; font-family: var(--font-diary); color: var(--diary-ink-dim); }
+.page-state--loading .page-state__title::before,
+.diary-writing__blot {
+  content: '';
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 52% 46% 55% 44%;
+  background: radial-gradient(circle at 42% 40%, var(--diary-ink) 0 42%, color-mix(in srgb, var(--diary-ink) 35%, transparent) 66%, transparent 70%);
+  animation: ink-spread 2.6s ease-in-out infinite;
+}
+.page-state--loading .page-state__title::after,
+.diary-writing::after {
+  content: '';
+  position: absolute;
+  left: 1.1em;
+  right: 0;
+  bottom: -0.1em;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--diary-ink) 55%, transparent);
+  animation: quill-scratch 1.4s steps(7, end) infinite;
+}
+@keyframes ink-spread {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  70% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+@keyframes quill-scratch {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-state--loading .page-state__title::before,
+  .page-state--loading .page-state__title::after,
+  .diary-writing__blot,
+  .diary-writing::after { animation: none; }
+}
+/* The live story broke off: its in-theme line ends the page in blood ink. */
+.diary-broken { margin: var(--space-3) 0 0; font-family: var(--font-diary); color: color-mix(in srgb, var(--blood) 55%, var(--diary-ink)); }
 .page-state__body {
   margin: 0 0 var(--space-3);
   font-family: var(--font-diary);

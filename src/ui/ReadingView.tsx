@@ -43,7 +43,7 @@ import { BloodSplatter } from '../playback/BloodSplatter';
 import { splatterPlan } from '../shared/bloodSplatter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
-import { PageState } from './states';
+import { PageState, STATE_COPY } from './states';
 import type { StorySource } from '../data/storyApi';
 import { EntrySlotContext } from './useStageScale';
 
@@ -70,9 +70,17 @@ interface ReadingViewProps {
   message?: string;
   /** "Try again" on the page in the 'error' status. */
   onRetry?(): void;
+  /** A live story still streaming in (brief 02e): when playback has caught up,
+   *  the right page shows the diary still writing. */
+  streaming?: boolean;
+  /** The live story broke off after some beats: this in-theme line ends the
+   *  right page once the shown beats have played. */
+  broken?: string;
 }
 
 const NOOP = () => {};
+const WRITING_KEY = '__writing';
+const BROKEN_KEY = '__broken';
 
 const SOURCE_LABEL: Record<StorySource, string> = {
   live: 'Live AI',
@@ -95,6 +103,8 @@ export function ReadingView({
   onBeatChange = NOOP,
   message,
   onRetry,
+  streaming = false,
+  broken,
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
@@ -108,7 +118,7 @@ export function ReadingView({
     e.currentTarget.querySelector('textarea')?.focus();
   };
   const story = status === 'playing' && timeline ? timeline : null;
-  const ownPlayback = useStoryPlayback(playback ? null : story);
+  const ownPlayback = useStoryPlayback(playback ? null : story, { streaming });
   const pb = playback ?? ownPlayback;
   // The magical -> sinister reveal belongs to a story arriving; a waiting book
   // just shows the static soak for the dial's level (no shimmer per dial turn).
@@ -160,6 +170,11 @@ export function ReadingView({
     text: l.text,
     variant: l.surprise ? 'surprise' : 'line',
   }));
+  // Streaming and caught up: the diary is still writing (the next beat is on
+  // its way). Broke off: the in-theme line ends the page. Both are paginated
+  // with the story so they never overflow the paper.
+  if (story && streaming && pb.waiting) rightItems.push({ key: WRITING_KEY, text: STATE_COPY.loading.title, variant: 'line' });
+  if (story && broken && pb.atEnd) rightItems.push({ key: BROKEN_KEY, text: broken, variant: 'line' });
 
   const left = useBookPages(leftItems, leftBodyRef, resizeTick);
   const right = useBookPages(rightItems, rightBodyRef, resizeTick);
@@ -364,6 +379,22 @@ export function ReadingView({
 /** Render one page's items, animating only the freshest story line. */
 function renderPage(items: BookItem[], freshKey: string | null, reducedMotion = true) {
   return items.map((item) => {
+    if (item.key === WRITING_KEY) {
+      // Decorative here: the wait was announced once by the loading state.
+      return (
+        <p key={item.key} className="diary-writing" aria-hidden="true">
+          <span className="diary-writing__blot" />
+          {item.text}
+        </p>
+      );
+    }
+    if (item.key === BROKEN_KEY) {
+      return (
+        <p key={item.key} className="diary-broken" role="alert">
+          {item.text}
+        </p>
+      );
+    }
     const isFresh = !reducedMotion && item.key === freshKey;
     if (item.variant === 'surprise') {
       return (

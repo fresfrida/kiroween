@@ -8,7 +8,10 @@
  * Decision tree (plan-review finding 3):
  *   offline            → offline state (handled by the Live provider's guard).
  *   mode 'live'        → POST /api/story (with a client timeout).
- *       200 + valid    → badge "Live AI";  THEN fire-and-forget save to store.
+ *       200 + valid    → badge "Live AI";  THEN fire-and-forget save to store
+ *                        (only when a store is configured; v1 has none).
+ *       broke off after → 'broken' as-is: the shown beats stay, no bank swap.
+ *       beats shown
  *       error/timeout/ → fall through to Story-Bank retrieval with the note
  *       network/>=500     "the live diary was slow — here is the closest saved story."
  *   mode 'bank'        → embed → findClosest over the seed JSON; embed fail →
@@ -21,7 +24,7 @@
  */
 
 import type { Intensity } from '../shared/timeline';
-import type { StoryProvider, StoryResult } from '../data/storyApi';
+import type { GenerateOptions, StoryProvider, StoryResult } from '../data/storyApi';
 import { generateStory, httpStoryProvider } from '../data/storyApi';
 import {
   embedText,
@@ -44,7 +47,7 @@ export interface ProduceDeps {
   /** The seed bank to match over (default: the committed seed JSON). */
   bank: readonly BankEntry[];
   /** The Live-AI entry point (default: generateStory over the HTTP provider). */
-  live: (entry: string, intensity: Intensity, provider: StoryProvider) => Promise<StoryResult>;
+  live: (entry: string, intensity: Intensity, provider: StoryProvider, opts?: GenerateOptions) => Promise<StoryResult>;
   /** The Live-AI HTTP provider (default: httpStoryProvider). */
   liveProvider: StoryProvider;
   /** Store config for the future service; undefined in v1 (unconfigured). */
@@ -154,6 +157,8 @@ export function saveLiveStory(
  * Produce a story for the chosen mode. See the decision tree in the file header.
  * `onLiveSaved` is invoked with the fire-and-forget save promise AFTER the story
  * is returned, so the UI can render first (the App ignores the promise).
+ * `live.onPartial` (brief 02e) hands the app each beat of a live story as it
+ * streams in, so playback starts on beat 1.
  */
 export async function produceStory(
   mode: Mode,
@@ -161,6 +166,7 @@ export async function produceStory(
   intensity: Intensity,
   deps: Partial<ProduceDeps> = {},
   onLiveSaved?: (p: Promise<void>) => void,
+  live: GenerateOptions = {},
 ): Promise<StoryResult> {
   const d: ProduceDeps = { ...DEFAULT_DEPS, ...deps };
 
@@ -170,17 +176,22 @@ export async function produceStory(
   }
 
   // Live AI mode.
-  const live = await d.live(entry, intensity, d.liveProvider);
+  const result = await d.live(entry, intensity, d.liveProvider, live);
 
-  // Offline is surfaced as-is (no generation, history still readable).
-  if (!live.ok && live.kind === 'offline') return live;
+  // Offline is surfaced as-is (no generation, history still readable). A story
+  // that broke off AFTER beats were shown stays as it is: its beats are on the
+  // page, so no Story Bank swap (brief 02e).
+  if (!result.ok && (result.kind === 'offline' || result.kind === 'broken')) return result;
 
-  if (live.ok) {
-    // Render first, THEN save — fire-and-forget, never awaited here.
-    const result: StoryResult = { ...live, source: 'live' };
-    const savePromise = saveLiveStory(entry, intensity, { ok: true, timeline: live.timeline }, d);
-    if (onLiveSaved) onLiveSaved(savePromise);
-    return result;
+  if (result.ok) {
+    // Render first, THEN save — fire-and-forget, never awaited here. With no
+    // store configured (v1) there is nothing to save to, so no embed call is
+    // spent on it (brief 02e item 4f).
+    if (d.storeConfig !== undefined) {
+      const savePromise = saveLiveStory(entry, intensity, { ok: true, timeline: result.timeline }, d);
+      if (onLiveSaved) onLiveSaved(savePromise);
+    }
+    return { ...result, source: 'live' };
   }
 
   // Live miss (error / timeout / network / >=500): fall to Story Bank.
