@@ -6,16 +6,11 @@ is the high-level view.
 
 ## Backlog
 
-- **PR `feature/r18-cinematic-book` → `dev`** (02f and these docs; dev already
-  has R18 up to `d27365a` via PR #50), then `dev` → `main` (production) on the
-  owner's yes.
 - **Demo video** per `docs/DEMO_SCRIPT.md`: under 3 min, real device, public
   YouTube. Upload early (processing takes hours). Deadline Sat 5 Dec 06:00 SGT.
 - **Kiroween form "How you used Kiro"** from `docs/KIRO_LOG.md`.
 - **Owner: read the `[story-gate]` codes** in the Vercel logs (filter on
   `[story-gate]`) to see why beats fail the gate; the CLI here is logged out.
-- **"Scene 2 of …" while streaming:** the dock shows the scenes received so far
-  as the total.
 - **Abort the model call** when the visitor leaves mid-story (the client never
   aborts its fetch today).
 - **Owner: blood drop size:** bigger and splashier, or keep subtle (undecided).
@@ -56,6 +51,9 @@ is the high-level view.
   tonight?"; map labels = character names.
 - **02g** (`3675fb9`): with a lead picked, the other characters still think
   (Owner's wording).
+- **PR #51** (`2f5ef88`): 02f and 02g merged into `dev`.
+- **03** (`fix/scene-count`): the dock shows "Scene N" while a story streams,
+  "Scene N of M" once it is complete.
 
 ## Blocked
 

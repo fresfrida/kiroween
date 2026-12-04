@@ -399,6 +399,7 @@ export function ReadingView({
                 onPlay={pb.play}
                 onPause={pb.pause}
                 onSkip={pb.skip}
+                streaming={streaming}
               />
             </div>
             <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} earlier={earlierThoughts} leadId={leadId} />
