@@ -58,6 +58,8 @@ interface ReadingViewProps {
   intensity: Intensity;
   /** The visitor's own raw entry, shown on the LEFT page of the open spread. */
   entry?: string;
+  /** A reopened log's createdAt (ISO): the left page's date. Absent: today (brief 05b). */
+  entryDate?: string;
   /** The lifted playback (App drives the one map rail from it). Optional. */
   playback?: Playback;
   /** Which mode produced this story (badge). Carried outside the Timeline. */
@@ -95,9 +97,11 @@ const SOURCE_LABEL: Record<StorySource, string> = {
   bank: 'Story Bank',
 };
 
-/** A friendly diary date for the left page (no timezone drama — local date). */
-function diaryDate(): string {
-  return new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+/** A friendly diary date for the left page (no timezone drama — local date):
+ *  a reopened log's own date (ISO, brief 05b), else today. */
+function diaryDate(iso?: string): string {
+  const d = iso ? new Date(iso) : new Date();
+  return (Number.isNaN(d.getTime()) ? new Date() : d).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 }
 
 export function ReadingView({
@@ -105,6 +109,7 @@ export function ReadingView({
   timeline,
   intensity,
   entry,
+  entryDate,
   playback,
   source,
   note,
@@ -176,10 +181,10 @@ export function ReadingView({
   const leftItems: BookItem[] = useMemo(() => {
     const text = entry?.trim() || 'Dear diary…';
     const paras = text.split(/\n{2,}/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean);
-    const items: BookItem[] = [{ key: 'date', text: diaryDate(), variant: 'date' }];
+    const items: BookItem[] = [{ key: 'date', text: diaryDate(entryDate), variant: 'date' }];
     paras.forEach((p, i) => items.push({ key: `entry-${i}`, text: p, variant: 'line' }));
     return items;
-  }, [entry]);
+  }, [entry, entryDate]);
 
   // RIGHT page items: the accumulating story lines + surprise, as a flat list
   // (the same flattening the live writer uses), so pagination packs exactly what

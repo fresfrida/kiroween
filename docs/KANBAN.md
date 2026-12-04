@@ -59,6 +59,9 @@ is the high-level view.
   https://my-horror-diary.vercel.app.
 - **04** (`fix/demo-polish`): opening video at 1.5x; panels sized like the
   journal; character-select write drawer; compact portrait row on short windows.
+- **05** (`fix/story-fixes`): a bold scariest line in every scene; all six
+  characters think in every story; a reopened log loads like a save (drawers
+  close, its own date).
 
 ## Blocked
 

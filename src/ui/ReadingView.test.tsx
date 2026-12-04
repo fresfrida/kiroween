@@ -382,3 +382,29 @@ describe('ReadingView — scars from the saved stories (brief 02e item 3)', () =
     expect(container.querySelectorAll('g.blood-scar--fresh').length).toBe(3);
   });
 });
+
+describe('ReadingView: the left page follows a reopened log (brief 05b)', () => {
+  const left = (c: HTMLElement) => c.querySelector('.diary__leaf--left') as HTMLElement;
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+
+  it("shows the log's own entry and date, and switches when another log is opened", () => {
+    const { container, rerender } = render(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3}
+        entry="SECOND ENTRY: the library door." entryDate="2026-11-28T09:00:00.000Z" />,
+    );
+    expect(left(container)).toHaveTextContent('SECOND ENTRY: the library door.');
+    expect(left(container)).toHaveTextContent(fmt(new Date('2026-11-28T09:00:00.000Z')));
+    rerender(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3}
+        entry="FIRST ENTRY: the canteen lights." entryDate="2026-11-20T09:00:00.000Z" />,
+    );
+    expect(left(container)).toHaveTextContent('FIRST ENTRY: the canteen lights.');
+    expect(left(container)).not.toHaveTextContent('SECOND ENTRY');
+    expect(left(container)).toHaveTextContent(fmt(new Date('2026-11-20T09:00:00.000Z')));
+  });
+
+  it("a new story (no log date) keeps today's date", () => {
+    const { container } = render(<ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="hi" />);
+    expect(left(container)).toHaveTextContent(fmt(new Date()));
+  });
+});

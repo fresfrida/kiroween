@@ -235,8 +235,8 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `fix/demo-polish` (`0cbafc4`) on `dev` `6cb954f`:
-  lint 0 errors / 3 warnings, 407/407 tests, build OK, app typecheck 17 known
+- **Last verified state:** `fix/story-fixes` (`3ad9a51`) on `dev` `0204c63`:
+  lint 0 errors / 3 warnings, 411/411 tests, build OK, app typecheck 17 known
   errors. Live is R18.
 - **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.
