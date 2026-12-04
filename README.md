@@ -2,7 +2,7 @@
 
 Write an ordinary school-day journal entry; a fixed cast of six school characters turns it into
 a horror story at an intensity you pick (1 unsettling to 5 gory). The story writes itself into
-an old journal while a painted school beside it slowly goes wrong, room by room. Built for the
+an old journal while a painted school beside it slowly goes wrong. Built for the
 Kiroween 2026 hackathon (Costume Contest).
 
 **Live:** https://my-horror-diary.vercel.app
