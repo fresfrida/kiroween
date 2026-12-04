@@ -11,8 +11,9 @@ eyes, flickering rooms, a locked door cracking, a storm), and every character's
 inner thoughts are shown. Past entries are saved in the browser. The judged
 thing is the UI.
 
-- **Live (production):** https://my-horror-diary.vercel.app (`main`, R20,
-  `39ba844`, release PR #62); the old https://kiroween-gilt.vercel.app still works.
+- **Live (production):** https://my-horror-diary.vercel.app (`main` `aa587cb`:
+  R21, release PR #69, plus the README wording, PR #70); the old
+  https://kiroween-gilt.vercel.app still works.
 - Full product definition: `.kiro/steering/product.md`.
 
 ## What the visitor sees (current UI)
@@ -250,9 +251,11 @@ the whole codebase.
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
 - **Last verified state:** `fix/landing` (`ca1c2c5`) on `dev` `27797d8`:
   lint 0 errors / 3 warnings, 428/428 tests, build OK, app typecheck 17 known
-  errors. Live is R20 (`main` `39ba844`).
-- **Continuing in Kiro (from 2026-12-05):** the Owner continues the work in
-  Kiro. The open tasks are at the top of the Backlog in `docs/KANBAN.md`
-  (the map faces and names, AI story quality; "Skip animation" is removed; R21-4 adds placeholder end-of-story buttons in the dock).
+  errors. Live is R21 (`main` `aa587cb`).
+- **R21 (built in Kiro, 2026-12-05):** "Skip animation" removed, faces-only
+  map at rest, the new story prompt (PR #65), "New entry" / "Read again" at the
+  end of a story (PR #68). Released to `main` in PR #69 (`0e806d8`).
+- **Git (2026-12-05):** only `main` and `dev` remain on GitHub; 35 merged or
+  superseded branches were deleted and PRs #4, #5 and #13 closed.
 - **Briefs and reports** for R18-R20 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.

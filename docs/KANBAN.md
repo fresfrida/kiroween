@@ -6,25 +6,12 @@ is the high-level view.
 
 ## Backlog
 
-- **AI story quality** (Owner: "the AI stories are not as good as our story
-  bank"): AI stories lean on cliches ("the lights flicker", "shadows loom")
-  and name feelings ("dread", "fear"), where the bank stories use one concrete,
-  understated wrong detail from the real entry ("She already knew what I
-  wanted, which is strange, because I had not decided."). Prompt in
-  `src/server/prompt.ts`; keep the one-page shape and safety rules.
-  **In review (PR #65):** prompt bans named feelings and stock images, twists one
-  entry detail per beat, keeps diary text to the narrator (the model still adds
-  cast cameos), caps words, and ends L4-5 on a concrete graphic event; Owner
-  reads the stories first (`.artifacts/r21-3/after6.md`). Stale "4–6 beat" comment in `llmClient.ts`
-  fixed.
 - **Owner: sound** (brief 06 idea): 6 audio files (background loop, book creak,
   page turn, scare sting, drip, soft click) and on/off by default.
 - **iPhone check** of the landing blood (SVG filter), the opening video and the
   streamed story.
 - **Phone landscape (844x390):** the write drawer scrolls under the pinned
   button. **Compact portraits:** keyboard focus ring not yet checked.
-- **Stale comment:** `src/server/llmClient.ts:83` still mentions a "4-6 beat
-  mini-chapter" token budget.
 - **Demo video** per `docs/DEMO_SCRIPT.md`: under 3 min, real device, public
   YouTube. Upload early (processing takes hours). Deadline Sat 5 Dec 06:00 SGT.
 - **Kiroween form "How you used Kiro"** from `docs/KIRO_LOG.md`.
@@ -42,13 +29,18 @@ is the high-level view.
   real key; costs money; owner-run only.
 - **Story Bank v2 (droppable):** the SQLite Lightsail service behind
   `src/lib/storyStore.ts`; v1 ships without it.
-- **Housekeeping:** stale PRs #4, #5, #13; `.kiro/steering` `product.md` /
+- **Housekeeping:** `.kiro/steering` `product.md` /
   `design.md` still describe the toy-block map and film-rating labels (owner
   authors `.kiro`).
 
 ## Doing
 
-- Nothing in progress.
+- **12 LLM guardrails** (`fix/llm-guardrails`, from review 11): output
+  moderation without added latency, `<entry>` tag hardening, no links or
+  verbatim copying, names in the entry become roles, a gore note under the
+  intensity row.
+- **12 UI consistency** (`fix/ui-consistency`): one "Back to the story" pill in
+  every panel; "New entry" opens a blank page.
 
 ## Done
 
@@ -96,6 +88,12 @@ is the high-level view.
   two-line tagline.
 - **R20 release** (PR #62 to `main`, `39ba844`): 09 live at
   https://my-horror-diary.vercel.app.
+- **R21-3 AI story quality** (PR #65): the prompt bans named feelings and stock
+  images and twists one entry detail per beat; the stale "4-6 beat" comment in
+  `llmClient.ts` is fixed.
+- **R21 release** (PR #69 to `main`, `0e806d8`): R21-1 to R21-4. README wording
+  (PR #70, `aa587cb`).
+- **Housekeeping (2026-12-05):** PRs #4, #5, #13 closed; 35 old branches deleted.
 
 ## Blocked
 
