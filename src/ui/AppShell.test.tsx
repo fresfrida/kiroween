@@ -230,7 +230,9 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     const school = screen.getByRole('button', { name: 'School' });
     // The open handle shows a small "x", outside its accessible name.
     expect(school.querySelector('.drawer-handle__x')).toHaveAttribute('aria-hidden', 'true');
-    fireEvent.click(within(panel(container, 'drawer-school')).getByRole('button', { name: 'Back to the story' }));
+    const back = within(panel(container, 'drawer-school')).getByRole('button', { name: 'Back to the story' });
+    expect(back).toHaveClass('back-to-story'); // the one shared control (brief 12 B1)
+    fireEvent.click(back);
     expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
     expect(school).toHaveFocus();
     expect(school.querySelector('.drawer-handle__x')).toBeNull();

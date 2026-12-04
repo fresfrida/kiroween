@@ -11,6 +11,10 @@
  * portaled onto the diary's left page (EntrySlotContext); it is labelled by the
  * page's "Your entry" and described by the hint, which stays in the drawer. The
  * entry state stays here, so moving the box never loses the text.
+ *
+ * A CLEAN SLATE (brief 12 B2): each time `blankKey` changes (the parent bumps
+ * it on every "New entry"), the box empties and takes the caret. Lead and
+ * intensity stay as last picked; nothing else clears the text.
  */
 
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -36,10 +40,19 @@ interface JournalFormProps {
   onSubmit(value: { entry: string; intensity: Intensity; leadCharacterId: CharacterId }): void;
   /** The production mode: Story Bank dims the lead picker (it ignores the lead). */
   mode?: Mode;
+  /** Bumped by the parent on every "New entry": empty the box (brief 12 B2). */
+  blankKey?: number;
 }
 
-export function JournalForm({ pending, intensity, onIntensityChange, onSubmit, mode = 'live' }: JournalFormProps) {
+export function JournalForm({ pending, intensity, onIntensityChange, onSubmit, mode = 'live', blankKey = 0 }: JournalFormProps) {
   const [entry, setEntry] = useState('');
+  // A new blankKey empties the box, during render (React's "adjust state when
+  // a prop changes"), so the old text never paints on the new page.
+  const [seenBlank, setSeenBlank] = useState(blankKey);
+  if (blankKey !== seenBlank) {
+    setSeenBlank(blankKey);
+    setEntry('');
+  }
   const [lead, setLead] = useState<LeadChoice>(SURPRISE);
   const slot = useContext(EntrySlotContext);
   const page = slot.active ? slot.el : null;
@@ -49,6 +62,10 @@ export function JournalForm({ pending, intensity, onIntensityChange, onSubmit, m
   useEffect(() => {
     if (page) textRef.current?.focus({ preventScroll: true });
   }, [page]);
+  // ...and on every "New entry", the caret goes into the emptied box.
+  useEffect(() => {
+    if (blankKey > 0) textRef.current?.focus({ preventScroll: true });
+  }, [blankKey]);
 
   const canSubmit = entry.trim().length > 0 && !pending;
 
