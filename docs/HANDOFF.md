@@ -234,9 +234,8 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `feature/r18-cinematic-book` at `3675fb9` (pushed,
-  preview deployed; `dev` has it up to `d27365a` via PR #50): lint 0 errors /
-  3 warnings, 403/403 tests, build OK, app typecheck 17 known errors. Live
-  (`main`) is R17 (`b851c82`).
+- **Last verified state:** `dev` at `2f5ef88` (PR #51: 02f, 02g) plus
+  `fix/scene-count` (`c172dcb`): lint 0 errors / 3 warnings, 406/406 tests,
+  build OK, app typecheck 17 known errors. Live (`main`) is R17 (`b851c82`).
 - **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.
