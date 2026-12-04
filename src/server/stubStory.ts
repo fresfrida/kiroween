@@ -21,7 +21,7 @@ function entryGist(entry: string): string {
 /**
  * The paragraph copy for the four beats at one tier. The stub is
  * intensity-aware so a key-less run (and the tests) visibly match the
- * film-rating ladder: tier 1 (G) stays gently uncanny; tier 5 (extreme R21) is
+ * intensity ladder: tier 1 (Eerie) stays gently uncanny; tier 5 (The scariest) is
  * maximally graphic, fictional school horror that lands as a gut-punch —
  * noticeably stronger than tier 4. The four-beat arc (ground → rising wrongness
  * → turn → gut-punch) is the same at every tier; only the vividness escalates.
@@ -48,7 +48,7 @@ interface TierCopy {
 
 function tierCopy(intensity: Intensity, teacherName: string): TierCopy {
   switch (intensity) {
-    case 1: // G — gentle, a faint wrongness
+    case 1: // Eerie — gentle, a faint wrongness
       return {
         b1Open: `But the hallway felt a half-second too long today, and no one else seemed to notice the way the light leaned.`,
         b2Rise: `The lights in ${teacherName}'s room would not quite hold steady, dimming whenever he paused between words, as if the room were listening with him.`,
@@ -63,7 +63,7 @@ function tierCopy(intensity: Intensity, teacherName: string): TierCopy {
         janitorTurn: 'The door at the end is humming again. I counted the days.',
         classmateFall: 'This is the page nobody reaches. I always tried to warn the next one.',
       };
-    case 2: // PG-13 — building dread, mild scares, no gore
+    case 2: // Creepy — building dread, mild scares, no gore
       return {
         b1Open: `But the hallway stretched a little longer every time I glanced back, and a cold draught followed me that had no open window to come from.`,
         b2Rise: `The lights in ${teacherName}'s room stuttered hard now, and down the corridor a shape kept just out of sight, matching my steps whenever I slowed.`,
@@ -78,7 +78,7 @@ function tierCopy(intensity: Intensity, teacherName: string): TierCopy {
         janitorTurn: 'The door at the end is humming again. I counted the days. It is close.',
         classmateFall: 'This is the page nobody reaches. I always tried to warn the next one.',
       };
-    case 3: // Mature / 18+ — genuinely frightening, chase, still no gore
+    case 3: // Scary — genuinely frightening, chase, still no gore
       return {
         b1Open: `But the hallway stretched out ahead of me, and when I ran for the far door it only slid further away while something heavy began to pace me from the dark.`,
         b2Rise: `The lights in ${teacherName}'s room cut out in long black gulps, and the boiler-room door at the end strained against its chain while its handle turned slowly on its own.`,
@@ -93,7 +93,7 @@ function tierCopy(intensity: Intensity, teacherName: string): TierCopy {
         janitorTurn: 'The door is humming louder. I counted the days wrong. This is the day.',
         classmateFall: 'This is the page nobody reaches alive. I always tried to warn the next one.',
       };
-    case 4: // R21 — real danger and harm, graphic fictional gore permitted
+    case 4: // Terrifying — real danger and harm, graphic fictional gore permitted
       return {
         b1Open: `But the hallway went dark mid-stride, and something tore the first scream out of a classmate before I even heard them fall.`,
         b2Rise: `Blood ran down the lockers in long bright lines and pooled across the toy-clean floor, and the boiler door split open to drag a wet, ragged shape back into the dark with it.`,
@@ -108,7 +108,7 @@ function tierCopy(intensity: Intensity, teacherName: string): TierCopy {
         janitorTurn: 'The door is wide now. I stopped counting the days. There is no point.',
         classmateFall: 'This is the page nobody survives. I always tried to warn the next one.',
       };
-    case 5: // Extreme R21 — maximal graphic fictional horror, a gut-punch
+    case 5: // The scariest — maximal graphic fictional horror, a gut-punch
     default:
       return {
         b1Open: `But the hallway split open like a wet mouth, the walls wept blood down over the bright toy bricks, and the first classmate was simply gone — a long red smear where they had stood.`,

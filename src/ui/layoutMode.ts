@@ -16,3 +16,42 @@ export type PhaseKind = 'empty' | 'loading' | 'offline' | 'error' | 'playing';
 export function modeForPhase(kind: PhaseKind): LayoutMode {
   return kind === 'loading' || kind === 'playing' ? 'play' : 'write';
 }
+
+/**
+ * THE DRAWERS (brief 02c): on the stage the cards live in two edge drawers,
+ * like a game HUD, and each mode opens the one drawer that covers the page it
+ * does NOT need:
+ *   write — the right page is blank, so the WRITE drawer opens over it; the
+ *           left drawer (school map + thoughts, Story Bank) stays closed.
+ *   play  — the story writes on the right page, so the write drawer closes and
+ *           the SCHOOL drawer opens over the left page, the map in view.
+ *   error / offline — the diary could not write: both drawers start closed so
+ *           the message on the book is the one thing in view; the write
+ *           handle still opens the write card.
+ * The ONE place the default is decided; the visitor's own open/close holds
+ * until this default next changes (AppShell, keyed on drawerKey).
+ */
+export type LeftDrawer = 'school' | 'bank' | null;
+export type RightDrawer = 'write' | null;
+
+export interface Drawers {
+  left: LeftDrawer;
+  right: RightDrawer;
+}
+
+/** The diary could not write a story: the book's message is the focus. */
+function isQuiet(phase?: PhaseKind): boolean {
+  return phase === 'error' || phase === 'offline';
+}
+
+export function drawersFor(mode: LayoutMode, phase?: PhaseKind): Drawers {
+  if (isQuiet(phase)) return { left: null, right: null };
+  return mode === 'write' ? { left: null, right: 'write' } : { left: 'school', right: null };
+}
+
+/** What the default depends on: when it changes, the visitor's choice resets
+ *  (so "Try again" after an error reopens the write card). A change between
+ *  loading and playing keeps the choice. */
+export function drawerKey(mode: LayoutMode, phase?: PhaseKind): string {
+  return `${mode}:${isQuiet(phase) ? 'quiet' : 'open'}`;
+}

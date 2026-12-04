@@ -6,7 +6,8 @@ import { CAST } from '../shared/cast';
 import type { MapEffect } from '../shared/timeline';
 import { MapCharacter } from './MapCharacter';
 import { Bloodstain, KaputEyes, LockedDoorCracks, RoomFlicker, Storm } from './EffectPrimitives';
-import { FOCUS_PAD, FULL_MAP, MIN_ZOOM, SLOT_REACH, cameraTransform, focusBox, focusRoomIds, type MapBox } from './mapFocus';
+import { labelBox, labelSizes } from './mapLabels';
+import { FOCUS_PAD, FULL_MAP, MIN_ZOOM, SLOT_REACH, cameraScale, cameraTransform, focusBox, focusRoomIds, type MapBox } from './mapFocus';
 
 const ASPECT = MAP_VIEWBOX.width / MAP_VIEWBOX.height;
 const room = (id: string) => MAP_ROOMS.find((r) => r.id === id)!;
@@ -182,8 +183,30 @@ describe('SLOT_REACH covers every drawing around a slot', () => {
     expect({ x, y, w, h }).toEqual({ x: r.x, y: r.y, w: r.w, h: r.h });
   });
 
-  it.each(CAST.map((c) => [c.name, c] as const))('%s: the character and its name', (_name, c) => {
-    const e = drawnExtent(<MapCharacter character={c} x={0} y={0} affected kaput drained={1} />);
-    expectWithinReach(e);
+  it.each(CAST.map((c) => [c.name, c] as const))('%s: the character (its label is checked against the frame below)', (_name, c) => {
+    const { container, unmount } = render(
+      <svg>
+        <MapCharacter character={c} x={0} y={0} affected kaput drained={1} />
+      </svg>,
+    );
+    const fo = container.querySelector('foreignObject')!;
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(fo.getAttribute(k)));
+    unmount();
+    expectWithinReach({ left: x, right: x + w, top: y, bottom: y + h });
+  });
+});
+
+describe('zoomed, each framed label (name + room line, scaled by 1 / the camera) stays inside the frame (02f item 8)', () => {
+  // 311: write mode; 242: play mode (the School panel's map is 280 tall).
+  it.each(CAST.flatMap((c) => [311, 242].map((px) => [c.name, px, c] as const)))('%s at %i px', (_n, px, c) => {
+    const room = MAP_ROOMS.find((r) => r.id === c.mapPositionId)!;
+    const slot = roomSlot(room);
+    const frame = focusBox([room.id]);
+    const k = cameraScale(frame);
+    const b = labelBox(c.name, labelSizes(px), room.name);
+    const top = slot.y + b.y;
+    expect(slot.x + b.x / k).toBeGreaterThanOrEqual(frame.x);
+    expect(slot.x - b.x / k).toBeLessThanOrEqual(frame.x + frame.w);
+    expect(top + b.h / k).toBeLessThanOrEqual(frame.y + frame.h);
   });
 });

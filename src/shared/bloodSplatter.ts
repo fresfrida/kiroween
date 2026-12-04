@@ -19,6 +19,10 @@
  *  - Same seed (the story title) => same splatter, so a replayed story bleeds
  *    the same way.
  *
+ * SCARS (brief 02e item 3): `scarPlan` is the second rule here. Every SAVED
+ * story leaves a few permanent drops in the page margins, seeded by its id, so
+ * the book ages with use and the drops never move between visits.
+ *
  * Coordinates are % of the PAGE AREA (the picture's gold page frame), x across
  * and y down, 0..100. Radii are % of the page width.
  */
@@ -27,7 +31,8 @@ import { effectState } from './effectRules';
 import type { Intensity } from './timeline';
 
 export type DropKind = 'drop' | 'spray' | 'drip';
-export type DropTone = 'blood' | 'bright';
+/** 'dried': an old scar, browner and fainter than fresh --blood. */
+export type DropTone = 'blood' | 'bright' | 'dried';
 
 export interface Satellite {
   /** Offset from the drop centre, both axes in % of the page WIDTH. */
@@ -52,6 +57,8 @@ export interface Drop {
   satellites: Satellite[];
   /** For 'drip': how far it runs down, % of page height (0 otherwise). */
   dripLength: number;
+  /** A stable identity (scars: `<story id>:<n>`), so a drop keeps its node. */
+  key?: string;
 }
 
 export interface SplatterPlan {
@@ -96,6 +103,57 @@ export function splatterPlan({ intensity, beatsRevealed, seed }: SplatterInput):
     left: pageDrops(`${seed}|left`, state.strength, count),
     right: pageDrops(`${seed}|right`, state.strength, count),
   };
+}
+
+/** One saved story, as the scars need it. */
+export interface ScarStory {
+  id: string;
+  intensity: Intensity;
+}
+
+/** Extra clearance (% of page width) for a scar's ragged edge. */
+const SCAR_EDGE = 0.8;
+
+/** The most scar drops one page carries; past it the oldest drops go first. */
+export const SCAR_CAP = 30;
+
+/**
+ * The permanent drops the saved stories leave on the book. `stories` is newest
+ * first (as historyRepo.list() returns them). Each story leaves as many drops
+ * as its intensity (1 at level 1 .. 5 at level 5), alternating between the two
+ * pages from a seeded first page; where they land is seeded by the story id
+ * alone, so a drop never moves when other stories come or go. Every scar sits
+ * wholly in the page margin (never in the text column). The newest story's
+ * drops are fresh --blood; older ones are dried, browner and fainter with age.
+ * Each page keeps its newest SCAR_CAP drops.
+ */
+export function scarPlan(stories: readonly ScarStory[]): SplatterPlan {
+  const left: Drop[] = [];
+  const right: Drop[] = [];
+  stories.forEach((story, age) => {
+    const rand = mulberry32(hash(`scar|${story.id}`));
+    let onLeft = rand() < 0.5;
+    for (let n = 0; n < story.intensity; n++) {
+      (onLeft ? left : right).push(scarDrop(rand, age, `${story.id}:${n}`));
+      onLeft = !onLeft;
+    }
+  });
+  return { left: left.slice(0, SCAR_CAP), right: right.slice(0, SCAR_CAP) };
+}
+
+/** Fresh for the newest story; then dries, fading a little with every story after it. */
+export function scarLook(age: number): { tone: DropTone; opacity: number } {
+  if (age === 0) return { tone: 'blood', opacity: 0.8 };
+  return { tone: 'dried', opacity: round(Math.max(0.3, 0.62 - 0.03 * (age - 1))) };
+}
+
+function scarDrop(rand: () => number, age: number, key: string): Drop {
+  const r = round(0.9 + 0.9 * rand());
+  // The light rule: the whole drop inside the margin band, with room for the
+  // ragged edge (BloodSplatter's displacement filter) so none of it reaches
+  // the text column.
+  const { x, y } = marginPoint(rand, r + SCAR_EDGE, false);
+  return { x: round(x), y: round(y), r, kind: 'drop', satellites: [], dripLength: 0, key, ...scarLook(age) };
 }
 
 /** The first `count` drops of one page's deterministic sequence. */

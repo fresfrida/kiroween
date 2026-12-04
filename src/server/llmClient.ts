@@ -101,3 +101,78 @@ export async function callLlm(
   }
   return content;
 }
+
+/**
+ * STREAMING variant (brief 02e item 4): the same request with `stream: true`,
+ * yielding the model's text as it is written (the JSON arrives piece by piece;
+ * generateStoryStream finds each finished beat in it). The stub branch yields
+ * the stub JSON in a few pieces so the stream path is identical key-free.
+ * Throws on an upstream error before or during the stream; the key is never
+ * logged or returned.
+ */
+export async function* streamLlm(
+  messages: PromptMessage[],
+  entry: string,
+  intensity: Intensity,
+  opts: { signal?: AbortSignal } = {},
+): AsyncGenerator<string> {
+  const env = readEnv();
+
+  if (env.forceStub || env.apiKey === undefined) {
+    const text = JSON.stringify(stubStory(entry, intensity));
+    const PIECE = 64;
+    for (let i = 0; i < text.length; i += PIECE) yield text.slice(i, i + PIECE);
+    return;
+  }
+
+  if (env.provider !== 'openai') {
+    throw new Error(`Unsupported LLM_PROVIDER: ${env.provider}`);
+  }
+
+  const res = await fetch(`${env.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${env.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: env.model,
+      messages,
+      response_format: { type: 'json_object' },
+      temperature: 0.9,
+      max_tokens: 2500,
+      stream: true,
+    }),
+    signal: opts.signal,
+  });
+
+  if (!res.ok || !res.body) {
+    throw new Error(`LLM upstream error: ${res.status}`);
+  }
+
+  // Server-sent events: "data: {json}\n\n" per delta, then "data: [DONE]".
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      let chunk: { choices?: { delta?: { content?: string } }[] };
+      try {
+        chunk = JSON.parse(data) as typeof chunk;
+      } catch {
+        continue; // a partial or non-JSON keep-alive line: skip it
+      }
+      const piece = chunk.choices?.[0]?.delta?.content;
+      if (typeof piece === 'string' && piece.length > 0) yield piece;
+    }
+  }
+}

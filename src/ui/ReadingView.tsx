@@ -32,7 +32,7 @@
  * story plays; the reveal (shimmer/bloom) only runs for a playing story.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Intensity, MapEffect, Thought, Timeline } from '../shared/timeline';
 import { useStoryPlayback, type Playback } from '../playback/useStoryPlayback';
 import { useDiaryReveal } from '../playback/useDiaryReveal';
@@ -40,11 +40,12 @@ import { accumulate } from '../playback/DiaryWriter';
 import { useBookPages, type BookItem } from '../playback/useBookPages';
 import { PersonaDrawer } from '../playback/PersonaDrawer';
 import { BloodSplatter } from '../playback/BloodSplatter';
-import { splatterPlan } from '../shared/bloodSplatter';
+import { scarPlan, splatterPlan, type ScarStory } from '../shared/bloodSplatter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
-import { PageState } from './states';
+import { PageState, STATE_COPY } from './states';
 import type { StorySource } from '../data/storyApi';
+import { EntrySlotContext } from './useStageScale';
 
 /** What the open book is showing right now (one per App phase). */
 export type ReadingStatus = 'empty' | 'loading' | 'bank-loading' | 'offline' | 'error' | 'playing';
@@ -63,15 +64,31 @@ interface ReadingViewProps {
   source?: StorySource;
   /** In-theme note explaining an approximate Story-Bank match, if any. */
   note?: string;
+  /** The lead the visitor chose (brief 02f item 7): first in the thoughts when not speaking. */
+  leadId?: string;
   /** Lifts the active beat's map effects + thoughts up to the map region. */
-  onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[] }): void;
+  onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] }): void;
   /** The error message written on the page in the 'error' status. */
   message?: string;
   /** "Try again" on the page in the 'error' status. */
   onRetry?(): void;
+  /** A live story still streaming in (brief 02e): when playback has caught up,
+   *  the right page shows the diary still writing. */
+  streaming?: boolean;
+  /** The live story broke off after some beats: this in-theme line ends the
+   *  right page once the shown beats have played. */
+  broken?: string;
+  /** The saved stories, newest first: each leaves permanent drops in the page
+   *  margins (brief 02e item 3). Derived from the history every render. */
+  scars?: readonly ScarStory[];
+  /** The story just saved and still playing: its scars wait until playback
+   *  ends, then fade in once. */
+  freshScarId?: string;
 }
 
 const NOOP = () => {};
+const WRITING_KEY = '__writing';
+const BROKEN_KEY = '__broken';
 
 const SOURCE_LABEL: Record<StorySource, string> = {
   live: 'Live AI',
@@ -94,11 +111,25 @@ export function ReadingView({
   onBeatChange = NOOP,
   message,
   onRetry,
+  streaming = false,
+  broken,
+  scars,
+  freshScarId,
+  leadId,
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
+  // WRITE ON THE PAGE (brief 02d): on the stage in write mode the left page
+  // holds the entry text box (JournalForm portals it into this slot).
+  const entrySlot = useContext(EntrySlotContext);
+  const writeOnPage = entrySlot.active;
+  // Clicking anywhere on the left page puts the visitor in the text box.
+  const focusEntry = (e: MouseEvent<HTMLDivElement>) => {
+    if (!writeOnPage || (e.target instanceof Element && e.target.closest('textarea, button'))) return;
+    e.currentTarget.querySelector('textarea')?.focus();
+  };
   const story = status === 'playing' && timeline ? timeline : null;
-  const ownPlayback = useStoryPlayback(playback ? null : story);
+  const ownPlayback = useStoryPlayback(playback ? null : story, { streaming });
   const pb = playback ?? ownPlayback;
   // The magical -> sinister reveal belongs to a story arriving; a waiting book
   // just shows the static soak for the dial's level (no shimmer per dial turn).
@@ -107,13 +138,22 @@ export function ReadingView({
   const lineCount = beat?.diaryLines.length ?? 0;
   const thoughtsRevealed = pb.isSurprise || pb.revealedLines >= lineCount;
 
-  // Feed the map region with this beat's effects + thoughts (one map on page).
+  // Every thought from the beats before this one, in story order: the
+  // thoughts panel keeps each character's latest (brief 02f item 6).
+  const earlierThoughts = useMemo(
+    () => (story && beat ? story.beats.slice(0, pb.index).flatMap((b) => b.thoughts) : []),
+    [story, beat, pb.index],
+  );
+
+  // Feed the map region with this beat's effects + thoughts (one map on page),
+  // and the thoughts panel with the earlier ones too.
   useEffect(() => {
     onBeatChange({
       mapEffects: beat?.mapEffects ?? [],
       thoughts: thoughtsRevealed ? beat?.thoughts ?? [] : [],
+      earlier: earlierThoughts,
     });
-  }, [onBeatChange, beat, thoughtsRevealed]);
+  }, [onBeatChange, beat, thoughtsRevealed, earlierThoughts]);
 
   // --- Pagination plumbing ------------------------------------------------
   // A resize tick reflows the pages when the book box changes size (container
@@ -150,6 +190,11 @@ export function ReadingView({
     text: l.text,
     variant: l.surprise ? 'surprise' : 'line',
   }));
+  // Streaming and caught up: the diary is still writing (the next beat is on
+  // its way). Broke off: the in-theme line ends the page. Both are paginated
+  // with the story so they never overflow the paper.
+  if (story && streaming && pb.waiting) rightItems.push({ key: WRITING_KEY, text: STATE_COPY.loading.title, variant: 'line' });
+  if (story && broken && pb.atEnd) rightItems.push({ key: BROKEN_KEY, text: broken, variant: 'line' });
 
   const left = useBookPages(leftItems, leftBodyRef, resizeTick);
   const right = useBookPages(rightItems, rightBodyRef, resizeTick);
@@ -187,6 +232,13 @@ export function ReadingView({
     () => (story ? splatterPlan({ intensity, beatsRevealed, seed: story.title }) : null),
     [story, intensity, beatsRevealed],
   );
+  // Scars: every saved story's permanent drops. The story just saved keeps its
+  // own until its playback ends.
+  const holdFresh = Boolean(freshScarId && story && !pb.atEnd);
+  const scarDrops = useMemo(
+    () => (scars?.length ? scarPlan(holdFresh ? scars.filter((s) => s.id !== freshScarId) : scars) : null),
+    [scars, holdFresh, freshScarId],
+  );
   // The state copy written on the right page when no story is playing.
   const pageState = status === 'empty' || status === 'playing' ? null : status;
 
@@ -205,13 +257,6 @@ export function ReadingView({
         <p className="visually-hidden" aria-live="polite">
           {`The diary is ${reveal.soak.label} (level ${intensity}).`}
         </p>
-
-        {story && source && (
-          <p className="reading-view__meta">
-            <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
-            {note && <span className="reading-view__note">{note}</span>}
-          </p>
-        )}
 
         {/* On a NARROW book (phone portrait) only ONE leaf shows at a time; this
             control flips between the entry leaf and the story leaf. On a wide
@@ -262,6 +307,12 @@ export function ReadingView({
           />
           <span className="diary__soak diary__soak--left" aria-hidden="true" />
           <span className="diary__soak diary__soak--right" aria-hidden="true" />
+          {scarDrops && (
+            <>
+              <BloodSplatter side="left" drops={scarDrops.left} variant="scars" fresh={freshScarId} />
+              <BloodSplatter side="right" drops={scarDrops.right} variant="scars" fresh={freshScarId} />
+            </>
+          )}
           {splatter && (
             <>
               <BloodSplatter side="left" drops={splatter.left} />
@@ -269,20 +320,31 @@ export function ReadingView({
             </>
           )}
           {/* LEFT leaf — the date + the visitor's own plain entry. */}
-          <div className="diary__leaf diary__leaf--left">
+          {/* On the stage in write mode the date + the entry text box (the
+              visitor writes here); otherwise the date + the entry as written. */}
+          <div className="diary__leaf diary__leaf--left" data-writing={writeOnPage || undefined} onClick={focusEntry}>
             <span className="diary__corner diary__corner--tl" aria-hidden="true" />
             <span className="diary__corner diary__corner--bl" aria-hidden="true" />
-            <h3 className="diary__page-label">Your entry</h3>
+            <h3 className="diary__page-label" id="entry-page-label">Your entry</h3>
             <div className="diary__body" ref={leftBodyRef}>
-              {renderPage(left.pages[leftPage] ?? [], null)}
+              {writeOnPage ? (
+                <>
+                  <p className="diary__date">{diaryDate()}</p>
+                  <div className="diary__entry-slot" ref={entrySlot.setEl} />
+                </>
+              ) : (
+                renderPage(left.pages[leftPage] ?? [], null)
+              )}
             </div>
-            <PageFooter
-              page={leftPage}
-              total={left.pages.length}
-              onPrev={() => setLeftPage((p) => Math.max(0, p - 1))}
-              onNext={() => setLeftPage((p) => Math.min(left.pages.length - 1, p + 1))}
-              label="entry"
-            />
+            {!writeOnPage && (
+              <PageFooter
+                page={leftPage}
+                total={left.pages.length}
+                onPrev={() => setLeftPage((p) => Math.max(0, p - 1))}
+                onNext={() => setLeftPage((p) => Math.min(left.pages.length - 1, p + 1))}
+                label="entry"
+              />
+            )}
           </div>
 
           {/* CENTRE — the gold wire-o spiral, drawn in CSS. Decorative. */}
@@ -318,16 +380,29 @@ export function ReadingView({
 
         {story && (
           <>
-            <PlaybackControls
-              isPlaying={pb.isPlaying}
-              atEnd={pb.atEnd}
-              index={pb.index}
-              total={pb.total}
-              onPlay={pb.play}
-              onPause={pb.pause}
-              onSkip={pb.skip}
-            />
-            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
+            {/* THE DOCK (brief 02): on the stage one card under the pages holding
+                the source badge (+ note) and the playback controls. In the flow
+                the wrapper is layout-free (display: contents) and the badge
+                still shows above the book (CSS order), as before. */}
+            <div className="reading-view__dock">
+              {source && (
+                <p className="reading-view__meta">
+                  <Badge tone={source === 'bank' ? 'glow' : 'neutral'}>{SOURCE_LABEL[source]}</Badge>
+                  {note && <span className="reading-view__note">{note}</span>}
+                </p>
+              )}
+              <PlaybackControls
+                isPlaying={pb.isPlaying}
+                atEnd={pb.atEnd}
+                index={pb.index}
+                total={pb.total}
+                onPlay={pb.play}
+                onPause={pb.pause}
+                onSkip={pb.skip}
+                streaming={streaming}
+              />
+            </div>
+            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} earlier={earlierThoughts} leadId={leadId} />
           </>
         )}
       </section>
@@ -338,6 +413,22 @@ export function ReadingView({
 /** Render one page's items, animating only the freshest story line. */
 function renderPage(items: BookItem[], freshKey: string | null, reducedMotion = true) {
   return items.map((item) => {
+    if (item.key === WRITING_KEY) {
+      // Decorative here: the wait was announced once by the loading state.
+      return (
+        <p key={item.key} className="diary-writing" aria-hidden="true">
+          <span className="diary-writing__blot" />
+          {item.text}
+        </p>
+      );
+    }
+    if (item.key === BROKEN_KEY) {
+      return (
+        <p key={item.key} className="diary-broken" role="alert">
+          {item.text}
+        </p>
+      );
+    }
     const isFresh = !reducedMotion && item.key === freshKey;
     if (item.variant === 'surprise') {
       return (

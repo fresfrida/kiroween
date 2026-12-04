@@ -5,6 +5,118 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### With a lead, the other characters still think
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** with "Keep <Name> at the centre of the story to the end", the lead
+  was the only character thinking in 4 of 5 stories. The Owner's wording adds:
+  "but the other characters still have their own thoughts: at least three
+  different characters think in the story, and from beat 2 on each beat has at
+  least two thoughts." In 10 preview runs the lead had the first thought in 8,
+  and at least three characters thought in all 10.
+- **Trade-off:** longer stories: first words 2.3-7.1 s (was 2.3-3.3 s),
+  finished 10.3-18.3 s (was 7.9-11.3 s). 1 of 10 broke off mid-way.
+
+### Stories stream beat by beat (reverses "prompt-side ceiling over streaming")
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "latency to write the stories are quite high". Measured
+  live: 11.9 s from click to first words, 10.8 s of it waiting for the whole
+  story (gpt-4o-mini writes ~700 tokens; the prompt is ~1,600 tokens). The
+  route now streams newline-delimited JSON: every beat passes moderation, the
+  shared schema and `checkSafety` before it is written; the client plays from
+  beat 1 and saves only a fully validated story. First words: median 2.35 s
+  (10 preview runs).
+- **Reverses:** "Richer mini-chapter story vs. the serverless time budget"
+  below, which chose a prompt-side ceiling over streaming and said to revisit
+  "only if a chosen model proves slow".
+- **Trade-off:** more code on both ends (a JSON scanner, a stream reader). A
+  visitor who leaves mid-story does not abort the model call, so it runs to the
+  end (small extra cost).
+
+### A story that fails mid-way ends at its last good beat
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** with streaming, a later beat that fails the gate used to break the
+  story on screen (about 1 in 7). The Owner chose "2: End at last good scene":
+  the server sends `done` with `truncated: true`, and the client saves the
+  shorter story. Each gate failure logs `[story-gate] <code>` (no story text) so
+  the cause can be found in the Vercel logs.
+- **Trade-off:** a cut story may lose its finale.
+
+### Edge drawers over a full-bleed book; the entry is written on the page
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner on the card layouts: "i can't read the words... can we
+  have like a drawer for the cards?" and "your entry here?". The book fills the
+  stage; School / Story Bank (left) and the write controls (right) are drawers
+  that open from edge handles, and the entry textarea sits on the left page.
+- **Reverses:** "Write mode and play mode" (side panels beside the book) and
+  the cards-around-the-book layout of R17. The write/play rule stays; it now
+  decides which drawer is open.
+- **Trade-off:** a drawer covers part of a page while open; the visitor closes it
+  with the handle, "×", Esc or "Back to the story".
+
+### Three type roles matched to the cover art
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "please ensure fonts are harmonized with the rest of our
+  hero graphics". Cinzel for labels, buttons and names; the book serif for
+  sentences; Caveat only for diary writing. `--font-ui` now points at the book
+  serif, so no system sans is left.
+- **Trade-off:** Cinzel capitals take more width; some labels sit one step down
+  the type scale.
+
+### Intensity: plain ladder names on screen; every tier toned up in the prompt
+- **Date:** 2026-12-04
+- **Status:** final (names TENTATIVE copy)
+- **Reason:** the Owner: "we don't need to label 5 extreme 21" and "the
+  intensity. all can be tone up". On screen: Eerie, Creepy, Scary, Terrifying,
+  The scariest. In the prompt (`INTENSITY_RULES`): level 1 now has one real
+  scare, 2 real scares and a presence, 3 menace and a near-miss; 4 and 5 stay
+  graphic. Below level 4 the prompt names the words `checkSafety` rejects, so
+  fewer beats fail the gate.
+- **Trade-off:** none to safety: the gore floor (level 4) and the word lists in
+  `src/server/safety.ts` are unchanged and still code-enforced.
+
+### The visitor chooses who leads the story
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "we always start with Mr Veyle ... we should be able to
+  choose who comes first". The write drawer offers the six characters or
+  "Surprise me" (random, client side). The request carries an optional
+  `leadCharacterId`, checked against the cast on the server; the prompt names
+  the lead from `CAST`, never from request text. Story Bank ignores it.
+- **Trade-off:** one more choice on the write drawer; the default needs none.
+
+### Blood builds up across stories
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "for the blood, i would like it to keep on adding
+  randomly the more the stories are built". `scarPlan` gives each saved story
+  as many margin drops as its intensity, seeded by its id, newest red and older
+  dried brown, at most 30 per page. It is derived from the history each render;
+  nothing new is stored.
+- **Trade-off:** margins only, so it never covers the text; the effect is subtle.
+
+### Map labels are the characters' names, as on the thought cards
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "in the school drawer, the characters are not the same
+  as our characters. can we ensure the label is the same." The overview showed
+  room names; the character names were ~3 px. Each figure now carries its
+  character's name in Cinzel capitals (~13 px at 1440x810), the room name only
+  when zoomed, and each thought card shows the same map sprite.
+- **Trade-off:** at a 1000x540 window the names scale to ~8.7 px.
+
+### LLM provider: OpenAI, gpt-4o-mini
+- **Date:** 2026-12-04
+- **Status:** final (supersedes "LLM provider / model / key: TBD" below)
+- **Reason:** reported by the Owner; set in Vercel env (`LLM_MODEL`), server-side
+  only.
+- **Trade-off:** a fast, cheap model; quality is held up by the prompt and the
+  safety gate.
+
 ### The UI is a picture book: the Owner's own art for the book, landing and map
 - **Date:** 2026-12-03
 - **Status:** final
@@ -42,7 +154,7 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ### Write mode and play mode
 - **Date:** 2026-12-03
-- **Status:** final
+- **Status:** final; the side panels were replaced by edge drawers on 2026-12-04 (see above)
 - **Reason:** the thoughts drawer was hidden under the write card. Writing
   (empty/error/offline) and watching (loading/playing) now each own the side
   panel (`modeForPhase` in `src/ui/layoutMode.ts`), with "Write another entry"
@@ -91,7 +203,7 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ### Richer "mini-chapter" story vs. the serverless time budget
 - **Date:** 2026-12-03
-- **Status:** final (for this build)
+- **Status:** reversed on 2026-12-04 by "Stories stream beat by beat" (above); the beat ceiling stays
 - **Reason:** owner feedback — the generated story was too short. The brevity
   was prompt wording + token budget, not a schema cap (the timeline schema has
   minimums only). Fix is prompt + token budget only, no schema/cast/map/UI
@@ -286,7 +398,7 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ### LLM provider / model / key: TBD
 - **Date:** 2026-12-02
-- **Status:** tentative — **owner to decide**
+- **Status:** superseded on 2026-12-04: OpenAI, gpt-4o-mini (above)
 - **Reason:** the build prompt says not to guess a provider; the choice depends
   on the owner's available key, cost and latency within the Vercel limit.
 - **Trade-off:** no story generation runs until this is chosen and configured via

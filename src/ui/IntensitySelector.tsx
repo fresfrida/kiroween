@@ -2,6 +2,7 @@
  * Intensity 1..5 selector with radio-group semantics (keyboard operable: arrow
  * keys move, space/enter select via native radios). Shows the chosen level's
  * label from the shared INTENSITY_LABELS — nothing else defines those words.
+ * Under the row, the two ends of the scale make it read as a ladder.
  */
 
 import type { Intensity } from '../shared/timeline';
@@ -40,6 +41,12 @@ export function IntensitySelector({ value, onChange }: IntensitySelectorProps) {
             </label>
           );
         })}
+      </div>
+      {/* The two ends of the ladder, under 1 and 5 (brief 02f item 5). Each
+          radio already names its own label, so this is for the eye only. */}
+      <div className="intensity__ends" aria-hidden="true">
+        <span>{INTENSITY_LABELS[1]}</span>
+        <span>{INTENSITY_LABELS[5]}</span>
       </div>
       <Badge tone={value >= 4 ? 'blood' : 'glow'} aria-live="polite">
         {value} · {INTENSITY_LABELS[value]}

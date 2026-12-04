@@ -16,6 +16,9 @@ export interface SafetyResult {
   ok: boolean;
   /** Short machine reason; never returned to the client. */
   reason?: string;
+  /** Shorter still, for the gate log (brief 02e D1): which rule fired, by the
+   *  rule's own pattern or effect kind. Never any story or entry text. */
+  code?: string;
 }
 
 /**
@@ -66,7 +69,7 @@ export function checkSafety(timeline: Timeline, intensity: Intensity): SafetyRes
   const text = collectText(timeline);
 
   for (const rx of BANNED_ANY_LEVEL) {
-    if (rx.test(text)) return { ok: false, reason: `banned content: ${rx.source}` };
+    if (rx.test(text)) return { ok: false, reason: `banned content: ${rx.source}`, code: `banned:${rx.source}` };
   }
 
   const rules = INTENSITY_RULES[intensity];
@@ -74,7 +77,7 @@ export function checkSafety(timeline: Timeline, intensity: Intensity): SafetyRes
   // Gore/graphic tone is only allowed from intensity 4 up.
   if (!rules.goreAllowed) {
     for (const rx of GORE_WORDS) {
-      if (rx.test(text)) return { ok: false, reason: `gore below intensity 4: ${rx.source}` };
+      if (rx.test(text)) return { ok: false, reason: `gore below intensity 4: ${rx.source}`, code: `gore:${rx.source}` };
     }
   }
 
@@ -85,7 +88,11 @@ export function checkSafety(timeline: Timeline, intensity: Intensity): SafetyRes
   for (const beat of timeline.beats) {
     for (const eff of beat.mapEffects) {
       if (!allowed.has(eff.effect)) {
-        return { ok: false, reason: `effect "${eff.effect}" not allowed at intensity ${intensity}` };
+        return {
+          ok: false,
+          reason: `effect "${eff.effect}" not allowed at intensity ${intensity}`,
+          code: `effect:${eff.effect}@${intensity}`,
+        };
       }
     }
   }

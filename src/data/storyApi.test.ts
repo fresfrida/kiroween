@@ -112,3 +112,15 @@ describe('generateStory fallback', () => {
     if (!r.ok) expect(r.message).toBe(message);
   });
 });
+
+describe('generateStory lead (brief 02f item 7)', () => {
+  it('sends leadCharacterId with the request only when one is given', async () => {
+    const f = mockFetch(200, validTimeline());
+    vi.stubGlobal('fetch', f);
+    await generateStory('I went to class.', 2, httpStoryProvider, { leadCharacterId: 'classmate' });
+    await generateStory('I went to class.', 2, httpStoryProvider);
+    const bodies = vi.mocked(f).mock.calls.map((c) => JSON.parse(String((c as unknown as [string, RequestInit])[1].body)));
+    expect(bodies[0]).toEqual({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'classmate' });
+    expect(bodies[1]).toEqual({ entry: 'I went to class.', intensity: 2 });
+  });
+});

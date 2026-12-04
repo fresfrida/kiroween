@@ -9,12 +9,12 @@
  * reduced-motion gate in effects.css.
  */
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReadingView } from './ReadingView';
 import { diarySoak } from '../shared/diarySoak';
 import { CAST } from '../shared/cast';
-import { splatterPlan } from '../shared/bloodSplatter';
+import { scarPlan, splatterPlan } from '../shared/bloodSplatter';
 import type { Intensity, Timeline } from '../shared/timeline';
 
 function timelineWithThought(): Timeline {
@@ -244,6 +244,27 @@ describe('ReadingView — the open book in every status (R17)', () => {
     expect(screen.getByRole('group', { name: /story playback/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /their thoughts/i })).toBeInTheDocument();
   });
+
+  it('puts the source badge (+ note) and the playback controls in one dock, after the book (brief 02)', () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <ReadingView status="playing" timeline={timelineWithThought()} intensity={3} entry="hi" source="bank" note="the closest saved story (approximate match)." />,
+    );
+    const dock = container.querySelector('.reading-view__dock') as HTMLElement;
+    expect(dock).not.toBeNull();
+    expect(within(dock).getByText('Story Bank')).toBeInTheDocument();
+    expect(within(dock).getByText('the closest saved story (approximate match).')).toBeInTheDocument();
+    expect(within(dock).getByRole('group', { name: /story playback/i })).toBeInTheDocument();
+    // The per-leaf pagers stay on their pages, never in the dock.
+    expect(dock.querySelector('.diary__pager')).toBeNull();
+    const book = container.querySelector('.diary__book') as HTMLElement;
+    expect(book.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('has no dock while the book waits for a story', () => {
+    const { container } = render(<ReadingView status="empty" intensity={2} />);
+    expect(container.querySelector('.reading-view__dock')).toBeNull();
+  });
 });
 
 describe('ReadingView — the photo book (brief 01c)', () => {
@@ -295,5 +316,69 @@ describe('ReadingView — blood splatter on the pages (brief 01 Part B)', () => 
       expect(container.querySelector('.blood-splatter')).toBeNull();
       unmount();
     }
+  });
+});
+
+describe('ReadingView — a live story streaming in (brief 02e)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('under reduced motion, a caught-up streaming story shows the static "writing back" line, decorative (announced once by the loading state)', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={2} streaming />);
+    const writing = container.querySelector('.diary__leaf--right .diary-writing') as HTMLElement;
+    expect(writing).toHaveTextContent('the diary is writing back…');
+    expect(writing).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.diary__leaf--right')).toHaveTextContent('Dear diary, today began.');
+  });
+
+  it('the loading state before beat 1 is a polite status (one announcement)', () => {
+    stubReducedMotion(true);
+    render(<ReadingView status="loading" intensity={2} />);
+    expect(screen.getByRole('status')).toHaveTextContent('the diary is writing back…');
+  });
+
+  it('a story that broke off ends the right page with the in-theme line', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView timeline={timelineWithThought()} intensity={2} broken="The ink ran dry." />);
+    expect(container.querySelector('.diary-writing')).toBeNull();
+    expect(within(container.querySelector('.diary__leaf--right') as HTMLElement).getByRole('alert')).toHaveTextContent('The ink ran dry.');
+  });
+});
+
+
+describe('ReadingView — scars from the saved stories (brief 02e item 3)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const scars = [
+    { id: 'new', intensity: 3 as Intensity },
+    { id: 'old', intensity: 2 as Intensity },
+  ];
+  const scarNodes = (c: HTMLElement) => c.querySelectorAll('svg.blood-splatter--scars g.blood-scar').length;
+
+  it('shows every saved story\'s drops in every mode, even while the book waits', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="empty" intensity={1} scars={scars} />);
+    const plan = scarPlan(scars);
+    expect(scarNodes(container)).toBe(plan.left.length + plan.right.length);
+    // At level 1 there is no story splatter, but the scars stay.
+    const { container: playing } = render(<ReadingView timeline={timelineWithThought()} intensity={1} scars={scars} />);
+    expect(scarNodes(playing)).toBe(5);
+    expect(playing.querySelector('g.blood-drop')).toBeNull();
+  });
+
+  it('clean pages with no saved stories', () => {
+    const { container } = render(<ReadingView status="empty" intensity={2} scars={[]} />);
+    expect(container.querySelector('.blood-splatter--scars')).toBeNull();
+  });
+
+  it('the story just saved keeps its drops until its playback ends, then they fade in once', async () => {
+    stubReducedMotion(true);
+    const story = timelineWithThought();
+    const { container, rerender } = render(<ReadingView timeline={story} intensity={2} scars={scars} freshScarId="new" streaming />);
+    // Still playing (more may arrive): only the older story's drops.
+    expect(scarNodes(container)).toBe(2);
+    expect(container.querySelector('.blood-scar--fresh')).toBeNull();
+    rerender(<ReadingView timeline={story} intensity={2} scars={scars} freshScarId="new" />);
+    await waitFor(() => expect(scarNodes(container)).toBe(5), { timeout: 4000 });
+    expect(container.querySelectorAll('g.blood-scar--fresh').length).toBe(3);
   });
 });

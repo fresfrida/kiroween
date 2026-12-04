@@ -58,4 +58,44 @@ describe('useStoryPlayback', () => {
     expect(result.current.index).toBe(0);
     expect(result.current.total).toBe(1);
   });
+
+  it('streaming: shows line 1 at once, waits on the last arrived beat, then resumes when the next lands (brief 02e)', async () => {
+    const b1 = { id: 'b1', diaryLines: ['l1', 'l2'], thoughts: [], mapEffects: [] };
+    const b2 = { id: 'b2', diaryLines: ['l3'], thoughts: [], mapEffects: [] };
+    const one: Timeline = { title: 'T', beats: [b1], affectedCharacterIds: [] };
+    const two: Timeline = { title: 'T', beats: [b1, b2], affectedCharacterIds: [] };
+    const { result, rerender } = renderHook(({ t, streaming }) => useStoryPlayback(t, { storyKey: 'k', streaming }), {
+      initialProps: { t: one, streaming: true },
+    });
+    // The first line shows without the usual LINE_MS wait.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.revealedLines).toBe(1);
+    // Caught up with the only arrived beat: waiting, not ended, still playing.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(result.current.index).toBe(0);
+    expect(result.current.waiting).toBe(true);
+    expect(result.current.atEnd).toBe(false);
+    expect(result.current.isPlaying).toBe(true);
+    // Beat 2 lands (same story key): playback keeps its place and carries on.
+    rerender({ t: two, streaming: true });
+    expect(result.current.revealedLines).toBe(2);
+    for (let i = 0; i < 10 && result.current.index < 1; i++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+    }
+    expect(result.current.index).toBe(1);
+    // The story is complete: it ends normally.
+    rerender({ t: two, streaming: false });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(result.current.atEnd).toBe(true);
+    expect(result.current.waiting).toBe(false);
+  });
 });
+
