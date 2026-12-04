@@ -725,6 +725,17 @@ body {
 .intensity__num { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
 .intensity__option.is-selected { background: var(--toy-red); border-color: var(--blood-bright); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--toy-red) 40%, transparent); }
 .intensity__option:focus-within { outline: 3px solid var(--glow); outline-offset: 2px; }
+/* The two ends of the scale, under 1 and 5: small Cinzel caps (02f item 5). */
+.intensity__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-block: calc(-1 * var(--space-1)) var(--space-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-small);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+}
 
 /* ---- Reading view: the diary (open spiral book), centred below the map ----
  * The reading view is the DIARY alone — the school map is its own region above

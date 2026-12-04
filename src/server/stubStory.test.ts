@@ -31,12 +31,15 @@ describe('stubStory (film-rating ladder)', () => {
     }
   });
 
-  it('carries the film-rating label in the title', () => {
-    expect(stubStory(ENTRY, 1).title).toContain('G');
-    expect(stubStory(ENTRY, 5).title).toContain('Extreme R21');
+  it('carries the intensity label in the title, never a film rating', () => {
+    expect(stubStory(ENTRY, 1).title).toContain('Eerie');
+    expect(stubStory(ENTRY, 5).title).toContain('The scariest');
+    for (const level of [1, 2, 3, 4, 5] as const) {
+      expect(stubStory(ENTRY, level).title).not.toMatch(/\bG\b|PG-13|R21|18\+/);
+    }
   });
 
-  it('keeps tier 1 (G) free of gore words', () => {
+  it('keeps tier 1 (Eerie) free of gore words', () => {
     const text1 = allText(ENTRY, 1).toLowerCase();
     expect(text1).not.toMatch(/blood|gore|gutt|dismember|mutilat/);
   });

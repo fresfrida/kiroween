@@ -32,18 +32,18 @@ export {
 import type { Intensity } from './timelineSchema.js';
 
 /**
- * The single source for intensity labels. The five levels are a film-rating
- * ladder that escalates the horror ceiling: G (gentle) .. extreme R21 (maximal
- * graphic fictional horror). The UI reads the label for the chosen level from
- * here; nothing else defines these words. The ladder raises how scary/graphic
- * the horror may get — it never loosens the hard safety limits in prompt.ts.
+ * The single source for intensity labels: a plain ladder of how scary the story
+ * gets, Eerie .. The scariest (brief 02f item 5, TENTATIVE copy). The UI reads
+ * the label for the chosen level from here; nothing else defines these words.
+ * The ladder raises how scary/graphic the horror may get — it never loosens the
+ * hard safety limits in prompt.ts.
  */
 export const INTENSITY_LABELS: Readonly<Record<Intensity, string>> = {
-  1: 'G',
-  2: 'PG-13',
-  3: 'Mature 18+',
-  4: 'R21',
-  5: 'Extreme R21',
+  1: 'Eerie',
+  2: 'Creepy',
+  3: 'Scary',
+  4: 'Terrifying',
+  5: 'The scariest',
 } as const;
 
 /**
