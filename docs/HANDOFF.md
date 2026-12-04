@@ -250,6 +250,6 @@ the whole codebase.
   errors. Live is R20 (`main` `39ba844`).
 - **Continuing in Kiro (from 2026-12-05):** the Owner continues the work in
   Kiro. The open tasks are at the top of the Backlog in `docs/KANBAN.md`
-  (the thought card layout, AI story quality; "Skip animation" is removed).
+  (the map faces and names, AI story quality; "Skip animation" is removed).
 - **Briefs and reports** for R18-R20 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.
