@@ -2321,3 +2321,72 @@ body {
 :is(.region-bank, .bank__panel) .bank__count { min-width: calc(var(--fs-hint) * 1.6); height: calc(var(--fs-hint) * 1.6); }
 /* The dock: its row rhythm is the item gap. */
 .app-shell[data-layout='stage'] .reading-view__dock { gap: var(--panel-gap-item); }
+
+/* ---- 04b: THE COMPACT LEAD ROW (Owner: "Compact portrait row") ----
+   Decided ONCE, here: where the 12 screen px floor lifts the stage panel base
+   above its 16 design px (stage scale < 12 / (16 x 0.85) = 0.882, i.e. a
+   window under 1271 px wide or 715 px tall), the drawer cannot fit its body at
+   full size. There the six chips + "Surprise me" become ONE row of seven round
+   portraits; each name stays the radio's accessible label (visually hidden,
+   never display:none), and the chosen one shows on the "Who leads tonight?"
+   row, right-aligned, in the Intensity badge's look and slot. At 1280 x 800
+   and larger nothing changes; the flow layout never matches (stage only). */
+@media (max-width: 1270px), (max-height: 714px) {
+  .app-shell[data-layout='stage'] .region-write .lead-picker { position: relative; }
+  .app-shell[data-layout='stage'] .region-write .lead-picker > .field__label { line-height: var(--panel-badge-h); }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option,
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option:last-child {
+    /* static: the chosen name anchors to the fieldset, not its chip */
+    position: static;
+    grid-column: auto;
+    flex-direction: column;
+    justify-content: center;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+  }
+  /* The label still toggles its radio; the input no longer needs to cover the chip. */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option input { inset: auto; width: 1px; height: 1px; }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option .char-chip,
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option:last-child .char-chip {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  /* Every name: the visually-hidden pattern (still the radio's label). */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* The chosen name: on the label row, right-aligned, the badge's look
+     (.badge + .badge--glow, TYPE ROLES capitals). */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option.is-selected .lead-picker__name {
+    bottom: 100%;
+    right: 0;
+    width: auto;
+    height: var(--panel-badge-h);
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--fs-hint);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--glow);
+    background: var(--surface-raised);
+    border: 1px solid var(--glow);
+    border-radius: 999px;
+    box-shadow: var(--glow-ring);
+  }
+}
