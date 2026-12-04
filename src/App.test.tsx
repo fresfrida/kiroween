@@ -136,7 +136,11 @@ describe('App — write mode and play mode', () => {
     expect(shell).toHaveAttribute('data-mode', 'write');
     expect(container.querySelector('#drawer-write')).toHaveAttribute('data-drawer', 'open');
 
-    fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
+    const back = screen.getByRole('button', { name: /back to the story/i });
+    // The same control as the left drawers' (brief 12 B1): the pill, not a link.
+    expect(back).toHaveClass('back-to-story');
+    expect(back.textContent).not.toContain('←');
+    fireEvent.click(back);
     expect(shell).toHaveAttribute('data-mode', 'play');
     expect(screen.getByRole('group', { name: 'Their thoughts' })).toBeInTheDocument();
     expect(produceStory).toHaveBeenCalledTimes(1);

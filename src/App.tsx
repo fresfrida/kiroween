@@ -36,6 +36,7 @@ import { modeForPhase } from './ui/layoutMode';
 import { PersonaDrawer } from './playback/PersonaDrawer';
 import { STATE_COPY } from './ui/states';
 import { useReducedMotion } from './playback/useReducedMotion';
+import { BackToStory } from './ui/BackToStory';
 
 /** The visitor's raw entry rides every post-submit phase so the LEFT page keeps it. */
 type Phase =
@@ -307,9 +308,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           {/* Changed their mind: back to the story still in the book (play mode,
               the thoughts panel) without submitting. Clears the same one flag. */}
           {writeAgain && phase.kind === 'playing' && (
-            <button type="button" className="write-card__back" onClick={() => setWriteAgain(false)}>
-              ← Back to the story
-            </button>
+            <BackToStory onClick={() => setWriteAgain(false)} />
           )}
           <ModeToggle value={mode} onChange={setMode} disabled={pending} />
           <JournalForm

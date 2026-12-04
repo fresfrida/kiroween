@@ -224,24 +224,39 @@ body {
 /* The write card's content keeps the region's own flex layout (the wrapper is
    only there so play mode can hide the form without unmounting it). */
 .write-card:not([hidden]) { display: contents; }
-/* "Back to the story": a small text link at the top of the write card, shown
-   only after "Write another entry" while a story is still in the book. */
-.write-card__back {
+/* "Back to the story" (brief 02f item 1; ONE control since brief 12 B1,
+   BackToStory.tsx): a menu button, not a link. The drawer look everywhere: a
+   gold-bordered pill, "‹" chevron, Cinzel capitals; always the first thing at
+   the top-left of its panel (School, Story Bank, the write panel). */
+.back-to-story {
+  flex: none;
   align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  font-family: var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  font-family: var(--font-title);
   font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--glow);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--gilt-hi);
+  background: color-mix(in srgb, #000 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gilt) 45%, transparent);
+  border-radius: var(--radius);
   cursor: pointer;
+  transition: color var(--t-fast), border-color var(--t-fast);
 }
-.write-card__back:hover { color: var(--ink); }
-.write-card__back:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; border-radius: 2px; }
+.back-to-story__chevron { font-size: 1.4em; line-height: 1; margin-top: -0.1em; }
+.back-to-story:hover { color: #fff3c9; border-color: var(--gilt-hi); }
+.back-to-story:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+/* A 44 px target on touch and on the phone layout. */
+@media (pointer: coarse), (max-width: 759px) {
+  .back-to-story { min-height: 44px; }
+}
 .region-story { grid-area: story; justify-self: center; width: 100%; }
 .region-write { grid-area: write; justify-self: center; width: 100%; max-width: 48rem; }
 .region-map { grid-area: map; justify-self: center; width: 100%; max-width: min(48rem, 100%); }
@@ -356,32 +371,6 @@ body {
   .drawer-handle[aria-expanded='true'] { color: var(--gilt-hi); border-color: color-mix(in srgb, var(--gilt) 55%, transparent); }
   .drawer-handle:disabled { opacity: 0.5; cursor: not-allowed; }
   .drawer-handle:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
-  /* "Back to the story" (brief 02f item 1): the left panel's own close, at its
-     top, in the handles' Cinzel capitals. The open handle adds a small "×". */
-  .drawer-back {
-    flex: none;
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 32px;
-    margin-bottom: var(--space-2);
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-    font-family: var(--font-title);
-    font-size: var(--fs-small);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--gilt-hi);
-    background: color-mix(in srgb, #000 35%, transparent);
-    border: 1px solid color-mix(in srgb, var(--gilt) 45%, transparent);
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: color var(--t-fast), border-color var(--t-fast);
-  }
-  .drawer-back__chevron { font-size: 1.4em; line-height: 1; margin-top: -0.1em; }
-  .drawer-back:hover { color: #fff3c9; border-color: var(--gilt-hi); }
-  .drawer-back:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
   .drawer-handle__x { margin-top: var(--space-2); font-size: 1.15em; line-height: 1; writing-mode: horizontal-tb; }
   /* THE SCHOOL PANEL: the map on top, held to a height that leaves the thoughts
      room; the thoughts scroll under it (this beat's speakers are listed first,
@@ -517,7 +506,7 @@ body {
      layout-free here so the hint can lead the card (order). */
   .app-shell[data-layout='stage'] .region-write { bottom: auto; }
   .app-shell[data-layout='stage'] .region-write .journal-form { display: contents; }
-  .app-shell[data-layout='stage'] .region-write .write-card__back { order: -2; }
+  .app-shell[data-layout='stage'] .region-write .back-to-story { order: -2; }
   .app-shell[data-layout='stage'] .region-write .journal-form__hint { order: -1; margin: 0; }
   /* The left page while writing: under the label + date, the text box fills
      the rest of the page body and scrolls inside it (never past the paper). */
@@ -2178,7 +2167,6 @@ body {
    diary's writing in Caveat (--font-diary). */
 :is(
   .page-header__brand,
-  .write-card__back,
   .drawer-handle,
   .btn,
   .badge,
@@ -2274,7 +2262,7 @@ body {
   .persona-panel__status, .history__name, .history__empty
 ) { font-size: var(--fs-p); }
 :is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
-  .field__label, .lead-picker__name, .write-card__back, .drawer-back
+  .field__label, .lead-picker__name, .back-to-story
 ) { font-size: var(--fs-label); }
 :is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
   .field__hint, .mode-toggle__hint, .lead-picker__note, .intensity__ends, .badge, .reading-view__note,
@@ -2409,7 +2397,6 @@ body {
   padding-right: calc(var(--panel-card-pad) + var(--fs-panel) * 4.5);
 }
 .region-bank .history__action { top: var(--panel-gap-inner); right: var(--panel-gap-inner); }
-.drawer-back { margin-bottom: 0; }
 .app-shell[data-layout='stage'] .region-bank { gap: var(--panel-gap-item); }
 /* The count follows its text (it was a fixed rem circle). */
 :is(.region-bank, .bank__panel) .bank__count { min-width: calc(var(--fs-hint) * 1.6); height: calc(var(--fs-hint) * 1.6); }
