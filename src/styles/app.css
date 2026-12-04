@@ -858,6 +858,14 @@ body {
   letter-spacing: 0.08em;
   color: var(--ink-dim);
 }
+/* What levels 4-5 hold (brief 12 A4): one small, dim line under the ends,
+   always visible, the row's width. */
+.intensity__note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  color: var(--ink-dim);
+}
 
 /* ---- Reading view: the diary (open spiral book), centred below the map ----
  * The reading view is the DIARY alone — the school map is its own region above
@@ -2277,7 +2285,7 @@ body {
   .field__label, .lead-picker__name, .write-card__back, .drawer-back
 ) { font-size: var(--fs-label); }
 :is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
-  .field__hint, .mode-toggle__hint, .lead-picker__note, .intensity__ends, .badge, .reading-view__note,
+  .field__hint, .mode-toggle__hint, .lead-picker__note, .intensity__ends, .intensity__note, .badge, .reading-view__note,
   .playback-pos, .persona-card__face, .persona-card__tag, .bank__count, .history__date, .history__pill, .history__hide
 ) { font-size: var(--fs-hint); }
 :is(.region-write, .region-map, .region-bank) :is(.persona-panel__title, .bank__title) { font-size: var(--fs-head); }
@@ -2332,6 +2340,7 @@ body {
 }
 .region-write .intensity__row { gap: var(--panel-gap-item); margin-block: var(--panel-gap-item) var(--panel-gap-inner); }
 .region-write .intensity__ends { margin-block: 0; }
+.region-write .intensity__note { margin-block: var(--panel-gap-inner) 0; }
 .region-write .intensity__option { min-height: var(--panel-btn-h); }
 /* The lead line under the drawer's top belongs to Mode: the item gap. */
 .region-write .journal-form__hint { margin-bottom: calc(var(--panel-gap-item) - var(--panel-gap-own)); }

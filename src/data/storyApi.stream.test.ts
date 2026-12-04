@@ -49,6 +49,13 @@ describe('readStoryStream (brief 02e item 4)', () => {
     expect(r).toEqual({ ok: false, kind: 'broken', message: 'The ink ran dry.' });
   });
 
+  it('a retract error after beat 1 takes the shown beat down: a plain error (brief 12 A1)', async () => {
+    const r = await readStoryStream(
+      ndjson([{ title: 'T' }, { beat: beat(1) }, { error: true, message: 'The ink ran dry.', retract: true }]),
+    );
+    expect(r).toEqual({ ok: false, kind: 'error', message: 'The ink ran dry.' });
+  });
+
   it('a truncated done is a normal ending: the shortened story, validated, to be saved (brief 02e D1)', async () => {
     const r = await readStoryStream(
       ndjson([{ title: 'T' }, { beat: beat(1) }, { beat: beat(2) }, { done: true, truncated: true, affectedCharacterIds: [id], timing: {} }]),

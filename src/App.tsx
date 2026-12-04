@@ -182,10 +182,12 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     setEntries(repo.list());
     setActiveId(saved.id);
     setFreshScarId(saved.id);
-    // The full, validated story (same key: a streamed story keeps playing).
+    // The full, validated story (same key: a streamed story keeps playing). A
+    // Story Bank fallback gets its own key: it may replace a live beat the
+    // server took back (brief 12 A1), so it plays from the start.
     setPhase({
       kind: 'playing',
-      storyKey,
+      storyKey: saved.source === 'live' ? storyKey : crypto.randomUUID(),
       timeline: result.timeline,
       intensity,
       entry,

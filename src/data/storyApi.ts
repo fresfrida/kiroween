@@ -53,6 +53,8 @@ export interface StoryProvider {
 interface ServerErrorPayload {
   error: true;
   message?: string;
+  /** Streaming: the shown beat 1 was flagged after it was shown (brief 12). */
+  retract?: boolean;
 }
 
 function isServerErrorPayload(body: unknown): body is ServerErrorPayload {
@@ -163,7 +165,13 @@ export async function readStoryStream(body: ReadableStream<Uint8Array>, opts: Ge
     beats.length > 0 ? { ok: false, kind: 'broken', message } : { ok: false, kind: 'error', message };
 
   const handle = (line: StreamLine): StoryResult | null => {
-    if (isServerErrorPayload(line)) return fail(line.message ?? GENERIC_ERROR);
+    if (isServerErrorPayload(line)) {
+      // Brief 12 A1: the server's output moderation flagged a beat that was
+      // already shown. Take it down: the story becomes a plain error, as if no
+      // beat had arrived (the app then shows the error path, not the beats).
+      if (line.retract === true) beats.length = 0;
+      return fail(line.message ?? GENERIC_ERROR);
+    }
     if ('title' in line && typeof line.title === 'string') {
       title = line.title;
       return null;
