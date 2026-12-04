@@ -97,7 +97,7 @@ describe('App', () => {
 describe('App — write mode and play mode', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('goes to play mode with the story, and "Write another entry" returns to the form as left, focused', async () => {
+  it('goes to play mode with the story, and "New entry" returns to the form as left, focused', async () => {
     const { container } = render(<App repo={fakeRepo()} />);
     const shell = container.querySelector('.app-shell') as HTMLElement;
     expect(shell).toHaveAttribute('data-mode', 'write');
@@ -109,7 +109,7 @@ describe('App — write mode and play mode', () => {
     const panel = screen.getByRole('group', { name: 'Their thoughts' });
     expect(panel.querySelectorAll('.persona-card')).toHaveLength(6);
 
-    fireEvent.click(within(panel).getByRole('button', { name: /write another entry/i }));
+    fireEvent.click(within(panel).getByRole('button', { name: /^new entry$/i }));
     expect(shell).toHaveAttribute('data-mode', 'write');
     const entry = entryBox();
     expect(entry).toHaveValue('I went to class.');
@@ -118,7 +118,7 @@ describe('App — write mode and play mode', () => {
     expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
   });
 
-  it('"Back to the story" returns to play mode without submitting, and only shows after "Write another entry"', async () => {
+  it('"Back to the story" returns to play mode without submitting, and only shows after "New entry"', async () => {
     const { produceStory } = await import('./lib/produceStory');
     const { container } = render(<App repo={fakeRepo()} />);
     const shell = container.querySelector('.app-shell') as HTMLElement;
@@ -131,7 +131,7 @@ describe('App — write mode and play mode', () => {
     // jsdom's default window is landscape, so this is the stage: "Write another
     // entry" is the write drawer's handle (the panel's own button is CSS-hidden).
     const handle = container.querySelector('.drawer-handle[aria-controls="drawer-write"]') as HTMLButtonElement;
-    expect(handle).toHaveTextContent('Write another entry');
+    expect(handle).toHaveTextContent('New entry');
     fireEvent.click(handle);
     expect(shell).toHaveAttribute('data-mode', 'write');
     expect(container.querySelector('#drawer-write')).toHaveAttribute('data-drawer', 'open');
@@ -150,7 +150,7 @@ describe('App — write mode and play mode', () => {
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'play');
     const panel = screen.getByRole('group', { name: 'Their thoughts' });
-    expect(within(panel).getByRole('button', { name: /write another entry/i })).toBeDisabled();
+    expect(within(panel).getByRole('button', { name: /^new entry$/i })).toBeDisabled();
     expect(within(panel).getByRole('status')).toHaveTextContent(/writing back|searching/i);
   });
 });

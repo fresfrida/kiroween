@@ -37,7 +37,7 @@ export function PlaybackControls({
   const wasEnded = useRef(false);
   const ended = atEnd && Boolean(onWriteAgain);
   // Keyboard: when the story ends, focus lands on the primary action (only if
-  // focus was on the dock or nowhere); after "Read it again" it lands on Pause.
+  // focus was on the dock or nowhere); after "Read again" it lands on Pause.
   useEffect(() => {
     const active = document.activeElement;
     const free = !active || active === document.body || root.current?.contains(active);
@@ -51,11 +51,11 @@ export function PlaybackControls({
       {ended ? (
         <span className="playback-controls__end">
           <Button className="playback-controls__next" onClick={onWriteAgain}>
-            Write a new entry
+            New entry
           </Button>
           {onReplay && (
             <Button variant="ghost" onClick={onReplay}>
-              Read it again
+              Read again
             </Button>
           )}
         </span>

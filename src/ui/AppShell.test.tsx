@@ -137,7 +137,7 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(within(school).getByTestId('panel')).toBeInTheDocument();
     expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
     expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('kept text');
-    fireEvent.click(screen.getByRole('button', { name: 'Write another entry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New entry' }));
     expect(onWriteAgain).toHaveBeenCalledTimes(1);
   });
 
@@ -145,11 +145,11 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     withWindow(1440, 810);
     const onWriteAgain = vi.fn();
     const { unmount } = shell('play', { onWriteAgain });
-    fireEvent.click(screen.getByRole('button', { name: 'Write another entry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New entry' }));
     expect(onWriteAgain).toHaveBeenCalledTimes(1);
     unmount();
     shell('play', { onWriteAgain, writeAgainDisabled: true });
-    expect(screen.getByRole('button', { name: 'Write another entry' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'New entry' })).toBeDisabled();
   });
 
   it('a handle toggles its drawer and aria-expanded; the visitor choice holds until the mode changes', () => {

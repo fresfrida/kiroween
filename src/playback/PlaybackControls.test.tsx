@@ -51,10 +51,10 @@ describe('PlaybackControls at the end (R21-4)', () => {
 
   it('offers a primary new-entry action and a quieter read-again, and focuses the primary', () => {
     const { onWriteAgain, onReplay } = ended();
-    const primary = screen.getByRole('button', { name: 'Write a new entry' });
+    const primary = screen.getByRole('button', { name: 'New entry' });
     expect(document.activeElement).toBe(primary);
     fireEvent.click(primary);
-    fireEvent.click(screen.getByRole('button', { name: 'Read it again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
     expect(onWriteAgain).toHaveBeenCalledTimes(1);
     expect(onReplay).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /^Ended$/ })).toBeNull();
