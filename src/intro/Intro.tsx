@@ -8,7 +8,7 @@
  * plate just under the MY DIARY plate, and the three steps under that.
  * Over ~25 s the room CREEPS (CSS only, intro.css): the warm light fades to
  * about half, the edges darken, the photo greys and dims, it flickers twice and
- * a thin dark-red seep rises from the bottom, then it holds.
+ * blood runs DOWN from the top edge (BloodDrips, brief 09), then it holds.
  *
  * Click: the creep eases back to warm (~400 ms), the title, promise, button and
  * steps fade out with it, and the muted
@@ -49,6 +49,87 @@ export const PLAYBACK_RATE = 1.5;
 
 /** How many dust specks float in the idle state. Small, decorative. */
 const SPECK_COUNT = 14;
+
+/**
+ * The blood drips (brief 09 item 2), running DOWN from the top edge. Each run
+ * sits at x% across, is `len`% of the screen tall on a landscape screen and
+ * `lenP`% on a portrait one, and `w` times the base width. Runs over the title
+ * lockup (the left half, or the whole width in portrait) and near the Sound
+ * button stay short, so no blood crosses the text; the Enter plate sits at
+ * ~65% down, below the longest run (40%). The `fall` run drops a bead.
+ */
+const DRIPS: { x: number; len: number; lenP: number; w: number; fall?: boolean }[] = [
+  { x: 4, len: 4.5, lenP: 4, w: 0.9 },
+  { x: 15, len: 2.6, lenP: 2.4, w: 0.7 },
+  { x: 29, len: 3.8, lenP: 3, w: 0.85 },
+  { x: 43, len: 3, lenP: 2.4, w: 0.7 },
+  { x: 58, len: 21, lenP: 3.2, w: 1 },
+  { x: 67, len: 40, lenP: 5, w: 1.25, fall: true },
+  { x: 76, len: 13, lenP: 2.6, w: 0.85 },
+  { x: 84, len: 28, lenP: 4.5, w: 1.05 },
+];
+
+/** One blood drop: a rounded, heavier bead with a glint. */
+function Drop({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 20 24" aria-hidden="true">
+      <path d="M10 0C6 6 1 11 1 15.5a9 8.5 0 0 0 18 0C19 11 14 6 10 0Z" fill="url(#blood-drop)" />
+      <ellipse cx="6.6" cy="15" rx="1.6" ry="3" fill="#ffb4b4" opacity="0.35" />
+    </svg>
+  );
+}
+
+/** The blood layer: a band along the top edge joining the runs. Decorative. */
+function BloodDrips() {
+  return (
+    <div className="intro__seep" aria-hidden="true">
+      <svg className="intro__blood-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          {/* Across a run: a darker rim at each edge, deep arterial red inside. */}
+          <linearGradient id="blood-run" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#2e0103" />
+            <stop offset="0.22" stopColor="#5c0306" />
+            <stop offset="0.55" stopColor="#7d0b0f" />
+            <stop offset="0.82" stopColor="#5c0306" />
+            <stop offset="1" stopColor="#2e0103" />
+          </linearGradient>
+          <radialGradient id="blood-drop" cx="0.42" cy="0.62" r="0.62">
+            <stop offset="0" stopColor="#8a0f12" />
+            <stop offset="0.6" stopColor="#5c0306" />
+            <stop offset="1" stopColor="#2e0103" />
+          </radialGradient>
+          <linearGradient id="blood-band" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#3a0204" />
+            <stop offset="1" stopColor="#6a070b" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <svg className="intro__blood-band" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M0 0H1000V14C980 18 960 13 935 16C905 20 885 12 860 19C845 23 835 26 820 22C800 17 785 24 760 21C740 18 725 28 700 25C680 23 670 31 650 27C625 22 610 26 585 20C560 15 540 22 515 17C490 13 470 18 440 14C410 11 390 16 360 12C330 9 305 14 275 11C245 8 225 13 195 10C165 8 140 12 110 9C80 7 50 11 25 8C15 7 5 9 0 8Z"
+          fill="url(#blood-band)"
+        />
+        <path d="M0 4C200 6 420 3 640 7S900 5 1000 6" fill="none" stroke="#ff9c9c" strokeOpacity="0.22" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {DRIPS.map((d) => (
+        <div
+          key={d.x}
+          className="intro__drip"
+          style={{ ['--x' as string]: `${d.x}%`, ['--len' as string]: d.len, ['--len-p' as string]: d.lenP, ['--w' as string]: d.w }}
+        >
+          <svg className="intro__drip-run" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0H20C19 30 17 62 15.5 86L15 100H5L4.5 86C3 62 1 30 0 0Z" fill="url(#blood-run)" />
+            <path d="M6 2C5.2 30 6.4 60 7.2 96" fill="none" stroke="#ffb4b4" strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="intro__drip-end">
+            <Drop className="intro__drip-drop" />
+            {d.fall && <Drop className="intro__drip-fall" />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const POSTER_SRC = '/intro-open-poster.webp';
 const VIDEO_SRC = '/intro-open.mp4';
@@ -248,7 +329,7 @@ export function Intro({ onEnter, onDone }: IntroProps) {
       <div className="intro__sun" aria-hidden="true" />
       <div className="intro__tint" aria-hidden="true" />
       <div className="intro__vignette" aria-hidden="true" />
-      <div className="intro__seep" aria-hidden="true" />
+      <BloodDrips />
       <div className="intro__flicker" aria-hidden="true" />
 
       <div className="intro__dust" aria-hidden="true">

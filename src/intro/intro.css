@@ -96,29 +96,62 @@
   background: radial-gradient(120% 95% at 45% 52%, transparent 30%, rgba(6, 2, 4, 0.92) 100%);
   opacity: 0;
 }
-/* A dark-red seep rising from the bottom edge: an uneven top with a few longer
-   drips running up from it. */
+/* Blood running DOWN from the top edge (brief 09): a band along the top joins
+   6-8 viscous runs that narrow and end in a heavier rounded drop (Intro.tsx
+   BloodDrips). Dark arterial red with darker rims and a thin wet glint. At rest
+   (and under reduced motion) the drips are finished and still; with motion they
+   grow down during the creep (motion block below). Runs over the lockup and the
+   Sound button stay short; none reaches the Enter plate. */
 .intro__seep {
-  --seep: color-mix(in srgb, var(--blood) 88%, #000);
   position: absolute;
-  inset: auto 0 0 0;
-  height: 30%;
+  inset: 0;
   pointer-events: none;
-  background:
-    /* three longer drips */
-    radial-gradient(1.1% 96% at 23% 100%, var(--seep) 55%, transparent 100%),
-    radial-gradient(0.8% 78% at 57% 100%, var(--seep) 55%, transparent 100%),
-    radial-gradient(1.3% 88% at 81% 100%, var(--seep) 55%, transparent 100%),
-    /* the uneven top edge */
-    radial-gradient(16% 58% at 9% 100%, var(--seep) 40%, transparent 100%),
-    radial-gradient(12% 46% at 34% 100%, var(--seep) 40%, transparent 100%),
-    radial-gradient(18% 62% at 66% 100%, var(--seep) 40%, transparent 100%),
-    radial-gradient(11% 42% at 93% 100%, var(--seep) 40%, transparent 100%),
-    linear-gradient(to top, var(--seep) 0%, color-mix(in srgb, var(--seep) 60%, transparent) 22%, transparent 42%);
-  transform-origin: 50% 100%;
-  transform: scaleY(0);
-  opacity: 0;
+  opacity: 0.95;
 }
+.intro__blood-defs { position: absolute; width: 0; height: 0; }
+.intro__blood-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: clamp(16px, 4dvh, 38px);
+  transform-origin: 50% 0;
+}
+.intro__drip {
+  /* Declared here, where --len lives (a var resolves where it is declared). */
+  --len-e: var(--len);
+  position: absolute;
+  top: calc(clamp(16px, 4dvh, 38px) * 0.3);
+  left: var(--x);
+  width: calc(clamp(12px, 1.55vw, 28px) * var(--w));
+  height: calc(var(--len-e) * 1dvh);
+  translate: -50% 0;
+}
+.intro__drip-run {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 0;
+}
+/* Own compositor layers: the 25 s creep only moves them, never repaints. */
+.intro__blood-band,
+.intro__drip-run,
+.intro__drip-end { will-change: transform; }
+.intro__drip-end {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 150%;
+  transform: translate(-50%, calc(var(--len-e) * 1dvh));
+}
+.intro__drip-drop,
+.intro__drip-fall { display: block; width: 100%; height: auto; margin-top: -55%; }
+.intro__drip-fall { position: absolute; top: 0; left: 0; opacity: 0; }
+/* Portrait: the lockup spans the width near the top, so every run stays short. */
+@media (max-aspect-ratio: 4/5) {
+  .intro__drip { --len-e: var(--len-p); }
+}
+
 /* A dark veil that blinks three times during the creep (the light stutters). */
 .intro__flicker {
   position: absolute;
@@ -360,6 +393,11 @@
   .intro__tint,
   .intro__vignette,
   .intro__seep { transition: opacity 400ms ease, transform 400ms ease; }
+  /* The blood starts unspilled; it runs down during the creep (below). */
+  .intro__seep { opacity: 0; }
+  .intro__blood-band,
+  .intro__drip-run { transform: scaleY(0); transition: transform 400ms ease; }
+  .intro__drip-end { transform: translate(-50%, 0); transition: transform 400ms ease; }
 
   /* The creep (data-creep="on"): ~25 s, linear, then it holds. */
   .intro[data-creep='on'] {
@@ -379,9 +417,25 @@
     transition: opacity 25s ease-in;
   }
   .intro[data-creep='on'] .intro__seep {
-    opacity: 0.7;
+    opacity: 0.95;
+    transition: opacity 4s ease-out;
+  }
+  /* The band soaks in first, then the runs creep down slowly. */
+  .intro[data-creep='on'] .intro__blood-band {
     transform: scaleY(1);
-    transition: opacity 25s ease-in, transform 25s ease-in;
+    transition: transform 5s ease-out;
+  }
+  .intro[data-creep='on'] .intro__drip-run {
+    transform: scaleY(1);
+    transition: transform 22s cubic-bezier(0.3, 0, 0.6, 1) 2s;
+  }
+  .intro[data-creep='on'] .intro__drip-end {
+    transform: translate(-50%, calc(var(--len-e) * 1dvh));
+    transition: transform 22s cubic-bezier(0.3, 0, 0.6, 1) 2s;
+  }
+  /* One drop swells at the longest run's tip and falls, every 7 s. */
+  .intro[data-creep='on'] .intro__drip-fall {
+    animation: intro-drip-fall 7s ease-in 9s infinite;
   }
   /* Three stutters of the light, once, at ~7.5 s, ~14 s and ~21 s; the last is
      a deeper double stutter. */
@@ -422,6 +476,12 @@
     pointer-events: none;
   }
 
+  @keyframes intro-drip-fall {
+    0% { opacity: 0; transform: translateY(0) scale(0.4); }
+    45% { opacity: 1; transform: translateY(0) scale(1); }
+    62% { opacity: 1; transform: translateY(12%) scale(0.95, 1.12); }
+    100% { opacity: 1; transform: translateY(1200%) scale(0.85, 1.2); }
+  }
   @keyframes intro-flicker {
     0%, 100% { opacity: calc(var(--warm) * 1); }
     18% { opacity: calc(var(--warm) * 0.9); }
