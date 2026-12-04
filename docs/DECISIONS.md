@@ -5,6 +5,17 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### One-page story (reverses the length half of "Richer mini-chapter")
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "the feedback seems like the paragraphs are too long.
+  the story should be gory or creepy or scary within one journal and no need to
+  flip. otherwise people lose interest". A story is 3 beats of one short
+  sentence, each with its bold surpriseLine, under 60 words, title 2 to 5 words.
+  One right page holds about 65 words at the stage size; the phone leaf about
+  24, so the phone turns pages. In 10 preview runs all 10 fit one page.
+- **Trade-off:** less room for gore at levels 4-5; the phone takes 2 leaves.
+
 ### Reopened logs load like a save
 - **Date:** 2026-12-04
 - **Status:** final
@@ -236,7 +247,7 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ### Richer "mini-chapter" story vs. the serverless time budget
 - **Date:** 2026-12-03
-- **Status:** reversed on 2026-12-04 by "Stories stream beat by beat" (above); the beat ceiling stays
+- **Status:** reversed on 2026-12-04 by "Stories stream beat by beat" (above); the beat ceiling stays; length reversed on 2026-12-04 by "One-page story" (above)
 - **Reason:** owner feedback — the generated story was too short. The brevity
   was prompt wording + token budget, not a schema cap (the timeline schema has
   minimums only). Fix is prompt + token budget only, no schema/cast/map/UI

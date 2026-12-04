@@ -62,6 +62,8 @@ is the high-level view.
 - **05** (`fix/story-fixes`): a bold scariest line in every scene; all six
   characters think in every story; a reopened log loads like a save (drawers
   close, its own date).
+- **08** (`fix/one-page-story`): the story fits one diary page: 3 scenes, one
+  sentence each plus a bold line, under 60 words.
 
 ## Blocked
 

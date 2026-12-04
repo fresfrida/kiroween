@@ -45,15 +45,28 @@ describe('buildPrompt', () => {
     expect(INTENSITY_RULES[4].allowedEffects).toContain('kaputEyes');
   });
 
-  it('asks for a richer mini-chapter: 4–6 beats and paragraph diaryLines', () => {
-    const sys = buildPrompt('I went to class.', 3, CAST)[0].content;
-    expect(sys).toContain('MINI-CHAPTER');
-    expect(sys).toContain('4 to 6 beats');
-    expect(sys).toContain('narrative arc');
-    expect(sys).toContain('PARAGRAPH');
-    // The old "short story / at most 5 beats / short line" brevity cues are gone.
-    expect(sys).not.toContain('at most 5 beats');
-    expect(sys).not.toContain('each diary line short');
+  it('asks for a one-page story: 3 beats, one short sentence each, under 60 words (brief 08)', () => {
+    const lines = [
+      "- Write in the first-person diary voice. Each beat's diaryLines is ONE short",
+      '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
+      '  sentence (under 8 words).',
+      '- The whole story, surprise lines included, stays under 60 words, so it fits',
+      '  on one diary page. Every word must scare: no scene-setting filler.',
+    ].join('\n');
+    const ending = 'Write exactly 3 beats: open on the real entry, turn it wrong, then the gut-punch.\nThe title is 2 to 5 words.';
+    for (const lead of [undefined, 'classmate']) {
+      const sys = buildPrompt('I went to class.', 3, CAST, lead)[0].content;
+      if (lead) expect(sys).toContain('at the centre of the story');
+      expect(sys).toContain(lines);
+      expect(sys).toContain(ending);
+      expect(sys).toContain('      "diaryLines": [string]  // exactly ONE string: one short sentence\n      "surpriseLine": string,  // every beat\n');
+      expect(sys).not.toContain('"surpriseLine"?');
+      expect(sys).not.toContain('4 to 6 beats');
+      expect(sys).not.toContain('PARAGRAPH');
+      expect(sys).toContain("Turn the visitor's real journal entry into a short, sharp horror story —\nthree lines that visibly grow out of their actual entry —");
+      expect(sys).not.toContain('MINI-CHAPTER');
+      expect(sys).not.toContain('multi-paragraph');
+    }
   });
 
   it('names each tier by its feel (Eerie .. The scariest), never a film rating, in both messages (brief 02f item 4)', () => {
