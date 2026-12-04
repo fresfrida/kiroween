@@ -11,8 +11,9 @@ eyes, flickering rooms, a locked door cracking, a storm), and every character's
 inner thoughts are shown. Past entries are saved in the browser. The judged
 thing is the UI.
 
-- **Live (production):** https://my-horror-diary.vercel.app (`main`, R20,
-  `39ba844`, release PR #62); the old https://kiroween-gilt.vercel.app still works.
+- **Live (production):** https://my-horror-diary.vercel.app (`main` `aa587cb`:
+  R21, release PR #69, plus the README wording, PR #70); the old
+  https://kiroween-gilt.vercel.app still works.
 - Full product definition: `.kiro/steering/product.md`.
 
 ## What the visitor sees (current UI)
@@ -112,7 +113,10 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
    - moderation runs in parallel with the model call (OpenAI, `stream: true`,
      `LLM_MODEL` = gpt-4o-mini); nothing is written until it clears;
    - each finished beat is found by a JSON scanner, checked with the shared
-     schema and `checkSafety`, then written; the title waits for beat 1;
+     schema and `checkSafety` (which also fails links and addresses), and its
+     output moderation starts at once; beat 1 is written after the local gates
+     and dropped by the client if its moderation flags it; beats 2+ are written
+     only after their own moderation; the title waits for beat 1;
    - a failure before beat 1 retries once, silently; a failure after beats
      ends the story at its last good beat (`done` with `truncated: true`);
    - each gate failure logs one `[story-gate] <code>` line (no story text).
@@ -196,7 +200,8 @@ CI (GitHub Actions) runs lint, typecheck, test, build on Node 22.
   (before: 2.3-3.3 s and 7.9-11.3 s).
 - **Abandoned streams:** the client never aborts its fetch, so a story keeps
   generating after the visitor leaves (small cost).
-- **Moderation fails open** on a moderation error; the output gate still runs.
+- **Moderation fails open** on a moderation error (logged as
+  `[story-gate] moderation-unavailable`); the local output gate still runs.
 - **Intro video on iPhone:** muted inline autoplay is expected to work, and the
   fail-safe enters the app if it does not; not yet checked on a real iPhone.
 - **Browser zoom** does not enlarge the landscape stage (by design of the
@@ -248,11 +253,13 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `fix/landing` (`ca1c2c5`) on `dev` `27797d8`:
-  lint 0 errors / 3 warnings, 428/428 tests, build OK, app typecheck 17 known
-  errors. Live is R20 (`main` `39ba844`).
-- **Continuing in Kiro (from 2026-12-05):** the Owner continues the work in
-  Kiro. The open tasks are at the top of the Backlog in `docs/KANBAN.md`
-  (the map faces and names, AI story quality; "Skip animation" is removed; R21-4 adds placeholder end-of-story buttons in the dock).
+- **Last verified state:** `dev` with PRs #71 and #72 (`511cf2d`) plus the
+  docs: lint 0 errors / 3 warnings, 468/468 tests, build OK, app typecheck 17
+  known errors.
+- **R21 (built in Kiro, 2026-12-05):** "Skip animation" removed, faces-only
+  map at rest, the new story prompt (PR #65), "New entry" / "Read again" at the
+  end of a story (PR #68). Released to `main` in PR #69 (`0e806d8`).
+- **Git (2026-12-05):** only `main` and `dev` remain on GitHub; 35 merged or
+  superseded branches were deleted and PRs #4, #5 and #13 closed.
 - **Briefs and reports** for R18-R20 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.
