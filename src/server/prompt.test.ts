@@ -47,17 +47,21 @@ describe('buildPrompt', () => {
 
   it('asks for a one-page story: 3 beats, one short sentence each, under 60 words (brief 08)', () => {
     const lines = [
-      "- Write in the first-person diary voice. Each beat's diaryLines is ONE short",
-      '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
-      '  sentence (under 8 words).',
+      "- Write in the first-person diary voice, plain and matter-of-fact, like a",
+      '  real student writing down their day. Each beat\'s diaryLines is ONE short',
+      '  sentence (about 10 words). Each surpriseLine is one short sentence (under',
+      '  8 words): quiet and specific, never a shout.',
+    ].join('\n');
+    const wordCap = [
       '- The whole story, surprise lines included, stays under 60 words, so it fits',
-      '  on one diary page. Every word must scare: no scene-setting filler.',
+      '  on one diary page. No scene-setting filler.',
     ].join('\n');
     const ending = 'Write exactly 3 beats: open on the real entry, turn it wrong, then the gut-punch.\nThe title is 2 to 5 words.';
     for (const lead of [undefined, 'classmate']) {
       const sys = buildPrompt('I went to class.', 3, CAST, lead)[0].content;
       if (lead) expect(sys).toContain('at the centre of the story');
       expect(sys).toContain(lines);
+      expect(sys).toContain(wordCap);
       expect(sys).toContain(ending);
       expect(sys).toContain('      "diaryLines": [string]  // exactly ONE string: one short sentence\n      "surpriseLine": string,  // every beat\n');
       expect(sys).not.toContain('"surpriseLine"?');
@@ -205,5 +209,24 @@ describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
 
   it('an unknown id adds nothing (the schema refuses it earlier)', () => {
     expect(system('ghost')).toBe(system(undefined));
+  });
+});
+
+describe('buildPrompt writing rules (story quality)', () => {
+  it('bans naming the fear and stock horror images, and asks for one wrong concrete detail', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    for (const w of ['"fear"', '"dread"', '"scared"', '"chill"', '"terror"', '"lights flicker"', '"shadows loom"', '"whispers"']) {
+      expect(sys).toContain(w);
+    }
+    expect(sys).toMatch(/show, never name/);
+    expect(sys).toMatch(/ONE concrete, specific detail/);
+    expect(sys).toMatch(/Understate/);
+  });
+
+  it('keeps the shape rules: 3 beats, under 60 words, 2 to 5 word title', () => {
+    const sys = buildPrompt('x', 3, CAST)[0].content;
+    expect(sys).toContain('exactly 3 beats');
+    expect(sys).toContain('under 60 words');
+    expect(sys).toContain('2 to 5 words');
   });
 });
