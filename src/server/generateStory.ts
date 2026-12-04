@@ -124,18 +124,25 @@ export async function generateStory(
  *     strict keys, cast-id + effect cross-checks) and checkSafety (as a
  *     one-beat timeline with the title) before its line is written;
  *   - the title is held until beat 1 passes, so a failure before any beat is
- *     retried ONCE silently (as today); after a beat is out there is no retry:
- *     the error line ends the stream;
+ *     retried ONCE silently (as today); after a beat is out there is no retry;
  *   - at the end the WHOLE text is validated again (parseTimeline +
  *     checkSafety + the beat ceiling, and it must match what was streamed)
- *     before the done line, so the saved story is the full validated timeline.
+ *     before the done line, so the saved story is the full validated timeline;
+ *   - D1 (Owner, option 2): when a gate fails AFTER beats were written (a beat
+ *     fails, a 7th beat, the whole story is invalid or does not match), the
+ *     story ends at its last good beat: the written beats, checked once more
+ *     as one story with the schema + checkSafety, end with a done line marked
+ *     `truncated`, and the client saves that shorter story;
+ *   - every gate failure logs one `[story-gate] <code>` line (logGate).
  * ======================================================================== */
 
 /** One NDJSON line of the /api/story stream. */
 export type StreamLine =
   | { title: string }
   | { beat: Beat }
-  | { done: true; affectedCharacterIds: string[]; timing: StreamTiming }
+  /** `truncated`: the story ended at its last good beat (brief 02e D1); the
+   *  beats written so far ARE the story, and it is saved like any other. */
+  | { done: true; truncated?: true; affectedCharacterIds: string[]; timing: StreamTiming }
   | StoryError;
 
 /** Durations only (ms) — no model name, entry text or key, ever. */
@@ -233,20 +240,59 @@ function safeJson<T>(raw: string): T | undefined {
   }
 }
 
+/**
+ * Why the gate stopped a story, as a short code for the server log (brief 02e
+ * D1). Codes name a rule, never any entry or story text, key or model name.
+ */
+export type GateCode = 'schema' | `safety:${string}` | 'ceiling' | 'final-invalid' | 'mismatch' | 'upstream';
+
+/** One log line per gate failure: `[story-gate] <code>`. */
+export function logGate(code: string): void {
+  console.warn(`[story-gate] ${code}`);
+}
+
 /** A failure before any beat left: retry once, silently. */
-class BeforeFirstBeat extends Error {}
-/** A beat or the whole story failed after beats were shown: no retry. */
-class AfterBeats extends Error {}
+class BeforeFirstBeat extends Error {
+  constructor(readonly code: GateCode | 'no-title' | 'no-beats') {
+    super(code);
+  }
+}
+/** A beat or the whole story failed after beats were shown: no retry; the
+ *  story ends at its last good beat. */
+class AfterBeats extends Error {
+  constructor(readonly code: GateCode) {
+    super(code);
+  }
+}
 /** Moderation flagged the entry: nothing is written but the error. */
 class Flagged extends Error {}
 
 /** Validate one arrived beat with the shared schema + the safety gate. */
-function gateBeat(title: string, raw: string, intensity: TimelineRequest['intensity']): Beat | null {
+function gateBeat(title: string, raw: string, intensity: TimelineRequest['intensity']): { beat: Beat } | { code: GateCode } {
   const beat = safeJson<unknown>(raw);
   const one = timelineSchema.safeParse({ title, beats: [beat], affectedCharacterIds: [] });
-  if (!one.success) return null;
-  if (!checkSafety(one.data, intensity).ok) return null;
-  return one.data.beats[0];
+  if (!one.success) return { code: 'schema' };
+  const safety = checkSafety(one.data, intensity);
+  if (!safety.ok) return { code: `safety:${safety.code ?? 'unknown'}` };
+  return { beat: one.data.beats[0] };
+}
+
+/** The cast a shortened story touched: every character with a map effect in
+ *  the written beats, in first-seen order. */
+export function affectedBy(beats: readonly Beat[]): string[] {
+  return [...new Set(beats.flatMap((b) => b.mapEffects.map((e) => e.characterId)))];
+}
+
+/** The full story's own gate, split so the log can say which half failed. */
+function finalCheck(raw: string, intensity: TimelineRequest['intensity']): Timeline | GateCode {
+  let timeline: Timeline;
+  try {
+    timeline = parseTimeline(JSON.parse(raw));
+  } catch {
+    return 'final-invalid';
+  }
+  const safety = checkSafety(timeline, intensity);
+  return safety.ok ? timeline : `safety:${safety.code ?? 'unknown'}`;
 }
 
 /**
@@ -293,6 +339,8 @@ export async function generateStoryStream(
   let firstBeatMs: number | null = null;
   let attempts = 0;
 
+  const timing = (): StreamTiming => ({ moderationMs, firstBeatMs, totalMs: now() - t0, attempts });
+
   const attempt = async (msgs: PromptMessage[]): Promise<void> => {
     attempts += 1;
     const scanner = new TimelineScanner();
@@ -302,13 +350,15 @@ export async function generateStoryStream(
         if (written.length === 0) {
           // Nothing leaves before moderation has cleared the entry.
           if (await moderation) throw new Flagged();
-          if (scanner.title === undefined) throw new BeforeFirstBeat('beat before title');
+          if (scanner.title === undefined) throw new BeforeFirstBeat('no-title');
         }
-        const beat = written.length < MAX_BEATS ? gateBeat(scanner.title as string, raw, intensity) : null;
-        if (!beat) {
-          if (written.length === 0) throw new BeforeFirstBeat('first beat failed the gate');
-          throw new AfterBeats('a beat failed the gate');
+        if (written.length >= MAX_BEATS) throw new AfterBeats('ceiling');
+        const gated = gateBeat(scanner.title as string, raw, intensity);
+        if ('code' in gated) {
+          if (written.length === 0) throw new BeforeFirstBeat(gated.code);
+          throw new AfterBeats(gated.code);
         }
+        const { beat } = gated;
         if (written.length === 0) {
           title = scanner.title as string;
           firstBeatMs = now() - t0;
@@ -320,22 +370,27 @@ export async function generateStoryStream(
     }
     // The whole story, validated again, and it must be what was streamed.
     if (await moderation) throw new Flagged();
-    let full: Timeline;
-    try {
-      full = validateOutput(scanner.all, intensity);
-    } catch {
-      if (written.length === 0) throw new BeforeFirstBeat('invalid story');
-      throw new AfterBeats('invalid story');
+    const full = finalCheck(scanner.all, intensity);
+    if (typeof full === 'string') {
+      if (written.length === 0) throw new BeforeFirstBeat(full);
+      throw new AfterBeats(full);
     }
-    if (written.length === 0) throw new BeforeFirstBeat('no beats');
+    if (written.length === 0) throw new BeforeFirstBeat('no-beats');
     if (full.beats.length !== written.length || full.beats.length > MAX_BEATS || full.title !== title) {
-      throw new AfterBeats('story does not match what was streamed');
+      throw new AfterBeats('mismatch');
     }
-    emit({
-      done: true,
-      affectedCharacterIds: full.affectedCharacterIds,
-      timing: { moderationMs, firstBeatMs, totalMs: now() - t0, attempts },
-    });
+    emit({ done: true, affectedCharacterIds: full.affectedCharacterIds, timing: timing() });
+  };
+
+  /** A story that failed after beats were shown ends at its last good beat
+   *  (brief 02e D1): the written beats, checked once more as one story with the
+   *  shared schema and checkSafety, end with a truncated done line. */
+  const endAtLastGoodBeat = () => {
+    story.abort(); // stop the rest of the model's reply
+    const short = { title, beats: written, affectedCharacterIds: affectedBy(written) };
+    const ok = timelineSchema.safeParse(short);
+    if (!ok.success || !checkSafety(ok.data, intensity).ok) return emit(inThemeError());
+    emit({ done: true, truncated: true, affectedCharacterIds: short.affectedCharacterIds, timing: timing() });
   };
 
   try {
@@ -343,12 +398,22 @@ export async function generateStoryStream(
       await attempt(messages);
     } catch (e) {
       if (!(e instanceof BeforeFirstBeat) || story.signal.aborted) throw e;
+      logGate(`before-first-beat:${e.code}`);
       await attempt(retryMessages);
     }
-  } catch {
-    // Flagged, a beat that failed after others were shown, a second miss, an
-    // upstream or network error: the in-theme error line ends the stream.
-    emit(inThemeError());
+  } catch (e) {
+    if (e instanceof BeforeFirstBeat) logGate(`before-first-beat:${e.code}`);
+    if (e instanceof AfterBeats) {
+      logGate(e.code);
+      endAtLastGoodBeat();
+    } else {
+      // Flagged, a second miss before any beat, or an upstream / network
+      // error: the in-theme error line ends the stream. (An upstream drop
+      // after beats were shown is not a gate failure: the client keeps the
+      // beats and says the ink ran dry, and nothing is saved.)
+      if (!(e instanceof Flagged) && !(e instanceof BeforeFirstBeat) && !story.signal.aborted) logGate('upstream');
+      emit(inThemeError());
+    }
   } finally {
     opts.signal?.removeEventListener('abort', onAbort);
   }

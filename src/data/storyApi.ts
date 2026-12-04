@@ -18,7 +18,10 @@ import { MAX_BEATS, parseTimeline, timelineSchema } from '../shared/timeline';
 import { makeStubTimeline } from './stubStory';
 
 export type StoryResult =
-  | { ok: true; timeline: Timeline }
+  /** `truncated`: the server ended the story at its last good beat (brief 02e
+   *  D1); it is a normal ending. `unsaved`: such a shortened story did not pass
+   *  the full schema as one story, so it stays on the page and is NOT saved. */
+  | { ok: true; timeline: Timeline; truncated?: true; unsaved?: true }
   | { ok: false; kind: 'offline' | 'error'; message: string }
   /** The live story stopped AFTER some beats were shown (brief 02e): the shown
    *  beats stay on the page, the story is not saved, no Story Bank fallback. */
@@ -136,7 +139,7 @@ export const httpStoryProvider: StoryProvider = {
 type StreamLine =
   | { title: string }
   | { beat: unknown }
-  | { done: true; affectedCharacterIds: unknown }
+  | { done: true; truncated?: boolean; affectedCharacterIds: unknown }
   | ServerErrorPayload;
 
 /**
@@ -169,11 +172,17 @@ export async function readStoryStream(body: ReadableStream<Uint8Array>, opts: Ge
       return null;
     }
     if ('done' in line && line.done === true) {
+      const truncated = line.truncated === true;
       try {
         const timeline = parseTimeline({ title, beats, affectedCharacterIds: line.affectedCharacterIds });
         if (timeline.beats.length > MAX_BEATS) return fail();
-        return { ok: true, timeline };
+        return truncated ? { ok: true, timeline, truncated: true } : { ok: true, timeline };
       } catch {
+        // A story the server ended at its last good beat that does not pass as
+        // one story: its beats (each gated) stay with a normal ending, unsaved.
+        if (truncated && title !== undefined && beats.length > 0 && beats.length <= MAX_BEATS) {
+          return { ok: true, timeline: { title, beats: [...beats], affectedCharacterIds: [] }, truncated: true, unsaved: true };
+        }
         return fail();
       }
     }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHARACTER_IDS } from '../shared/cast';
 import type { Timeline } from '../shared/timeline';
 
@@ -45,10 +45,24 @@ async function run(input: unknown = { entry: 'I went to class.', intensity: 1 })
   return lines;
 }
 
+let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   mockedStream.mockReset();
   mockedFlagged.mockReset();
   mockedFlagged.mockResolvedValue(false);
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(() => warn.mockRestore());
+
+/** The gate codes logged during the run. */
+const codes = () => warn.mock.calls.map((c) => String(c[0]));
+
+/** A truncated done line (brief 02e D1). */
+const truncatedDone = (ids: string[]) => ({
+  done: true,
+  truncated: true,
+  affectedCharacterIds: ids,
+  timing: expect.objectContaining({ attempts: 1 }),
 });
 
 describe('TimelineScanner (finds each finished beat in the arriving text)', () => {
@@ -88,26 +102,66 @@ describe('generateStoryStream (brief 02e item 4)', () => {
     expect(lines).toHaveLength(5);
   });
 
-  it('a beat that fails the schema is never written; after beats the error line ends it (no retry)', async () => {
+  it('a beat that fails the schema is never written; the story ends at its last good beat (D1, no retry)', async () => {
     const t = story(3);
     const bad = { ...t, beats: [t.beats[0], { ...t.beats[1], mapEffects: [{ characterId: 'nobody', effect: 'flicker' }] }, t.beats[2]] };
     mockedStream.mockImplementation(pieces(JSON.stringify(bad)));
     const lines = await run();
-    expect(lines).toEqual([
-      { title: t.title },
-      { beat: t.beats[0] },
-      { error: true, message: expect.any(String) },
-    ]);
+    expect(lines).toEqual([{ title: t.title }, { beat: t.beats[0] }, truncatedDone([id])]);
     expect(mockedStream).toHaveBeenCalledTimes(1);
+    expect(codes()).toEqual(['[story-gate] schema']);
   });
 
-  it('a beat that fails checkSafety is never written (gore below intensity 4)', async () => {
+  it('a beat that fails checkSafety is never written (gore below intensity 4); the code names the pattern', async () => {
     const t = story(2);
     const unsafe = { ...t, beats: [t.beats[0], beat(2, 'There was blood on the floor.')] };
     mockedStream.mockImplementation(pieces(JSON.stringify(unsafe)));
     const lines = await run();
     expect(lines.some((l) => 'beat' in l && l.beat.id === 'beat-2')).toBe(false);
-    expect(lines.at(-1)).toEqual({ error: true, message: expect.any(String) });
+    expect(lines.at(-1)).toEqual(truncatedDone([id]));
+    expect(codes()).toEqual(['[story-gate] safety:gore:\\bblood(?:y|ied|stain)?\\b']);
+  });
+
+  it('a whole story that is invalid at the end ends at its last good beat (final-invalid)', async () => {
+    mockedStream.mockImplementation(pieces(JSON.stringify(story(2)) + ' trailing words'));
+    const lines = await run();
+    expect(lines.filter((l) => 'beat' in l)).toHaveLength(2);
+    expect(lines.at(-1)).toEqual(truncatedDone([id]));
+    expect(codes()).toEqual(['[story-gate] final-invalid']);
+  });
+
+  it('the shortened story derives affectedCharacterIds from the written beats\' effects', async () => {
+    const [a, b] = CHARACTER_IDS;
+    const t = story(3);
+    const two = {
+      ...t,
+      beats: [
+        { ...t.beats[0], mapEffects: [{ characterId: b, effect: 'flicker' as const }] },
+        { ...t.beats[1], mapEffects: [{ characterId: a, effect: 'flicker' as const }, { characterId: b, effect: 'flicker' as const }] },
+        beat(3, 'gore'),
+      ],
+      affectedCharacterIds: [a, b],
+    };
+    mockedStream.mockImplementation(pieces(JSON.stringify(two)));
+    const lines = await run();
+    expect(lines.at(-1)).toEqual(truncatedDone([b, a]));
+  });
+
+  it('reason codes are short and carry no entry or story text', async () => {
+    const entry = 'My secret school day with Ms Tan.';
+    const t = story(3, { title: 'The secret title' });
+    const bad = { ...t, beats: [t.beats[0], beat(2, 'Secret line with blood.'), t.beats[2]] };
+    mockedStream.mockImplementation(pieces(JSON.stringify(bad)));
+    await run({ entry, intensity: 1 });
+    mockedStream.mockImplementation(pieces('not json at all'));
+    await run({ entry, intensity: 2 });
+    const logged = codes();
+    expect(logged.length).toBeGreaterThan(0);
+    for (const line of logged) {
+      expect(line).toMatch(/^\[story-gate\] (schema|safety:\S+|ceiling|final-invalid|mismatch|upstream|before-first-beat:\S+)$/);
+      for (const secret of ['secret', 'Secret', 'Ms Tan', t.title, 'Dear diary', 'Thought']) expect(line).not.toContain(secret);
+    }
+    expect(logged).toContain('[story-gate] before-first-beat:final-invalid');
   });
 
   it('retries once, silently, when the story fails before any beat was written', async () => {
@@ -161,10 +215,11 @@ describe('generateStoryStream (brief 02e item 4)', () => {
     expect(mockedStream).not.toHaveBeenCalled();
   });
 
-  it('a 7th beat ends the stream (the beat ceiling)', async () => {
+  it('a 7th beat ends the story at beat 6 (the beat ceiling)', async () => {
     mockedStream.mockImplementation(pieces(JSON.stringify(story(7))));
     const lines = await run();
     expect(lines.filter((l) => 'beat' in l)).toHaveLength(6);
-    expect(lines.at(-1)).toEqual({ error: true, message: expect.any(String) });
+    expect(lines.at(-1)).toEqual(truncatedDone([id]));
+    expect(codes()).toEqual(['[story-gate] ceiling']);
   });
 });

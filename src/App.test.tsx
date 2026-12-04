@@ -245,6 +245,47 @@ describe('App — a live story streaming in (brief 02e)', () => {
   });
 });
 
+describe('App — a story ended at its last good beat (brief 02e D1)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('a truncated story is a normal ending: saved, and it replays from the Story Bank', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(async (_m, _e, _i, _d, _s, live) => {
+      live?.onPartial?.({ title: timeline.title, beats: timeline.beats });
+      return { ok: true, timeline, truncated: true, source: 'live' };
+    });
+    const repo = fakeRepo();
+    const { container } = render(<App repo={repo} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    await waitFor(() => expect(repo.list()).toHaveLength(1));
+    expect(repo.list()[0].timeline).toEqual(timeline);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(container.querySelector('.diary-broken')).toBeNull();
+    // Replays like any saved story.
+    fireEvent.click(screen.getByRole('button', { name: /reopen a test day at school/i }));
+    expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+    expect(container.querySelector('.diary-broken')).toBeNull();
+  });
+
+  it('an "unsaved" shortened story stays on the page with a normal ending and is not saved', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(async (_m, _e, _i, _d, _s, live) => {
+      live?.onPartial?.({ title: timeline.title, beats: timeline.beats });
+      return { ok: true, timeline, truncated: true, unsaved: true, source: 'live' };
+    });
+    const repo = fakeRepo();
+    const { container } = render(<App repo={repo} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    await waitFor(() => expect(container.querySelector('.diary-writing')).toBeNull());
+    expect(container.querySelector('.diary-broken')).toBeNull();
+    expect(repo.list()).toHaveLength(0);
+  });
+});
+
 describe('App — school map switch (VITE_SHOW_SCHOOL_MAP)', () => {
   afterEach(() => vi.unstubAllEnvs());
 

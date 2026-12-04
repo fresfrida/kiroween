@@ -123,6 +123,25 @@ describe('produceStory — Live AI mode', () => {
     await expect(savePromise).resolves.toBeUndefined();
   });
 
+  it('a shortened story that is "unsaved" is returned for the page but never saved to the store (brief 02e D1)', async () => {
+    const storeSave = vi.fn(async () => undefined);
+    const onSaved = vi.fn();
+    const r = await produceStory(
+      'live',
+      'x',
+      2,
+      deps({
+        live: async () => ({ ok: true, timeline: timeline('short'), truncated: true, unsaved: true }),
+        storeSave,
+        storeConfig: { baseUrl: 'https://store.example.test', key: 'test-only' },
+      }),
+      onSaved,
+    );
+    expect(r).toMatchObject({ ok: true, unsaved: true, source: 'live' });
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(storeSave).not.toHaveBeenCalled();
+  });
+
   it('with no store configured (v1), a live story spends no embed call and no save (brief 02e item 4f)', async () => {
     const embed = vi.fn(async (t: string) => stubEmbed(t));
     const storeSave = vi.fn(async () => undefined);

@@ -49,6 +49,25 @@ describe('readStoryStream (brief 02e item 4)', () => {
     expect(r).toEqual({ ok: false, kind: 'broken', message: 'The ink ran dry.' });
   });
 
+  it('a truncated done is a normal ending: the shortened story, validated, to be saved (brief 02e D1)', async () => {
+    const r = await readStoryStream(
+      ndjson([{ title: 'T' }, { beat: beat(1) }, { beat: beat(2) }, { done: true, truncated: true, affectedCharacterIds: [id], timing: {} }]),
+    );
+    expect(r).toEqual({ ok: true, truncated: true, timeline: { title: 'T', beats: [beat(1), beat(2)], affectedCharacterIds: [id] } });
+  });
+
+  it('a truncated story that fails as one story keeps its gated beats with a normal ending, marked unsaved', async () => {
+    const r = await readStoryStream(
+      ndjson([{ title: 'T' }, { beat: beat(1) }, { done: true, truncated: true, affectedCharacterIds: ['nobody'], timing: {} }]),
+    );
+    expect(r).toEqual({ ok: true, truncated: true, unsaved: true, timeline: { title: 'T', beats: [beat(1)], affectedCharacterIds: [] } });
+  });
+
+  it('a done line that is not marked truncated and fails validation is still never a story', async () => {
+    const r = await readStoryStream(ndjson([{ title: 'T' }, { beat: beat(1) }, { done: true, affectedCharacterIds: ['nobody'] }]));
+    expect(r).toEqual({ ok: false, kind: 'broken', message: expect.any(String) });
+  });
+
   it('a stream that ends without "done" is never saved', async () => {
     const r = await readStoryStream(ndjson([{ title: 'T' }, { beat: beat(1) }]));
     expect(r.ok).toBe(false);

@@ -187,7 +187,7 @@ export async function produceStory(
     // Render first, THEN save — fire-and-forget, never awaited here. With no
     // store configured (v1) there is nothing to save to, so no embed call is
     // spent on it (brief 02e item 4f).
-    if (d.storeConfig !== undefined) {
+    if (d.storeConfig !== undefined && !result.unsaved) {
       const savePromise = saveLiveStory(entry, intensity, { ok: true, timeline: result.timeline }, d);
       if (onLiveSaved) onLiveSaved(savePromise);
     }

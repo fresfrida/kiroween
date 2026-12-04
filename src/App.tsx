@@ -145,6 +145,12 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       );
       return;
     }
+    if (result.unsaved) {
+      // A shortened story that did not pass as one story (brief 02e D1): its
+      // beats stay with a normal ending; nothing is saved.
+      setPhase({ kind: 'playing', storyKey, timeline: result.timeline, intensity, entry, source: 'live' });
+      return;
+    }
     const saved: DiaryEntry = {
       id: crypto.randomUUID(),
       entry,
