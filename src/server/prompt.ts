@@ -124,7 +124,8 @@ function describeCast(cast: readonly Character[]): string {
 
 /**
  * The lead line (brief 02f item 7, Owner's wording from addendum 2; brief 02g:
- * the other characters keep their own thoughts, Owner's wording): the name
+ * the other characters keep their own thoughts, Owner's wording; brief 05:
+ * every character has at least one thought): the name
  * and id come from the server's cast, never
  * from request text. No line for an unknown or absent id.
  */
@@ -132,7 +133,7 @@ export function leadLine(cast: readonly Character[], leadId: string | undefined)
   const lead = leadId === undefined ? undefined : cast.find((c) => c.id === leadId);
   if (!lead) return [];
   return [
-    `The visitor chose ${lead.name} to lead this story. Beat 1 opens on ${lead.name}, and the first thought in beat 1 is ${lead.name}'s (characterId "${lead.id}"). Keep ${lead.name} at the centre of the story to the end, but the other characters still have their own thoughts: at least three different characters think in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.`,
+    `The visitor chose ${lead.name} to lead this story. Beat 1 opens on ${lead.name}, and the first thought in beat 1 is ${lead.name}'s (characterId "${lead.id}"). Keep ${lead.name} at the centre of the story to the end, but the other characters still have their own thoughts: every character has at least one thought in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.`,
   ];
 }
 
@@ -202,6 +203,8 @@ export function buildPrompt(
     '  the character says out loud (a nice teacher with a sinister thought).',
     '- Each thought is one short sentence (roughly 10–30 words) that hints at what',
     '  is coming without spoiling it.',
+    '- Every one of the six characters has at least one thought in the story, even a',
+    '  character the diary never mentions.',
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',

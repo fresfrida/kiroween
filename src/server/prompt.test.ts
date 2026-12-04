@@ -154,6 +154,22 @@ describe('buildPrompt story rules (brief 05)', () => {
       expect(lines[i + 2]).toBe('  ending — one line the diary did not mean to write.');
     }
   });
+
+  it('asks every one of the six characters to think, with or without a lead', () => {
+    const rule = [
+      '- Every one of the six characters has at least one thought in the story, even a',
+      '  character the diary never mentions.',
+    ];
+    for (const lead of [undefined, 'classmate']) {
+      const lines = buildPrompt('x', 3, CAST, lead)[0].content.split('\n');
+      const i = lines.indexOf(rule[0]);
+      expect(i).toBeGreaterThan(-1);
+      expect(lines[i + 1]).toBe(rule[1]);
+      // right after the thought-length rule
+      expect(lines[i - 1]).toBe('  is coming without spoiling it.');
+    }
+    expect(CAST).toHaveLength(6);
+  });
 });
 
 describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
@@ -162,7 +178,7 @@ describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
   it('with a lead, adds the exact line right after the cast list, the name from CAST', () => {
     const text = system('classmate');
     const line =
-      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end, but the other characters still have their own thoughts: at least three different characters think in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.';
+      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end, but the other characters still have their own thoughts: every character has at least one thought in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.';
     expect(text).toContain(line);
     const lines = text.split('\n');
     const castEnd = Math.max(...CAST.map((c) => lines.findIndex((l) => l.startsWith(`- id "${c.id}"`))));
