@@ -144,13 +144,13 @@ describe('buildPrompt', () => {
   });
 });
 
-describe('buildPrompt lead line (brief 02f item 7)', () => {
+describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
   const system = (lead?: string) => buildPrompt('I went to class.', 3, CAST, lead)[0].content;
 
   it('with a lead, adds the exact line right after the cast list, the name from CAST', () => {
     const text = system('classmate');
     const line =
-      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end. Beat ids are short labels: "beat-1", "beat-2", and so on.';
+      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end, but the other characters still have their own thoughts: at least three different characters think in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.';
     expect(text).toContain(line);
     const lines = text.split('\n');
     const castEnd = Math.max(...CAST.map((c) => lines.findIndex((l) => l.startsWith(`- id "${c.id}"`))));
