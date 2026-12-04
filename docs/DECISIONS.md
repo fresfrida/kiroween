@@ -5,6 +5,27 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### An update reloads only the idle title screen
+- **Date:** 2026-12-05
+- **Status:** final (narrows the 01j "reload only on the landing" rule)
+- **Reason:** the Owner: "many times when i click enter here, and the video
+  runs, it jerks and stopped". Reproduced: a new version taking over 2.1 s into
+  the opening video reloaded the page back to the title. The intro now counts
+  as idle only in its idle phase; and a video that stops advancing for 2.5 s
+  fades into the app.
+- **Trade-off:** a visitor who is mid-video when an update lands keeps the old
+  version until the next visit.
+
+### Landing blood runs down from the top
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "the blood on the landing page did not look like
+  blood", then "the drips looked very fake. can we make it a bit more
+  realistic" and chose "Improve drawn drips". An inline SVG of uneven, dark,
+  wet runs from the top edge with teardrop drops, clear of the title and
+  buttons; edge runs only on a phone; still under reduced motion.
+- **Trade-off:** drawn, not photo-real; not yet checked on a real iPhone.
+
 ### Portraits: normal by default, sinister when hit or thinking
 - **Date:** 2026-12-05
 - **Status:** final

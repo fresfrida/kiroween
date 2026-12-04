@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntroGate } from './IntroGate';
-import { PLAYBACK_RATE, SKIP_SEEK_MS, START_TIMEOUT_MS } from './Intro';
+import { PLAYBACK_RATE, SKIP_SEEK_MS, STALL_MS, START_TIMEOUT_MS } from './Intro';
 
 // App is heavy (story engine, map, fonts). The gate's job is only to swap Intro
 // -> App, so we stub App with a sentinel and assert the swap, not App's innards.
@@ -61,7 +61,11 @@ describe('IntroGate', () => {
     stubReducedMotion(false);
     render(<IntroGate />);
     expect(screen.getByRole('heading', { level: 1, name: 'My Horror Diary' })).toBeInTheDocument();
-    expect(screen.getByText('Write your school day. Six characters turn it into a horror story.')).toBeInTheDocument();
+    const promise = screen.getByText('Write your school day. Six characters turn it into a horror story.');
+    expect(promise).toBeInTheDocument();
+    // Brief 09 item 3: the second sentence starts on its own line, inside the same <p>.
+    expect(promise.tagName).toBe('P');
+    expect(promise.querySelector('br')).not.toBeNull();
     const steps = screen.getByRole('list');
     expect([...steps.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
       'Write your day',
@@ -213,5 +217,49 @@ describe('IntroGate — Skip', () => {
       vi.advanceTimersByTime(1000);
     });
     expect(intro()).toBeNull();
+  });
+
+  it('if the video freezes after it started, the visitor gets in with the fade after STALL_MS (brief 09)', () => {
+    stubReducedMotion(false);
+    vi.useFakeTimers();
+    render(<IntroGate />);
+    enter();
+    const v = video();
+    fireEvent.playing(v);
+    // It advances for a while: no exit.
+    for (let t = 1; t <= 8; t++) {
+      v.currentTime = t * 0.3;
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+    }
+    expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
+    // Then it stops moving (a network stall): not yet before STALL_MS ...
+    act(() => {
+      vi.advanceTimersByTime(STALL_MS - 250);
+    });
+    expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
+    // ... and at STALL_MS the app comes in with the plain fade, no frozen frame.
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(screen.getByTestId('app-root')).toBeInTheDocument();
+    expect(intro()?.getAttribute('data-phase')).toBe('leaving');
+  });
+
+  it('a video that keeps advancing is never cut by the stall watchdog', () => {
+    stubReducedMotion(false);
+    vi.useFakeTimers();
+    render(<IntroGate />);
+    enter();
+    const v = video();
+    fireEvent.playing(v);
+    for (let t = 1; t <= 24; t++) {
+      v.currentTime = t * 0.25;
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+    }
+    expect(screen.queryByTestId('app-root')).not.toBeInTheDocument();
   });
 });
