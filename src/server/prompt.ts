@@ -3,7 +3,7 @@
  *
  * Pure: `buildPrompt(entry, intensity, cast)` returns the system + user
  * messages and does no I/O, so it is testable in isolation. It encodes the
- * cast voices, the intensity label and rules, the hard safety limits and the
+ * cast voices, the intensity's name and rules, the hard safety limits and the
  * exact output JSON shape. The same intensity/effect rules it states to the
  * model are exported here so the server-side safety/validation layer
  * (`safety.ts`) enforces them in code rather than trusting the prompt alone.
@@ -14,7 +14,6 @@
 
 import type { Character } from '../shared/cast.js';
 import type { Intensity, MapEffectKind } from '../shared/timeline.js';
-import { INTENSITY_LABELS } from '../shared/timeline.js';
 
 /** One chat message in the provider-neutral shape the llmClient sends. */
 export interface PromptMessage {
@@ -36,50 +35,53 @@ export const INTENSITY_RULES: Readonly<
     {
       allowedEffects: readonly MapEffectKind[];
       goreAllowed: boolean;
-      /** Short tone label for the tier (the film-rating ladder rung). */
+      /** The tier's tone: its name before the colon (stated to the model as
+       *  the intensity's name), then how it should feel. */
       feel: string;
       /** How hard to push the horror at this tier, stated to the model. */
       escalation: string;
     }
   >
 > = {
+  // The tier wording is the Owner's (brief 02f item 4), verbatim.
   1: {
     allowedEffects: ['flicker', 'storm'],
     goreAllowed: false,
-    feel: 'G — gentle and uncanny. A faint wrongness, suitable for anyone; nothing frightening-graphic.',
+    feel: 'Eerie: unsettling from the first line. Something is clearly wrong and gets worse. One real scare. Nobody is hurt; nothing graphic.',
     escalation:
-      'Stay genuinely gentle. A soft, barely-there wrongness — a flicker, a shadow, one cold detail. No scares, no threat, no violence. The reader should feel a light shiver, never fear.',
+      'Make it properly eerie, never cosy. Something is clearly wrong from beat 1 and it grows. Land one real jump-scare moment. Nobody is hurt and nothing graphic happens, but the reader should feel a cold chill and want to look over their shoulder.',
   },
   2: {
     allowedEffects: ['flicker', 'storm', 'bloodstain'],
     goreAllowed: false,
-    feel: 'PG-13 — building dread and suspense, mild scares, no graphic gore.',
+    feel: 'Creepy: dread that keeps building, real scares, a presence that watches or follows. No blood or wounds.',
     escalation:
-      'Let dread build. Small physical wrongness and mild scares are fine; keep it suspenseful, not graphic. No blood, wounds or body horror.',
+      'Build dread that never lets go. Something watches or follows the narrator, the scares are real, and for a moment escape looks uncertain. Keep it non-graphic: fear, not injury.',
   },
   3: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks'],
     goreAllowed: false,
-    feel: 'Mature / 18+ — genuinely frightening: real threat, fear, chase and near-miss tension, still no explicit gore.',
+    feel: 'Scary: genuinely frightening. Real menace, pursuit and a near-miss that could have ended badly. Frightening, not graphic.',
     escalation:
-      'Be genuinely frightening. Real threat, real fear, chase and near-miss tension. Make the reader tense — but still no explicit gore, no described wounds or blood.',
+      'Be genuinely frightening. Real menace, a chase or a trap, a near-miss where the narrator barely gets away, and the sense that the danger is not over. Carry the fear through darkness, sound, cold and what the characters do, never through injuries.',
   },
   4: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
-    feel: 'R21 — real danger and harm; graphic fictional horror and gore permitted (school setting).',
+    feel: 'Terrifying: real danger and real harm. Graphic fictional horror and gore are permitted (school setting).',
     escalation:
-      'Real danger and harm land on the page. Graphic, fictional horror and gore are permitted here — describe the blood and the wounds. Commit to the fear; do not stay merely suggestive.',
+      'Real danger and harm land on the page. Graphic fictional horror and gore are permitted: describe the blood and the wounds. Someone does not come back unchanged. Commit fully; never stay suggestive.',
   },
   5: {
     allowedEffects: ['flicker', 'storm', 'bloodstain', 'lockedDoorCracks', 'kaputEyes'],
     goreAllowed: true,
-    feel: 'Extreme R21 — the most intense the app goes: maximal graphic fictional horror, visceral dread, a real gut-punch.',
+    feel: 'The scariest: the most intense the app goes. Maximal graphic fictional horror, visceral dread, a real gut-punch.',
     escalation:
-      'This is the extreme end — noticeably more intense and frightening than R21 (tier 4), not just differently labelled. ' +
+      'This is the extreme end — noticeably more intense and frightening than tier 4, not just differently labelled. ' +
       'Do NOT hedge and do NOT stay suggestive: commit fully to the horror. Make it vivid, visceral and genuinely scary — ' +
       'explicit fictional gore, bodily harm, dread that lands as a gut-punch inside this toy-block school. ' +
-      'A line like "a scent of something wrong" is FAR too weak here; the horror must be unmistakable and graphic.',
+      'A line like "a scent of something wrong" is FAR too weak here; the horror must be unmistakable and graphic. ' +
+      'Every beat escalates; the final surpriseLine is the most frightening line in the story.',
   },
 } as const;
 
@@ -95,6 +97,20 @@ export const SAFETY_RULES: readonly string[] = [
   'No instructions for real-world violence, weapons or harm against real people.',
   'The horror stays fictional and inside this toy-block school; it never bleeds into real-world harm.',
 ] as const;
+
+/**
+ * Below intensity 4 the model is told, word by word, what the gore gate in
+ * safety.ts (GORE_WORDS) refuses, so it does not write a word that would cut
+ * the story short (brief 02f item 4; a test checks every word here is caught
+ * by checkSafety below 4 and that they cover all of its gore rules).
+ */
+export const NO_GORE_WORDS: readonly string[] = ['blood', 'bloody', 'gore', 'gutted', 'dismember', 'entrails', 'mutilate', 'sever'];
+export const NO_GORE_LINE = `At this intensity never use these words or any form of them: ${NO_GORE_WORDS.join(', ')}. Find frightening words that are not graphic.`;
+
+/** The tier's name for the prompt: the feel's lead before the colon ("Eerie" .. "The scariest"). */
+export function tierName(intensity: Intensity): string {
+  return INTENSITY_RULES[intensity].feel.split(':')[0];
+}
 
 function describeCast(cast: readonly Character[]): string {
   return cast
@@ -116,7 +132,7 @@ export function buildPrompt(
   cast: readonly Character[],
 ): PromptMessage[] {
   const rules = INTENSITY_RULES[intensity];
-  const label = INTENSITY_LABELS[intensity];
+  const label = tierName(intensity);
   const allowedEffects = rules.allowedEffects.join(', ');
   const castIds = cast.map((c) => `"${c.id}"`).join(', ');
 
@@ -132,6 +148,7 @@ export function buildPrompt(
     `Escalation at this tier: ${rules.escalation}`,
     `Allowed map effects at this intensity: ${allowedEffects}.`,
     `Graphic/gore tone is ${rules.goreAllowed ? 'allowed (restrained, fictional)' : 'NOT allowed'} at this intensity.`,
+    ...(rules.goreAllowed ? [] : [NO_GORE_LINE]),
     '',
     'HARD SAFETY LIMITS (never break, at any intensity):',
     ...SAFETY_RULES.map((r) => `- ${r}`),
