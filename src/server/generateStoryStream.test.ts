@@ -241,3 +241,17 @@ describe('generateStoryStream lead (brief 02f item 7)', () => {
     expect(systemOf(1)).not.toContain('to lead this story');
   });
 });
+
+describe('generateStoryStream with repeated beat ids (02f)', () => {
+  it('a story whose beats share one id streams whole and ends normally, not truncated', async () => {
+    const t = story(3);
+    const same = { ...t, beats: t.beats.map((b) => ({ ...b, id: 'classmate' })) };
+    mockedStream.mockImplementation(pieces(JSON.stringify(same)));
+    const lines = await run();
+    expect(lines.filter((l) => 'beat' in l)).toHaveLength(3);
+    const done = lines.at(-1) as Extract<StreamLine, { done: true }>;
+    expect(done.done).toBe(true);
+    expect('truncated' in done).toBe(false);
+    expect(codes()).toEqual([]);
+  });
+});

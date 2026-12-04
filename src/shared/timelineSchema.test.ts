@@ -89,3 +89,11 @@ describe('timelineRequestSchema leadCharacterId (brief 02f item 7)', () => {
     }
   });
 });
+
+describe('beat ids (02f)', () => {
+  it('repeated beat ids parse: the schema does not require unique ids', () => {
+    const t = validTimeline();
+    const twice = { ...t, beats: [t.beats[0], { ...t.beats[0] }] };
+    expect(parseTimeline(twice).beats).toHaveLength(2);
+  });
+});
