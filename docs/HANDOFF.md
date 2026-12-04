@@ -11,8 +11,8 @@ eyes, flickering rooms, a locked door cracking, a storm), and every character's
 inner thoughts are shown. Past entries are saved in the browser. The judged
 thing is the UI.
 
-- **Live (production):** https://my-horror-diary.vercel.app (`main`, R18
-  `f140d93`); the old https://kiroween-gilt.vercel.app still works.
+- **Live (production):** https://my-horror-diary.vercel.app (`main`, R20,
+  release PR #62); the old https://kiroween-gilt.vercel.app still works.
 - Full product definition: `.kiro/steering/product.md`.
 
 ## What the visitor sees (current UI)
@@ -235,8 +235,8 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `feature/portraits` (`bd932e8`) on `dev` `3790301`:
-  lint 0 errors / 3 warnings, 422/422 tests, build OK, app typecheck 17 known
-  errors. Live is R18.
+- **Last verified state:** `fix/landing` (`ca1c2c5`) on `dev` `27797d8`:
+  lint 0 errors / 3 warnings, 428/428 tests, build OK, app typecheck 17 known
+  errors. Live is R20.
 - **Briefs and reports** for R18 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.
