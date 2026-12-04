@@ -187,6 +187,7 @@ export function buildPrompt(
     '  situation and details so the reader recognises their own day.',
     '- Middle beats raise the wrongness step by step (rising dread, then a turn',
     '  or climax). Each beat moves the story forward; do not restate the last.',
+    '- Every beat ends with a surpriseLine: that beat\'s single scariest sentence.',
     '- The final beat lands the climax, and its surpriseLine is the gut-punch',
     '  ending — one line the diary did not mean to write.',
     '',

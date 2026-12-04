@@ -144,6 +144,18 @@ describe('buildPrompt', () => {
   });
 });
 
+describe('buildPrompt story rules (brief 05)', () => {
+  it('asks for a surpriseLine (the scariest sentence) in every beat, then the gut-punch ending', () => {
+    for (const lvl of [1, 2, 3, 4, 5] as Intensity[]) {
+      const lines = buildPrompt('x', lvl, CAST)[0].content.split('\n');
+      const i = lines.indexOf("- Every beat ends with a surpriseLine: that beat's single scariest sentence.");
+      expect(i).toBeGreaterThan(-1);
+      expect(lines[i + 1]).toBe('- The final beat lands the climax, and its surpriseLine is the gut-punch');
+      expect(lines[i + 2]).toBe('  ending — one line the diary did not mean to write.');
+    }
+  });
+});
+
 describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
   const system = (lead?: string) => buildPrompt('I went to class.', 3, CAST, lead)[0].content;
 
