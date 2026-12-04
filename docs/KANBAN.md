@@ -6,14 +6,6 @@ is the high-level view.
 
 ## Backlog
 
-- **Map faces and names** (Owner: "the card is also a bit messy", then "i was
-  referring to this alignment"): on the School map at rest the portrait tokens
-  and name labels do not line up. Labels move on their own to avoid collisions
-  (`layoutLabels`, `src/map/SchoolMap.tsx:89`, `:195`) while the face stays put
-  (`src/map/MapCharacter.tsx:43-44`), and the round token sits in the old 72x101
-  figure box (`FIG_TOP`/`FIG_H`; `LABEL_TOP` 43 in `src/map/mapLabels.ts`). Make
-  face and name one unit, centred, one fixed gap; move whole units on a
-  collision.
 - **AI story quality** (Owner: "the AI stories are not as good as our story
   bank"): AI stories lean on cliches ("the lights flicker", "shadows loom")
   and name feelings ("dread", "fear"), where the bank stories use one concrete,
@@ -60,6 +52,8 @@ is the high-level view.
 - Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
   `/api/story` with stub-first client and hardening, map and effects, journal
   and reading UI, playback, PWA, Story Bank v1.
+- **Map faces and names** (R21-2): at rest the School map shows the six faces
+  only (names as `<title>`); names show when zoomed.
 - **R16 diary book** (PR #46).
 - **R17 diary stage** (PR #49 to `main`, live at https://kiroween-gilt.vercel.app).
 - **R18 cinematic book** (PR #50 into `dev`, `d27365a`):

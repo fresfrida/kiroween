@@ -73,9 +73,9 @@ thing is the UI.
   rooms in play. Each figure is the character's portrait in a round token
   (`public/portraits/<id>-normal|sinister.webp`, through the asset seam
   `src/assets/assetSource.tsx`; sinister when hit; the SVG figure is the
-  load-failure fallback), labelled with its character's name, exactly as
-  on the thought cards (Cinzel capitals, `src/map/mapLabels.ts`); the room name
-  shows under it only when the map zooms. Switch: `VITE_SHOW_SCHOOL_MAP`
+  load-failure fallback). At rest the map shows faces only (the name is the
+  figure's `<title>`); when the map zooms, each shows its name in Cinzel
+  capitals (`src/map/mapLabels.ts`) and the framed room's name under it. Switch: `VITE_SHOW_SCHOOL_MAP`
   (default on), read only in `src/lib/featureFlags.ts`.
 
 ## Architecture

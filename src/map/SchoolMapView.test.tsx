@@ -56,12 +56,12 @@ describe('the red edge', () => {
 });
 
 describe('one label per character (brief 02f item 8)', () => {
-  it('the overview shows the six names from CAST, no room plates', () => {
+  it('the overview shows six faces and no name text (names stay as titles), no room plates', () => {
     const c = draw([]);
     expect(c.querySelectorAll('.map-plate')).toHaveLength(0);
-    expect(Array.from(c.querySelectorAll('.map-character__name')).map((t) => t.textContent)).toEqual(CAST.map((ch) => ch.name));
+    expect(c.querySelectorAll('.map-character__name')).toHaveLength(0);
+    expect(Array.from(c.querySelectorAll('.map-character > title')).map((t) => t.textContent)).toEqual(CAST.map((ch) => ch.name));
     expect(c.querySelectorAll('.map-character__room')).toHaveLength(0);
-    for (const t of Array.from(c.querySelectorAll('.map-character__name'))) expect(t.getAttribute('font-family')).toBe('var(--font-title)');
   });
 
   it("zoomed, the framed room's name shows under its character's name, the label scaled by 1 / the camera's scale", () => {
