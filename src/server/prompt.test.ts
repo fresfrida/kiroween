@@ -259,10 +259,10 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(thoughtPlan(CAST, 'nurse')).toContain('beat 1: "nurse"');
   });
 
-  it('keeps cameos out of the diary text and bans vague reveals', () => {
+  it('weaves characters in only when they fit the entry and bans vague reveals', () => {
     const sys = buildPrompt('x', 3, CAST)[0].content;
-    expect(sys).toContain('never as cameos in the diary');
-    expect(sys).toContain('Another character appears');
+    expect(sys).toContain('only when they fit what the');
+    expect(sys).toContain('never force a random cameo');
     expect(sys).toContain('"something red"');
   });
 });
