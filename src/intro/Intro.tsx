@@ -51,80 +51,135 @@ export const PLAYBACK_RATE = 1.5;
 const SPECK_COUNT = 14;
 
 /**
- * The blood drips (brief 09 item 2), running DOWN from the top edge. Each run
- * sits at x% across, is `len`% of the screen tall on a landscape screen and
- * `lenP`% on a portrait one, and `w` times the base width. Runs over the title
- * lockup (the left half, or the whole width in portrait) and near the Sound
- * button stay short, so no blood crosses the text; the Enter plate sits at
- * ~65% down, below the longest run (40%). The `fall` run drops a bead.
+ * The blood drips (brief 09 item 2, made more lifelike in 09b), running DOWN
+ * from the top edge. Each run sits at x% across (`xP` on a portrait screen),
+ * is `len`% of the screen tall on a landscape screen and `lenP`% on a portrait
+ * one, `w` times the base width, drawn with path variant `v` (`flip` mirrors
+ * it). `ds` scales its drop; `dry` runs stop short with no drop. Runs over the
+ * title lockup and the Sound button stay short, so no blood crosses the text;
+ * the Enter plate sits at ~65% down, below the longest run. In portrait only
+ * the two edge runs are long. The `fall` run drops a bead (landscape only).
  */
-const DRIPS: { x: number; len: number; lenP: number; w: number; fall?: boolean }[] = [
-  { x: 4, len: 4.5, lenP: 4, w: 0.9 },
-  { x: 15, len: 2.6, lenP: 2.4, w: 0.7 },
-  { x: 29, len: 3.8, lenP: 3, w: 0.85 },
-  { x: 43, len: 3, lenP: 2.4, w: 0.7 },
-  { x: 58, len: 21, lenP: 3.2, w: 1 },
-  { x: 67, len: 40, lenP: 5, w: 1.25, fall: true },
-  { x: 76, len: 13, lenP: 2.6, w: 0.85 },
-  { x: 84, len: 28, lenP: 4.5, w: 1.05 },
+type Drip = { x: number; xP?: number; len: number; lenP: number; w: number; v: number; flip?: boolean; ds?: number; dry?: boolean; fall?: boolean };
+const DRIPS: Drip[] = [
+  { x: 3.5, xP: 2.6, len: 5, lenP: 42, w: 0.9, v: 0, ds: 0.9 },
+  { x: 12, len: 2.2, lenP: 2, w: 0.55, v: 1, dry: true },
+  { x: 27, len: 4, lenP: 2.6, w: 0.75, v: 2, flip: true, ds: 0.75 },
+  { x: 41, len: 2.8, lenP: 2.2, w: 0.6, v: 1, flip: true, dry: true },
+  { x: 56, len: 11, lenP: 3, w: 0.7, v: 2, dry: true },
+  { x: 62.5, len: 38, lenP: 3.6, w: 1.2, v: 0, fall: true, ds: 1.1 },
+  { x: 69, len: 19, lenP: 2.6, w: 0.8, v: 1, ds: 0.8 },
+  { x: 78, len: 29, lenP: 3, w: 1, v: 2, flip: true, ds: 1.15 },
+  { x: 85.5, xP: 97, len: 8, lenP: 36, w: 0.75, v: 0, flip: true, ds: 0.7 },
 ];
 
-/** One blood drop: a rounded, heavier bead with a glint. */
+/* Run outlines in a 20x100 box: a flared top, thin necks, a bulge where the
+   blood pools before the tip. Hand-varied so no two runs read the same. */
+const RUNS = [
+  'M0 0H20C15 3 13.4 8 13 15C12.4 27 11.6 38 11.2 49C10.9 58 12.6 66 12.1 75C11.7 83 14.6 88 14 94C13.5 99 11.2 100 10 100S6.6 98.6 6.2 94C5.8 88 8.2 83 7.9 75C7.5 66 8.9 59 8.6 49C8.3 38 7.2 27 6.6 15C6.2 8 4.6 3 0 0Z',
+  'M0 0H20C14 4 12.6 10 12.4 20C12.2 31 13.4 42 12.8 54C12.3 63 11 70 11.3 79C11.6 86 13.6 90 13.2 95C12.8 99 11 100 10 100S7 99 6.8 95C6.5 90 8.2 86 8.3 79C8.5 70 7.6 63 7.4 54C7.1 42 8 31 7.6 20C7.3 10 5.4 4 0 0Z',
+  'M0 0H20C16 2 14 6 13.2 13C12.2 22 12.8 30 12.2 40C11.7 48 10.6 55 10.9 64C11.2 74 13.8 80 14.3 88C14.8 95 12.4 100 10.2 100S5.4 96 5.8 89C6.2 81 8.6 74 8.6 64C8.6 55 8.8 48 8.4 40C8 30 7.8 22 6.9 13C6.3 6 4 2 0 0Z',
+];
+
+/** Small spatters just under the band: [x%, px below the band, size px]. */
+const SPATTERS: [number, number, number][] = [
+  [8, 6, 4],
+  [21, 3, 3],
+  [34, 9, 3.5],
+  [49, 4, 2.5],
+  [59.5, 12, 5],
+  [73, 7, 3],
+  [82, 14, 4.5],
+];
+
+/** One blood drop: a teardrop, heavier at the bottom, with one soft highlight. */
 function Drop({ className }: { className: string }) {
   return (
-    <svg className={className} viewBox="0 0 20 24" aria-hidden="true">
-      <path d="M10 0C6 6 1 11 1 15.5a9 8.5 0 0 0 18 0C19 11 14 6 10 0Z" fill="url(#blood-drop)" />
-      <ellipse cx="6.6" cy="15" rx="1.6" ry="3" fill="#ffb4b4" opacity="0.35" />
+    <svg className={className} viewBox="0 0 20 30" aria-hidden="true">
+      <g filter="url(#blood-tex)">
+        <path d="M10 0C9.4 6 3 12.5 3 20.5a7 7 0 0 0 14 0C17 12.5 10.6 6 10 0Z" fill="url(#blood-drop)" />
+      </g>
+      <ellipse cx="7.4" cy="20" rx="1.3" ry="2.2" fill="#e8b0a8" opacity="0.3" filter="url(#blood-soft)" />
     </svg>
   );
 }
 
-/** The blood layer: a band along the top edge joining the runs. Decorative. */
+/** The blood layer: a ragged band along the top edge, a few spatters below it,
+ *  and the runs. Decorative. */
 function BloodDrips() {
   return (
     <div className="intro__seep" aria-hidden="true">
       <svg className="intro__blood-defs" width="0" height="0" aria-hidden="true">
         <defs>
-          {/* Across a run: a darker rim at each edge, deep arterial red inside. */}
+          {/* Across a run: oxidised red, the edges thinner and translucent. */}
           <linearGradient id="blood-run" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#2e0103" />
-            <stop offset="0.22" stopColor="#5c0306" />
-            <stop offset="0.55" stopColor="#7d0b0f" />
-            <stop offset="0.82" stopColor="#5c0306" />
-            <stop offset="1" stopColor="#2e0103" />
+            <stop offset="0" stopColor="#2a0103" stopOpacity="0.5" />
+            <stop offset="0.24" stopColor="#3d0204" stopOpacity="0.9" />
+            <stop offset="0.55" stopColor="#560709" stopOpacity="0.95" />
+            <stop offset="0.8" stopColor="#3d0204" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#2a0103" stopOpacity="0.5" />
           </linearGradient>
-          <radialGradient id="blood-drop" cx="0.42" cy="0.62" r="0.62">
-            <stop offset="0" stopColor="#8a0f12" />
-            <stop offset="0.6" stopColor="#5c0306" />
-            <stop offset="1" stopColor="#2e0103" />
+          <radialGradient id="blood-drop" cx="0.42" cy="0.68" r="0.6">
+            <stop offset="0" stopColor="#5a080a" />
+            <stop offset="0.7" stopColor="#3d0204" />
+            <stop offset="1" stopColor="#2a0103" stopOpacity="0.8" />
           </radialGradient>
           <linearGradient id="blood-band" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#3a0204" />
-            <stop offset="1" stopColor="#6a070b" />
+            <stop offset="0" stopColor="#1f0102" />
+            <stop offset="1" stopColor="#4a050a" stopOpacity="0.92" />
           </linearGradient>
+          {/* A slight sideways wobble, a ~0.5 px feather and a dark grain. */}
+          <filter id="blood-tex" x="-25%" y="-3%" width="150%" height="106%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.07 0.03" numOctaves="2" seed="4" result="wob" />
+            <feDisplacementMap in="SourceGraphic" in2="wob" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="moved" />
+            <feGaussianBlur in="moved" stdDeviation="0.3 0.1" result="soft" />
+            <feTurbulence type="fractalNoise" baseFrequency="1.3 0.5" numOctaves="1" seed="9" result="noise" />
+            <feColorMatrix in="noise" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 0.62" result="grain" />
+            <feComposite in="grain" in2="soft" operator="in" result="speck" />
+            <feMerge>
+              <feMergeNode in="soft" />
+              <feMergeNode in="speck" />
+            </feMerge>
+          </filter>
+          <filter id="blood-soft" x="-1" y="-1" width="3" height="3">
+            <feGaussianBlur stdDeviation="0.7" />
+          </filter>
         </defs>
       </svg>
       <svg className="intro__blood-band" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
         <path
-          d="M0 0H1000V14C980 18 960 13 935 16C905 20 885 12 860 19C845 23 835 26 820 22C800 17 785 24 760 21C740 18 725 28 700 25C680 23 670 31 650 27C625 22 610 26 585 20C560 15 540 22 515 17C490 13 470 18 440 14C410 11 390 16 360 12C330 9 305 14 275 11C245 8 225 13 195 10C165 8 140 12 110 9C80 7 50 11 25 8C15 7 5 9 0 8Z"
+          filter="url(#blood-tex)"
+          d="M0 0H1000V11.3Q988 10 975 11.6Q963 13 950 13.5Q938 12 925 11.5Q913 12 900 11.8Q888 15 875 21.4Q863 28 850 33.1Q838 26 825 18.7Q813 21 800 22.3Q788 29 775 33.7Q763 24 750 18.1Q738 19 725 16.8Q713 24 700 29.1Q688 29 675 25.5Q663 21 650 18.7Q638 28 625 39.4Q613 29 600 18.8Q588 23 575 24Q563 27 550 28.3Q538 23 525 15.7Q513 13 500 11.9Q488 12 475 13.4Q463 14 450 11.9Q438 14 425 18.5Q413 21 400 20.7Q388 16 375 11.7Q363 12 350 11.8Q338 11 325 11.3Q313 12 300 12.2Q288 15 275 21.8Q263 18 250 14.7Q238 13 225 12Q213 10 200 11.9Q188 12 175 12.7Q163 12 150 13.8Q138 16 125 22.1Q113 20 100 14.2Q88 14 75 12.4Q63 13 50 16.3Q38 18 25 21Q13 18 0 11.6Z"
           fill="url(#blood-band)"
         />
-        <path d="M0 4C200 6 420 3 640 7S900 5 1000 6" fill="none" stroke="#ff9c9c" strokeOpacity="0.22" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
       </svg>
+      {SPATTERS.map(([x, y, s]) => (
+        <i key={x} className="intro__spat" style={{ ['--x' as string]: `${x}%`, ['--y' as string]: y, ['--s' as string]: s }} />
+      ))}
       {DRIPS.map((d) => (
         <div
           key={d.x}
           className="intro__drip"
-          style={{ ['--x' as string]: `${d.x}%`, ['--len' as string]: d.len, ['--len-p' as string]: d.lenP, ['--w' as string]: d.w }}
+          data-flip={d.flip || undefined}
+          style={{
+            ['--x' as string]: `${d.x}%`,
+            ['--x-p' as string]: `${d.xP ?? d.x}%`,
+            ['--len' as string]: d.len,
+            ['--len-p' as string]: d.lenP,
+            ['--w' as string]: d.w,
+            ['--ds' as string]: d.ds ?? 1,
+          }}
         >
           <svg className="intro__drip-run" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0H20C19 30 17 62 15.5 86L15 100H5L4.5 86C3 62 1 30 0 0Z" fill="url(#blood-run)" />
-            <path d="M6 2C5.2 30 6.4 60 7.2 96" fill="none" stroke="#ffb4b4" strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <path d={RUNS[d.v]} fill="url(#blood-run)" filter="url(#blood-tex)" />
+            <ellipse cx="8.6" cy={d.v === 2 ? 84 : 88} rx="1.1" ry="2.6" fill="#e8b0a8" opacity="0.22" filter="url(#blood-soft)" />
           </svg>
-          <div className="intro__drip-end">
-            <Drop className="intro__drip-drop" />
-            {d.fall && <Drop className="intro__drip-fall" />}
-          </div>
+          {!d.dry && (
+            <div className="intro__drip-end">
+              <Drop className="intro__drip-drop" />
+              {d.fall && <Drop className="intro__drip-fall" />}
+            </div>
+          )}
         </div>
       ))}
     </div>
