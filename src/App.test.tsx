@@ -222,6 +222,6 @@ describe('App — school map switch (VITE_SHOW_SCHOOL_MAP)', () => {
     expect(container.querySelector('.school-map')).toBeNull();
     expect(container.querySelector('.page-main--no-map')).not.toBeNull();
     const regions = Array.from(container.querySelectorAll('.page-main > .region')).map((r) => r.getAttribute('aria-label'));
-    expect(regions).toEqual(['The diary', "Write tonight's entry", 'Story bank']);
+    expect(regions).toEqual(['The diary', 'Write an entry', 'Story bank']);
   });
 });

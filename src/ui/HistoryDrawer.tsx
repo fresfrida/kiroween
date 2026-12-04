@@ -43,7 +43,7 @@ export function HistoryDrawer({ entries, activeId, onOpen, onHide }: HistoryDraw
   const list =
     count === 0 ? (
       <p className="history__empty">
-        No entries yet. Write tonight&rsquo;s entry and your first story is kept here.
+        No entries yet. Write an entry and your first story is kept here.
       </p>
     ) : (
       <ul className="history__grid">

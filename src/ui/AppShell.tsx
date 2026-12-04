@@ -83,12 +83,12 @@ interface AppShellProps {
 }
 
 /** Handle copy. "Write another entry" is the existing action; "School" and
- *  "Story Bank" are brief 02c's; the write-mode handle reuses the write
- *  region's existing label (TENTATIVE, brief 02c report). */
+ *  "Story Bank" are brief 02c's; "Write an entry" is the Owner's (brief 02e),
+ *  also the write region's name. */
 const HANDLE = {
   school: 'School',
   bank: 'Story Bank',
-  write: "Write tonight's entry",
+  write: 'Write an entry',
   writeAgain: 'Write another entry',
 } as const;
 
@@ -268,7 +268,7 @@ export function AppShell({
           className="region region-write"
           data-side="right"
           data-drawer={drawerState(drawers.right === 'write')}
-          aria-label={mode === 'play' && !fit.on ? 'Their thoughts' : "Write tonight's entry"}
+          aria-label={mode === 'play' && !fit.on ? 'Their thoughts' : 'Write an entry'}
         >
           {mode === 'play' && !fit.on && thoughts}
           <div className="write-card" hidden={mode === 'play'}>

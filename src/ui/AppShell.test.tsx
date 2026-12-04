@@ -32,7 +32,7 @@ describe('AppShell modes (the portrait flow)', () => {
     withWindow(390, 844);
     const { container } = shell();
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'write');
-    expect(screen.getByRole('region', { name: "Write tonight's entry" })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Write an entry' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'entry' })).toBeVisible();
     expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe('AppShell modes (the portrait flow)', () => {
     const entry = container.querySelector('textarea') as HTMLTextAreaElement;
     expect(entry.value).toBe('kept text');
     expect(entry).not.toBeVisible();
-    expect(screen.queryByRole('region', { name: "Write tonight's entry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Write an entry' })).not.toBeInTheDocument();
   });
 });
 
@@ -111,7 +111,7 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
     expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
     expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
-    expect(screen.getByRole('button', { name: "Write tonight's entry" })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Write an entry' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'School' })).toHaveAttribute('aria-controls', 'drawer-school');
   });
 
@@ -162,7 +162,7 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'open');
     fireEvent.click(bank);
     expect(bank).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: "Write tonight's entry" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Write an entry' }));
     expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
     // The mode changes: the default for the new mode applies again.
     rerender(
@@ -188,7 +188,7 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
       expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
       expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
       expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
-      const handle = screen.getByRole('button', { name: "Write tonight's entry" });
+      const handle = screen.getByRole('button', { name: 'Write an entry' });
       expect(handle).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(handle);
       expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
@@ -207,6 +207,6 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     entry.focus();
     fireEvent.keyDown(entry, { key: 'Escape' });
     expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'closed');
-    expect(screen.getByRole('button', { name: "Write tonight's entry" })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Write an entry' })).toHaveFocus();
   });
 });
