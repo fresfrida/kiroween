@@ -25,9 +25,30 @@ describe('stubStory (film-rating ladder)', () => {
     }
   });
 
-  it('keeps the richer four-beat mini-chapter at every tier', () => {
+  it('is a one-page story at every tier: 3 beats, one sentence + a surpriseLine each, under 60 words (brief 08)', () => {
+    const long = 'Music class was cancelled because the piano was out of tune. I heard someone humming in the locked music room after.';
+    for (const entry of [ENTRY, long]) {
+      for (const level of INTENSITY_VALUES) {
+        const t = stubStory(entry, level);
+        expect(t.beats).toHaveLength(3);
+        const titleWords = t.title.split(/\s+/).length;
+        expect(titleWords).toBeGreaterThanOrEqual(2);
+        expect(titleWords).toBeLessThanOrEqual(5);
+        let words = titleWords;
+        for (const b of t.beats) {
+          expect(b.diaryLines).toHaveLength(1);
+          expect(b.surpriseLine, `L${level} ${b.id}`).toBeTruthy();
+          words += [...b.diaryLines, b.surpriseLine ?? ''].join(' ').split(/\s+/).length;
+        }
+        expect(words, `L${level} page words`).toBeLessThan(60);
+      }
+    }
+  });
+
+  it('gives every one of the six characters a thought at every tier', () => {
     for (const level of INTENSITY_VALUES) {
-      expect(stubStory(ENTRY, level).beats).toHaveLength(4);
+      const thinkers = new Set(stubStory(ENTRY, level).beats.flatMap((b) => b.thoughts.map((th) => th.characterId)));
+      expect([...thinkers].sort()).toEqual(['auntie', 'classmate', 'janitor', 'nurse', 'principal', 'teacher']);
     }
   });
 
