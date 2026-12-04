@@ -24,8 +24,8 @@ interface MapCharacterProps {
   room?: string;
   /** The label's font sizes for the map's drawn width (mapLabels.labelSizes). */
   sizes?: LabelSizes;
-  /** Moves the label so it stays on the map and no two names collide (mapLabels.layoutLabels). */
-  shift?: { dx: number; dy: number };
+  /** Show the name label. At rest the map shows faces only: a name wider than its room cannot sit under the face without covering a neighbour. */
+  showName?: boolean;
 }
 
 /**
@@ -37,15 +37,17 @@ const FIG_TOP = -60;
 const FIG_H = 101;
 const FIG_W = Math.round((FIG_H * 100) / 140); // 72
 
-export function MapCharacter({ character, x, y, affected, kaput, drained, labelScale = 1, room, sizes = labelSizes(), shift = { dx: 0, dy: 0 } }: MapCharacterProps) {
+export function MapCharacter({ character, x, y, affected, kaput, drained, labelScale = 1, room, sizes = labelSizes(), showName = true }: MapCharacterProps) {
   const Visual = getCharacterVisual(character.id as Parameters<typeof getCharacterVisual>[0]);
   const box = labelBox(character.name, sizes, room);
-  const cx = x + shift.dx;
-  const top = y + box.y + shift.dy;
+  const cx = x;
+  const top = y + box.y;
   // Scale about the label's top centre, the point that stays under the figure.
   const transform = labelScale === 1 ? undefined : `translate(${cx}px, ${top}px) scale(${labelScale}) translate(${-cx}px, ${-top}px)`;
   return (
     <g className="map-character">
+      {/* The name stays the accessible name and a tooltip when the label is hidden. */}
+      <title>{character.name}</title>
       {/* The faint, COLD window light the figure stands in, so it reads on the
           dark painting without warming it (gradient defined in MapSvg). */}
       <ellipse className="map-character__light" cx={x} cy={y + 2} rx={30} ry={40} fill="url(#map-window-light)" />
@@ -64,6 +66,7 @@ export function MapCharacter({ character, x, y, affected, kaput, drained, labelS
       </foreignObject>
       {/* One label per character (brief 02f item 8): the CAST name in Cinzel
           caps on an opaque backing (>= 4.5:1), the room under it while zoomed. */}
+      {showName && (
       <g className="map-character__label" style={transform ? { transform } : undefined}>
         <rect
           className="map-character__name-bg"
@@ -77,7 +80,7 @@ export function MapCharacter({ character, x, y, affected, kaput, drained, labelS
         <text
           className="map-character__name"
           x={cx}
-          y={y + box.nameBaseline + shift.dy}
+          y={y + box.nameBaseline}
           fontSize={sizes.name}
           textAnchor="middle"
           fontFamily="var(--font-title)"
@@ -89,7 +92,7 @@ export function MapCharacter({ character, x, y, affected, kaput, drained, labelS
           <text
             className="map-character__room"
             x={cx}
-            y={y + box.roomBaseline + shift.dy}
+            y={y + box.roomBaseline}
             fontSize={sizes.room}
             textAnchor="middle"
             fontFamily="var(--font-body)"
@@ -99,6 +102,7 @@ export function MapCharacter({ character, x, y, affected, kaput, drained, labelS
           </text>
         )}
       </g>
+      )}
     </g>
   );
 }

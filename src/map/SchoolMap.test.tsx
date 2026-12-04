@@ -47,8 +47,11 @@ describe('SchoolMap', () => {
     const all = Array.from(container.querySelectorAll('svg.map-svg *'));
     const at = (el: Element) => all.indexOf(el);
     const figures = Array.from(container.querySelectorAll('foreignObject')).map(at);
-    // Each figure's name is the <text> in the figure's own group.
-    const names = Array.from(container.querySelectorAll('foreignObject')).map((fo) => at(fo.parentElement!.querySelector('text')!));
+    // Each figure's name is the <text> in the figure's own group (hidden when the map is at rest).
+    const names = Array.from(container.querySelectorAll('foreignObject')).flatMap((fo) => {
+      const t = fo.parentElement!.querySelector('text');
+      return t ? [at(t)] : [];
+    });
     const effect = (label: RegExp) => {
       const title = Array.from(container.querySelectorAll('.fx > title')).find((t) => label.test(t.textContent ?? ''));
       expect(title, String(label)).toBeTruthy();

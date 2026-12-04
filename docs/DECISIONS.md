@@ -184,6 +184,10 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   character's name in Cinzel capitals (~13 px at 1440x810), the room name only
   when zoomed, and each thought card shows the same map sprite.
 - **Trade-off:** at a 1000x540 window the names scale to ~8.7 px.
+- **Update (R21-2):** at rest a 13 px name is wider than its room (Nurse
+  Halloway ~140 px against a ~98 px Sickbay), so it cannot sit under its face
+  without covering a neighbour. The rest view now shows faces only (name as
+  `<title>`); names show when zoomed.
 
 ### LLM provider: OpenAI, gpt-4o-mini
 - **Date:** 2026-12-04
