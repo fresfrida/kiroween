@@ -196,9 +196,11 @@ export function buildPrompt(
     '- Begin from the visitor\'s real entry and keep evolving IT; keep their',
     '  situation, people and details recognisable throughout. Never drift into a',
     '  generic haunted-school story that ignores what they wrote.',
-    '- Write in the first-person diary voice. Each beat\'s diaryLines form a short',
-    '  PARAGRAPH: 2–4 full sentences for the beat (an array of a few',
-    '  sentence-strings), vivid and legible, not clipped fragments.',
+    '- Write in the first-person diary voice. Each beat\'s diaryLines is ONE short',
+    '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
+    '  sentence (under 8 words).',
+    '- The whole story, surprise lines included, stays under 60 words, so it fits',
+    '  on one diary page. Every word must scare: no scene-setting filler.',
     '- Keep each character in their speech style. A thought may contradict what',
     '  the character says out loud (a nice teacher with a sinister thought).',
     '- Each thought is one short sentence (roughly 10–30 words) that hints at what',
@@ -214,7 +216,7 @@ export function buildPrompt(
     '  "beats": [',
     '    {',
     '      "id": string,',
-    '      "diaryLines": string[]  // a short paragraph: a few full sentences,',
+    '      "diaryLines": string[]  // ONE short sentence',
     '      "surpriseLine"?: string,',
     '      "thoughts": [ { "characterId": string, "thought": string } ],',
     '      "mapEffects": [ { "characterId": string, "effect": string } ]',
@@ -222,10 +224,10 @@ export function buildPrompt(
     '  ],',
     '  "affectedCharacterIds": string[]  // top level, not per beat',
     '}',
-    // Beat ceiling bounds generation time so the longer story still finishes
-    // inside the serverless function's limit; see docs/DECISIONS.md.
-    'Write 4 to 6 beats (never more than 6). Make each beat a full paragraph but',
-    'keep the whole story tight enough to return promptly — depth over length.',
+    // Three beats so the whole story fits one diary page on the stage (brief
+    // 08); MAX_BEATS (6) stays the parser's ceiling.
+    'Write exactly 3 beats: open on the real entry, turn it wrong, then the gut-punch.',
+    'The title is 2 to 5 words.',
   ].join('\n');
 
   // The entry is wrapped in <entry> tags and is UNTRUSTED DATA (see the
