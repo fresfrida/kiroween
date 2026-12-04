@@ -99,6 +99,14 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   // "Write another entry": the visitor chose to write while a story is (or was)
   // on the page. Overrides the phase's mode until the next story starts.
   const [writeAgain, setWriteAgain] = useState(false);
+  // Every "New entry" (the dock, the thoughts panel, the drawer handle, the
+  // reading view) is a clean slate (brief 12 B2): it opens the write panel and
+  // bumps blankKey, which empties the entry box. Mode, lead and intensity stay.
+  const [blankKey, setBlankKey] = useState(0);
+  const startNewEntry = useCallback(() => {
+    setWriteAgain(true);
+    setBlankKey((k) => k + 1);
+  }, []);
   // Set each time a saved log is opened from the Story Bank (brief 05b).
   const [loadedLog, setLoadedLog] = useState<string>();
   const layoutMode = writeAgain ? 'write' : modeForPhase(phase.kind);
@@ -279,7 +287,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           freshScarId={freshScarId ?? undefined}
           leadId={phase.leadId}
           onBeatChange={onBeatChange}
-          onWriteAgain={() => setWriteAgain(true)}
+          onWriteAgain={startNewEntry}
         />
       );
     }
@@ -299,7 +307,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         scars={scars}
       />
     );
-  }, [phase, playback, onBeatChange, draftIntensity, scars, freshScarId]);
+  }, [phase, playback, onBeatChange, draftIntensity, scars, freshScarId, startNewEntry]);
 
   return (
     <AppShell
@@ -317,12 +325,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
             onIntensityChange={setDraftIntensity}
             onSubmit={handleSubmit}
             mode={mode}
+            blankKey={blankKey}
           />
         </>
       }
       mode={layoutMode}
       phase={phase.kind}
-      onWriteAgain={() => setWriteAgain(true)}
+      onWriteAgain={startNewEntry}
       writeAgainDisabled={pending}
       loadedLog={loadedLog}
       thoughts={
@@ -339,7 +348,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
             ) : undefined
           }
           action={
-            <button type="button" className="btn btn--primary persona-panel__write" disabled={pending} onClick={() => setWriteAgain(true)}>
+            <button type="button" className="btn btn--primary persona-panel__write" disabled={pending} onClick={startNewEntry}>
               New entry
             </button>
           }

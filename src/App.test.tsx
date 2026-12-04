@@ -97,12 +97,14 @@ describe('App', () => {
 describe('App — write mode and play mode', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('goes to play mode with the story, and "New entry" returns to the form as left, focused', async () => {
+  it('goes to play mode with the story, and "New entry" is a clean slate: an empty, focused box, lead and intensity kept (brief 12 B2)', async () => {
     const { container } = render(<App repo={fakeRepo()} />);
     const shell = container.querySelector('.app-shell') as HTMLElement;
     expect(shell).toHaveAttribute('data-mode', 'write');
 
     fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(container.querySelector('#lead-nurse') as HTMLInputElement);
+    fireEvent.click(screen.getByRole('radio', { name: /^Level 4/ }));
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await screen.findByRole('heading', { name: /a test day at school/i });
     expect(shell).toHaveAttribute('data-mode', 'play');
@@ -112,10 +114,20 @@ describe('App — write mode and play mode', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /^new entry$/i }));
     expect(shell).toHaveAttribute('data-mode', 'write');
     const entry = entryBox();
-    expect(entry).toHaveValue('I went to class.');
+    expect(entry).toHaveValue('');
     expect(entry).toHaveFocus();
+    // The visitor's settings stay as last picked.
+    expect(container.querySelector('#lead-nurse')).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Level 4/ })).toBeChecked();
     // The story stays in the book.
     expect(screen.getByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
+
+    // A draft typed, then "Back to the story", then "New entry" again: blank again.
+    fireEvent.change(entryBox(), { target: { value: 'half a thought' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
+    expect(shell).toHaveAttribute('data-mode', 'play');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Their thoughts' })).getByRole('button', { name: /^new entry$/i }));
+    expect(entryBox()).toHaveValue('');
   });
 
   it('"Back to the story" returns to play mode without submitting, and only shows after "New entry"', async () => {
