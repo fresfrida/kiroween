@@ -43,13 +43,15 @@ const CARD_CLASS: Record<PersonaState, string> = {
 };
 
 function PersonaList({ thoughts, earlier, leadId }: { thoughts: Thought[]; earlier?: Thought[]; leadId?: string }) {
+  // The newest thought's card shows that character's sinister face (brief 07).
+  const newestId = thoughts.length ? thoughts[thoughts.length - 1].characterId : undefined;
   return (
     <ul className="persona-drawer__list">
       {personaRows(thoughts, earlier, leadId).map((r) => (
         <li key={r.id} className={CARD_CLASS[r.state]}>
           <span className="persona-card__name">
-            {/* The same sprite the map draws, so card and figure match (02f item 8). */}
-            <CharacterChip id={r.id} className="char-chip--card" />
+            {/* The same face the map draws, so card and figure match (02f item 8). */}
+            <CharacterChip id={r.id} className="char-chip--card" sinister={r.state === 'now' && r.id === newestId} />
             {r.name}
             {r.state === 'earlier' && <span className="persona-card__tag">earlier</span>}
           </span>

@@ -99,3 +99,23 @@ describe('the card chip (brief 02f item 8)', () => {
     }
   });
 });
+
+describe('the newest thought turns its card sinister (brief 07 item 3)', () => {
+  const faces = (c: HTMLElement) =>
+    Array.from(c.querySelectorAll('.persona-card')).map((card) => [
+      card.querySelector('.persona-card__name')?.textContent,
+      card.querySelector('.portrait')?.getAttribute('data-face'),
+    ]);
+
+  it("shows only the newest thought's character sinister; every other card stays normal", () => {
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={thoughts} />);
+    const sinister = faces(container).filter(([, face]) => face === 'sinister');
+    // The teacher's thought is the newest (last) of this beat.
+    expect(sinister).toEqual([[name('teacher'), 'sinister']]);
+  });
+
+  it('shows no sinister face before anyone thinks', () => {
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={[]} />);
+    expect(faces(container).every(([, face]) => face === 'normal')).toBe(true);
+  });
+});

@@ -735,6 +735,45 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .portrait__img { transition: none; }
 }
+/* The look (brief 07 item 3): an old school-yearbook photo. A light sepia, a
+   paper tint multiplied over the white backgrounds and a dark inner vignette,
+   so a portrait reads as aged paper on the dark book, not a bright square. */
+.portrait { border-radius: inherit; }
+.portrait__img { filter: sepia(0.3) contrast(1.03); }
+.portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 52%, rgb(28 16 6 / 0.55) 100%),
+    color-mix(in srgb, var(--diary-paper) 35%, transparent);
+  mix-blend-mode: multiply;
+}
+/* Chips (thoughts panel, lead picker): a square photo with rounded corners in a
+   thin paper-coloured border. The SVG fallback keeps the dark frame. */
+.char-chip:has(> .portrait) {
+  border-radius: 18%;
+  background: var(--diary-paper);
+  box-shadow: 0 0 0 2px var(--diary-paper), 0 2px 6px rgb(0 0 0 / 0.55);
+}
+/* Map: a round token of the same face, centred in the figure's box. */
+.map-character__figure > div { display: grid; place-items: center; }
+.map-character__figure .portrait {
+  width: calc(100% - 6px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--diary-paper);
+  transition: box-shadow 400ms ease;
+}
+.map-character__figure .portrait[data-face='sinister'] {
+  box-shadow: 0 0 0 2px var(--blood-bright), 0 0 6px 1px var(--blood-bright);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-character__figure .portrait { transition: none; }
+}
 /* On a thought card: smaller, before the name. */
 .persona-card__name { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .char-chip--card { width: 1.9rem; height: 1.9rem; }
