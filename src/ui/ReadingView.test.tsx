@@ -9,12 +9,12 @@
  * reduced-motion gate in effects.css.
  */
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReadingView } from './ReadingView';
 import { diarySoak } from '../shared/diarySoak';
 import { CAST } from '../shared/cast';
-import { splatterPlan } from '../shared/bloodSplatter';
+import { scarPlan, splatterPlan } from '../shared/bloodSplatter';
 import type { Intensity, Timeline } from '../shared/timeline';
 
 function timelineWithThought(): Timeline {
@@ -345,3 +345,40 @@ describe('ReadingView — a live story streaming in (brief 02e)', () => {
   });
 });
 
+
+describe('ReadingView — scars from the saved stories (brief 02e item 3)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const scars = [
+    { id: 'new', intensity: 3 as Intensity },
+    { id: 'old', intensity: 2 as Intensity },
+  ];
+  const scarNodes = (c: HTMLElement) => c.querySelectorAll('svg.blood-splatter--scars g.blood-scar').length;
+
+  it('shows every saved story\'s drops in every mode, even while the book waits', () => {
+    stubReducedMotion(true);
+    const { container } = render(<ReadingView status="empty" intensity={1} scars={scars} />);
+    const plan = scarPlan(scars);
+    expect(scarNodes(container)).toBe(plan.left.length + plan.right.length);
+    // At level 1 there is no story splatter, but the scars stay.
+    const { container: playing } = render(<ReadingView timeline={timelineWithThought()} intensity={1} scars={scars} />);
+    expect(scarNodes(playing)).toBe(5);
+    expect(playing.querySelector('g.blood-drop')).toBeNull();
+  });
+
+  it('clean pages with no saved stories', () => {
+    const { container } = render(<ReadingView status="empty" intensity={2} scars={[]} />);
+    expect(container.querySelector('.blood-splatter--scars')).toBeNull();
+  });
+
+  it('the story just saved keeps its drops until its playback ends, then they fade in once', async () => {
+    stubReducedMotion(true);
+    const story = timelineWithThought();
+    const { container, rerender } = render(<ReadingView timeline={story} intensity={2} scars={scars} freshScarId="new" streaming />);
+    // Still playing (more may arrive): only the older story's drops.
+    expect(scarNodes(container)).toBe(2);
+    expect(container.querySelector('.blood-scar--fresh')).toBeNull();
+    rerender(<ReadingView timeline={story} intensity={2} scars={scars} freshScarId="new" />);
+    await waitFor(() => expect(scarNodes(container)).toBe(5), { timeout: 4000 });
+    expect(container.querySelectorAll('g.blood-scar--fresh').length).toBe(3);
+  });
+});

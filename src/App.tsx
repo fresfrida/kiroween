@@ -72,6 +72,11 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const showMap = isSchoolMapEnabled();
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>();
+  // Scars (brief 02e item 3): every saved story leaves drops on the book,
+  // derived from the history each render (nothing new is stored). The story
+  // just saved keeps its own until its playback ends.
+  const scars = useMemo(() => entries.map((e) => ({ id: e.id, intensity: e.intensity })), [entries]);
+  const [freshScarId, setFreshScarId] = useState<string | null>(null);
   const [mode, setMode] = useMode();
   // The intensity the dial is set to BEFORE submit — it drives the live preview
   // (the quiet landing map curdles as the dial turns). Once a story plays, the
@@ -110,6 +115,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     setWriteAgain(false);
     setPhase({ kind: 'loading', mode, entry });
     revealBook();
+    setFreshScarId(null);
     const req = ++request.current;
     const storyKey = crypto.randomUUID();
     // A live story plays from its first beat while the rest streams in.
@@ -163,6 +169,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     repo.save(saved);
     setEntries(repo.list());
     setActiveId(saved.id);
+    setFreshScarId(saved.id);
     // The full, validated story (same key: a streamed story keeps playing).
     setPhase({
       kind: 'playing',
@@ -176,6 +183,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   }
 
   function openEntry(e: DiaryEntry) {
+    setFreshScarId(null);
     request.current += 1; // a story still streaming in is left behind
     setActive(EMPTY_ACTIVE);
     setWriteAgain(false);
@@ -247,6 +255,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           note={phase.note}
           streaming={phase.streaming}
           broken={phase.broken}
+          scars={scars}
+          freshScarId={freshScarId ?? undefined}
           onBeatChange={onBeatChange}
         />
       );
@@ -264,9 +274,10 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         entry={phase.kind === 'empty' ? undefined : phase.entry}
         message={phase.kind === 'error' ? phase.message : undefined}
         onRetry={phase.kind === 'error' ? () => setPhase({ kind: 'empty' }) : undefined}
+        scars={scars}
       />
     );
-  }, [phase, playback, onBeatChange, draftIntensity]);
+  }, [phase, playback, onBeatChange, draftIntensity, scars, freshScarId]);
 
   return (
     <AppShell

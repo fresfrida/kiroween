@@ -1311,6 +1311,17 @@ body {
   pointer-events: none;
   overflow: hidden;
 }
+/* SCARS (brief 02e item 3): the saved stories' permanent drops, under the
+   story's own splatter. They never land; a new story's scars fade in once,
+   softly, when its playback ends (no fade under reduced motion). */
+.blood-splatter--scars { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .blood-scar--fresh { animation: blood-scar-in 600ms ease-out both; }
+}
+@keyframes blood-scar-in {
+  from { fill-opacity: 0; }
+  to { fill-opacity: 1; }
+}
 /* A new drop LANDS: a quick scale-in when its beat is revealed (off under
    reduced motion, see effects.css). */
 .blood-drop {

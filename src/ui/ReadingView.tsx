@@ -40,7 +40,7 @@ import { accumulate } from '../playback/DiaryWriter';
 import { useBookPages, type BookItem } from '../playback/useBookPages';
 import { PersonaDrawer } from '../playback/PersonaDrawer';
 import { BloodSplatter } from '../playback/BloodSplatter';
-import { splatterPlan } from '../shared/bloodSplatter';
+import { scarPlan, splatterPlan, type ScarStory } from '../shared/bloodSplatter';
 import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
 import { PageState, STATE_COPY } from './states';
@@ -76,6 +76,12 @@ interface ReadingViewProps {
   /** The live story broke off after some beats: this in-theme line ends the
    *  right page once the shown beats have played. */
   broken?: string;
+  /** The saved stories, newest first: each leaves permanent drops in the page
+   *  margins (brief 02e item 3). Derived from the history every render. */
+  scars?: readonly ScarStory[];
+  /** The story just saved and still playing: its scars wait until playback
+   *  ends, then fade in once. */
+  freshScarId?: string;
 }
 
 const NOOP = () => {};
@@ -105,6 +111,8 @@ export function ReadingView({
   onRetry,
   streaming = false,
   broken,
+  scars,
+  freshScarId,
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
@@ -212,6 +220,13 @@ export function ReadingView({
     () => (story ? splatterPlan({ intensity, beatsRevealed, seed: story.title }) : null),
     [story, intensity, beatsRevealed],
   );
+  // Scars: every saved story's permanent drops. The story just saved keeps its
+  // own until its playback ends.
+  const holdFresh = Boolean(freshScarId && story && !pb.atEnd);
+  const scarDrops = useMemo(
+    () => (scars?.length ? scarPlan(holdFresh ? scars.filter((s) => s.id !== freshScarId) : scars) : null),
+    [scars, holdFresh, freshScarId],
+  );
   // The state copy written on the right page when no story is playing.
   const pageState = status === 'empty' || status === 'playing' ? null : status;
 
@@ -280,6 +295,12 @@ export function ReadingView({
           />
           <span className="diary__soak diary__soak--left" aria-hidden="true" />
           <span className="diary__soak diary__soak--right" aria-hidden="true" />
+          {scarDrops && (
+            <>
+              <BloodSplatter side="left" drops={scarDrops.left} variant="scars" fresh={freshScarId} />
+              <BloodSplatter side="right" drops={scarDrops.right} variant="scars" fresh={freshScarId} />
+            </>
+          )}
           {splatter && (
             <>
               <BloodSplatter side="left" drops={splatter.left} />
