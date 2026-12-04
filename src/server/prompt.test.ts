@@ -59,7 +59,8 @@ describe('buildPrompt', () => {
       if (lead) expect(sys).toContain('at the centre of the story');
       expect(sys).toContain(lines);
       expect(sys).toContain(ending);
-      expect(sys).toContain('"diaryLines": string[]  // ONE short sentence');
+      expect(sys).toContain('      "diaryLines": [string]  // exactly ONE string: one short sentence\n      "surpriseLine": string,  // every beat\n');
+      expect(sys).not.toContain('"surpriseLine"?');
       expect(sys).not.toContain('4 to 6 beats');
       expect(sys).not.toContain('PARAGRAPH');
       expect(sys).toContain("Turn the visitor's real journal entry into a short, sharp horror story —\nthree lines that visibly grow out of their actual entry —");
