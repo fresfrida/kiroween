@@ -43,7 +43,7 @@ SOURCES = {
 # above every badge, lanyard card and text label on the sheet.
 BOXES = {
     'teacher': {'normal': (253, 60, 500), 'sinister': (252, 60, 500)},
-    'principal': {'normal': (253, 70, 500), 'sinister': (252, 70, 500)},
+    'principal': {'normal': (253, 70, 500), 'sinister': (252, 140, 500)},
     'janitor': {'normal': (253, 70, 500), 'sinister': (252, 70, 500)},
     'classmate': {'normal': (258, 181, 270), 'sinister': (250, 204, 270)},
     'auntie': {'normal': (256, 55, 375), 'sinister': (254, 160, 330)},
