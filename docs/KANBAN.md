@@ -6,6 +6,28 @@ is the high-level view.
 
 ## Backlog
 
+- **Remove "Skip animation"** from the playback dock (Owner: "remove the skip
+  animation because it's not needed anymore"): stories are one page now.
+  `src/playback/PlaybackControls.tsx:43-45`, its tests, any `onSkip` wiring.
+- **Thought card layout** (Owner: "the card is also a bit messy"): one
+  two-column grid (portrait | name, one dim public-face line, the thought as
+  the largest text); every text line on one left edge; the card CSS in one
+  block (today spread over `app.css` 409, 778-779, 1656-1672, 1736, 2171,
+  2252-2260, 2355-2374); the list's bottom fade must not hide the last card.
+- **AI story quality** (Owner: "the AI stories are not as good as our story
+  bank"): AI stories lean on cliches ("the lights flicker", "shadows loom")
+  and name feelings ("dread", "fear"), where the bank stories use one concrete,
+  understated wrong detail from the real entry ("She already knew what I
+  wanted, which is strange, because I had not decided."). Prompt in
+  `src/server/prompt.ts`; keep the one-page shape and safety rules.
+- **Owner: sound** (brief 06 idea): 6 audio files (background loop, book creak,
+  page turn, scare sting, drip, soft click) and on/off by default.
+- **iPhone check** of the landing blood (SVG filter), the opening video and the
+  streamed story.
+- **Phone landscape (844x390):** the write drawer scrolls under the pinned
+  button. **Compact portraits:** keyboard focus ring not yet checked.
+- **Stale comment:** `src/server/llmClient.ts:83` still mentions a "4-6 beat
+  mini-chapter" token budget.
 - **Demo video** per `docs/DEMO_SCRIPT.md`: under 3 min, real device, public
   YouTube. Upload early (processing takes hours). Deadline Sat 5 Dec 06:00 SGT.
 - **Kiroween form "How you used Kiro"** from `docs/KIRO_LOG.md`.
@@ -15,7 +37,6 @@ is the high-level view.
 - **Abort the model call** when the visitor leaves mid-story (the client never
   aborts its fetch today).
 - **Owner: blood drop size:** bigger and splashier, or keep subtle (undecided).
-- **Owner: iPhone check** of the opening video and the streamed story.
 - **Fix `npm run typecheck`** (checks no files today) and the 17 errors from
   `npx tsc -p tsconfig.app.json --noEmit`, so CI catches type errors.
 - **Zod advisory** (GHSA-mrhx-c7xc-m3w5, zod < 4.6.6): review and bump; check
@@ -70,7 +91,7 @@ is the high-level view.
 - **09** (`fix/landing`): the opening video is never cut off by an update; a
   frozen video goes into the book; drawn blood runs down from the top;
   two-line tagline.
-- **R20 release** (PR #62 to `main`): 09 live at
+- **R20 release** (PR #62 to `main`, `39ba844`): 09 live at
   https://my-horror-diary.vercel.app.
 
 ## Blocked
