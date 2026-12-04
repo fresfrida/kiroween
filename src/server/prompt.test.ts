@@ -215,7 +215,7 @@ describe('buildPrompt lead line (brief 02f item 7, 02g)', () => {
 describe('buildPrompt writing rules (story quality)', () => {
   it('bans naming the fear and stock horror images, and asks for one wrong concrete detail', () => {
     const sys = buildPrompt('x', 3, CAST)[0].content;
-    for (const w of ['"fear"', '"dread"', '"scared"', '"chill"', '"terror"', '"lights flicker"', '"shadows loom"', '"whispers"']) {
+    for (const w of ['"fear"', '"dread"', '"scared"', '"chill"', '"terror"', '"lights flicker"', '"whispers"', '"smile too wide"']) {
       expect(sys).toContain(w);
     }
     expect(sys).toMatch(/show, never name/);
