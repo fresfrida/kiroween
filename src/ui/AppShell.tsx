@@ -46,10 +46,10 @@
  * the bands around a non-16:9 stage continue the desk. The flow is unchanged.
  */
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Intensity } from '../shared/timeline';
 import { drawerKey, drawersFor, type Drawers, type LayoutMode, type LeftDrawer, type PhaseKind } from './layoutMode';
-import { DIARY_DESIGN_PX, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
+import { DIARY_DESIGN_PX, EntrySlotContext, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
  *  bands around a non-16:9 stage continue the desk); the flow keeps the closed
@@ -143,6 +143,10 @@ export function AppShell({
   // On the stage the thoughts join the map in the School drawer; in the flow
   // they take the write column's place, as before.
   const schoolPanel = fit.on && (aside || mode === 'play');
+  // WRITE ON THE PAGE (brief 02d): the left page's slot for the entry text box.
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const writeOnPage = fit.on && mode === 'write';
+  const entrySlot = useMemo(() => ({ active: writeOnPage, el: slotEl, setEl: setSlotEl }), [writeOnPage, slotEl]);
   const drawerState = (open: boolean) => (fit.on ? (open ? 'open' : 'closed') : undefined);
   // Same element in both layouts (only its class/style change), so nothing
   // inside remounts when the window crosses the threshold.
@@ -180,6 +184,8 @@ export function AppShell({
       </div>
 
       <div className={fit.on ? 'stage' : 'stage-flow'} style={stageStyle} onKeyDown={onKeyDown}>
+      <StageLayoutContext.Provider value={fit.on}>
+      <EntrySlotContext.Provider value={entrySlot}>
       {/* The wordmark is the page's one h1. On the stage it is visually hidden
           (brief 02c): the landing and the closed cover carry the name, and the
           play screen is the book. The flow keeps it visible. */}
@@ -287,7 +293,7 @@ export function AppShell({
 
         {/* STORY BANK — on the stage the left drawer's Story Bank panel (the
             list inline); in the flow the pill + panel. It reads the layout
-            from StageLayoutContext. */}
+            from StageLayoutContext (provided round the whole stage above). */}
         <section
           id="drawer-bank"
           className="region region-bank"
@@ -295,9 +301,11 @@ export function AppShell({
           data-drawer={drawerState(drawers.left === 'bank')}
           aria-label="Story bank"
         >
-          <StageLayoutContext.Provider value={fit.on}>{history}</StageLayoutContext.Provider>
+          {history}
         </section>
       </main>
+      </EntrySlotContext.Provider>
+      </StageLayoutContext.Provider>
       </div>
     </div>
   );

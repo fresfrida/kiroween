@@ -479,21 +479,48 @@ body {
   }
   /* Light ink on the glass card (the diary's dark ink is for the paper). */
   .app-shell[data-layout='stage'] .reading-view__dock :is(.reading-view__note, .playback-pos) { color: var(--ink-dim); }
-  /* The write card fills its drawer (y 24-786): tighter option padding, and
-     the entry box GROWS to use the drawer's height (never under 3 lines; it
-     scrolls past that). Copy and behaviour are unchanged. */
-  .app-shell[data-layout='stage'] .region-write { gap: var(--space-3); }
-  .app-shell[data-layout='stage'] .region-write .journal-form { flex: 1 1 auto; min-height: 0; gap: var(--space-3); }
-  .app-shell[data-layout='stage'] .region-write .journal-form > .field { flex: 1 1 auto; min-height: 0; }
+  /* WRITE ON THE PAGE (brief 02d): the entry text box is on the diary's left
+     page, so the write drawer holds only the hint, Mode, Intensity and submit.
+     Its height is its content, top-aligned at the stage margin. The form is
+     layout-free here so the hint can lead the card (order). */
+  .app-shell[data-layout='stage'] .region-write { bottom: auto; gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write .journal-form { display: contents; }
+  .app-shell[data-layout='stage'] .region-write .write-card__back { order: -2; }
+  .app-shell[data-layout='stage'] .region-write .journal-form__hint { order: -1; margin: 0; }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
   .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
-  .app-shell[data-layout='stage'] .region-write .journal-form__text {
+  /* The left page while writing: under the label + date, the text box fills
+     the rest of the page body and scrolls inside it (never past the paper). */
+  .diary__leaf--left[data-writing] .diary__body { display: flex; flex-direction: column; overflow: hidden; cursor: text; }
+  .diary__entry-slot { flex: 1 1 auto; min-height: 0; display: flex; }
+  .journal-form__text.journal-form__text--page {
     flex: 1 1 auto;
-    min-height: calc(3lh + 2 * var(--space-3) + 4px);
-    height: auto;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
     resize: none;
-    padding: var(--space-3);
+    overflow: auto;
+    font: inherit;
+    line-height: inherit;
+    color: var(--diary-ink);
+    caret-color: var(--blood);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--diary-ink-dim) 55%, transparent) transparent;
   }
+  .journal-form__text.journal-form__text--page::placeholder { color: var(--diary-ink-dim); opacity: 1; }
+  .journal-form__text.journal-form__text--page:hover { border: 0; }
+  /* Focus: a faint pencilled frame round the writing area (a text field is
+     always :focus-visible), and the page label inks to blood. */
+  .journal-form__text.journal-form__text--page:focus-visible {
+    outline: 1px dashed color-mix(in srgb, var(--diary-ink-dim) 70%, transparent);
+    outline-offset: -1px;
+  }
+  .diary__leaf--left[data-writing]:focus-within .diary__page-label { color: var(--blood); }
 
 
 /* ---- Cards / primitives ---- */

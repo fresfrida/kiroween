@@ -32,7 +32,7 @@
  * story plays; the reveal (shimmer/bloom) only runs for a playing story.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Intensity, MapEffect, Thought, Timeline } from '../shared/timeline';
 import { useStoryPlayback, type Playback } from '../playback/useStoryPlayback';
 import { useDiaryReveal } from '../playback/useDiaryReveal';
@@ -45,6 +45,7 @@ import { PlaybackControls } from '../playback/PlaybackControls';
 import { Badge } from './Badge';
 import { PageState } from './states';
 import type { StorySource } from '../data/storyApi';
+import { EntrySlotContext } from './useStageScale';
 
 /** What the open book is showing right now (one per App phase). */
 export type ReadingStatus = 'empty' | 'loading' | 'bank-loading' | 'offline' | 'error' | 'playing';
@@ -97,6 +98,15 @@ export function ReadingView({
 }: ReadingViewProps) {
   // A story only plays when there is one to play; anything else is a waiting book.
   const status: ReadingStatus = statusProp ?? (timeline ? 'playing' : 'empty');
+  // WRITE ON THE PAGE (brief 02d): on the stage in write mode the left page
+  // holds the entry text box (JournalForm portals it into this slot).
+  const entrySlot = useContext(EntrySlotContext);
+  const writeOnPage = entrySlot.active;
+  // Clicking anywhere on the left page puts the visitor in the text box.
+  const focusEntry = (e: MouseEvent<HTMLDivElement>) => {
+    if (!writeOnPage || (e.target instanceof Element && e.target.closest('textarea, button'))) return;
+    e.currentTarget.querySelector('textarea')?.focus();
+  };
   const story = status === 'playing' && timeline ? timeline : null;
   const ownPlayback = useStoryPlayback(playback ? null : story);
   const pb = playback ?? ownPlayback;
@@ -262,20 +272,31 @@ export function ReadingView({
             </>
           )}
           {/* LEFT leaf — the date + the visitor's own plain entry. */}
-          <div className="diary__leaf diary__leaf--left">
+          {/* On the stage in write mode the date + the entry text box (the
+              visitor writes here); otherwise the date + the entry as written. */}
+          <div className="diary__leaf diary__leaf--left" data-writing={writeOnPage || undefined} onClick={focusEntry}>
             <span className="diary__corner diary__corner--tl" aria-hidden="true" />
             <span className="diary__corner diary__corner--bl" aria-hidden="true" />
-            <h3 className="diary__page-label">Your entry</h3>
+            <h3 className="diary__page-label" id="entry-page-label">Your entry</h3>
             <div className="diary__body" ref={leftBodyRef}>
-              {renderPage(left.pages[leftPage] ?? [], null)}
+              {writeOnPage ? (
+                <>
+                  <p className="diary__date">{diaryDate()}</p>
+                  <div className="diary__entry-slot" ref={entrySlot.setEl} />
+                </>
+              ) : (
+                renderPage(left.pages[leftPage] ?? [], null)
+              )}
             </div>
-            <PageFooter
-              page={leftPage}
-              total={left.pages.length}
-              onPrev={() => setLeftPage((p) => Math.max(0, p - 1))}
-              onNext={() => setLeftPage((p) => Math.min(left.pages.length - 1, p + 1))}
-              label="entry"
-            />
+            {!writeOnPage && (
+              <PageFooter
+                page={leftPage}
+                total={left.pages.length}
+                onPrev={() => setLeftPage((p) => Math.max(0, p - 1))}
+                onNext={() => setLeftPage((p) => Math.min(left.pages.length - 1, p + 1))}
+                label="entry"
+              />
+            )}
           </div>
 
           {/* CENTRE — the gold wire-o spiral, drawn in CSS. Decorative. */}

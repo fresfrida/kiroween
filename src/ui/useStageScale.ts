@@ -63,3 +63,18 @@ export function useStageScale(): StageFit {
  * decision without a second resize listener.
  */
 export const StageLayoutContext = createContext(false);
+
+/**
+ * WRITE ON THE PAGE (brief 02d): on the stage in write mode the entry text box
+ * sits on the diary's LEFT page. AppShell owns the slot: ReadingView renders
+ * the slot element on the left leaf (setEl), and JournalForm portals its ONE
+ * textarea into it, so there is still one entry state and one #entry.
+ * `active` is false in the flow and in play mode (the text box stays in the
+ * write card).
+ */
+export interface EntrySlot {
+  active: boolean;
+  el: HTMLElement | null;
+  setEl(el: HTMLElement | null): void;
+}
+export const EntrySlotContext = createContext<EntrySlot>({ active: false, el: null, setEl: () => {} });

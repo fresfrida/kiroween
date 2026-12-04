@@ -16,6 +16,17 @@ vi.mock('./lib/produceStory', () => ({
   produceStory: vi.fn(async () => ({ ok: true as const, timeline, source: 'live' as const })),
 }));
 
+// jsdom's default window is landscape, so App renders on the stage: the entry
+// text box is written ON the diary's left page, labelled by "Your entry".
+const entryBox = () => screen.getByRole('textbox', { name: /your entry/i });
+
+const withWindow = (width: number, height: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+};
+const original = { w: window.innerWidth, h: window.innerHeight };
+afterEach(() => withWindow(original.w, original.h));
+
 function fakeRepo(): HistoryRepo {
   const store = new Map<string, import('./data/historyRepo').DiaryEntry>();
   return {
@@ -45,7 +56,9 @@ describe('App', () => {
     // The open two-leaf book is on screen before any story, waiting.
     const book = container.querySelector('.reading-view') as HTMLElement;
     expect(book).toHaveAttribute('data-status', 'empty');
-    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('Dear diary…');
+    // Write mode on the stage: the left page holds the entry text box.
+    const left = container.querySelector('.diary__leaf--left') as HTMLElement;
+    expect(within(left).getByRole('textbox', { name: /your entry/i })).toHaveAttribute('placeholder', expect.stringMatching(/^Dear diary/));
     expect(container.querySelector('.diary__leaf--right')).not.toBeNull();
   });
 
@@ -54,15 +67,15 @@ describe('App', () => {
     vi.mocked(produceStory).mockResolvedValueOnce({ ok: false, kind: 'error', message: 'The ink ran dry.' });
     const { container } = render(<App repo={fakeRepo()} />);
 
-    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('The diary refused to write.');
     expect(alert).toHaveTextContent('The ink ran dry.');
     expect(container.querySelector('.reading-view')).toHaveAttribute('data-status', 'error');
-    // The visitor's entry stays on the LEFT page.
-    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('I went to class.');
+    // The visitor's entry stays on the LEFT page (write mode: in the text box).
+    expect(within(container.querySelector('.diary__leaf--left') as HTMLElement).getByRole('textbox')).toHaveValue('I went to class.');
     // "Try again" returns the waiting book.
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(container.querySelector('.reading-view')).toHaveAttribute('data-status', 'empty');
@@ -71,7 +84,7 @@ describe('App', () => {
   it('submits the journal form and plays the returned story', async () => {
     render(<App repo={fakeRepo()} />);
 
-    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
 
     await waitFor(() => {
@@ -88,7 +101,7 @@ describe('App — write mode and play mode', () => {
     const shell = container.querySelector('.app-shell') as HTMLElement;
     expect(shell).toHaveAttribute('data-mode', 'write');
 
-    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await screen.findByRole('heading', { name: /a test day at school/i });
     expect(shell).toHaveAttribute('data-mode', 'play');
@@ -97,7 +110,7 @@ describe('App — write mode and play mode', () => {
 
     fireEvent.click(within(panel).getByRole('button', { name: /write another entry/i }));
     expect(shell).toHaveAttribute('data-mode', 'write');
-    const entry = screen.getByLabelText(/your school day/i);
+    const entry = entryBox();
     expect(entry).toHaveValue('I went to class.');
     expect(entry).toHaveFocus();
     // The story stays in the book.
@@ -111,7 +124,7 @@ describe('App — write mode and play mode', () => {
     // Not offered before any story.
     expect(screen.queryByRole('button', { name: /back to the story/i })).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await screen.findByRole('heading', { name: /a test day at school/i });
     // jsdom's default window is landscape, so this is the stage: "Write another
@@ -132,12 +145,64 @@ describe('App — write mode and play mode', () => {
     const { produceStory } = await import('./lib/produceStory');
     vi.mocked(produceStory).mockImplementationOnce(() => new Promise(() => {}));
     const { container } = render(<App repo={fakeRepo()} />);
-    fireEvent.change(screen.getByLabelText(/your school day/i), { target: { value: 'I went to class.' } });
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     expect(container.querySelector('.app-shell')).toHaveAttribute('data-mode', 'play');
     const panel = screen.getByRole('group', { name: 'Their thoughts' });
     expect(within(panel).getByRole('button', { name: /write another entry/i })).toBeDisabled();
     expect(within(panel).getByRole('status')).toHaveTextContent(/writing back|searching/i);
+  });
+});
+
+describe('App — write on the page (brief 02d)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('on the stage: one text box, on the left page, labelled "Your entry", described by the drawer hint, focused', () => {
+    const { container } = render(<App repo={fakeRepo()} />);
+    const boxes = container.querySelectorAll('textarea#entry');
+    expect(boxes).toHaveLength(1);
+    const box = entryBox();
+    expect(container.querySelector('.diary__leaf--left')).toContainElement(box);
+    expect(box).toHaveAccessibleDescription('Write it plain. The cast rewrites it.');
+    expect(container.querySelector('#drawer-write')).toContainElement(document.getElementById('entry-hint'));
+    expect(screen.queryByText('Your school day')).not.toBeInTheDocument();
+    expect(box).toHaveFocus();
+  });
+
+  it('clicking the left page puts the visitor in the text box', () => {
+    const { container } = render(<App repo={fakeRepo()} />);
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.click(container.querySelector('.diary__leaf--left .diary__page-label') as HTMLElement);
+    expect(entryBox()).toHaveFocus();
+  });
+
+  it('typing then toggling drawers and the mode keeps the text; submit sends the typed entry', async () => {
+    const { produceStory } = await import('./lib/produceStory');
+    const { container } = render(<App repo={fakeRepo()} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    const write = container.querySelector('.drawer-handle[aria-controls="drawer-write"]') as HTMLButtonElement;
+    fireEvent.click(write);
+    fireEvent.click(screen.getByRole('button', { name: 'Story Bank' }));
+    fireEvent.click(write);
+    fireEvent.click(screen.getByRole('radio', { name: /story bank/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /live ai/i }));
+    expect(entryBox()).toHaveValue('I went to class.');
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    await screen.findByRole('heading', { name: /a test day at school/i });
+    expect(produceStory).toHaveBeenCalledWith('live', 'I went to class.', 2);
+    // Play mode: the left page shows the entry as written, no text box.
+    const left = container.querySelector('.diary__leaf--left') as HTMLElement;
+    expect(left).toHaveTextContent('I went to class.');
+    expect(within(left).queryByRole('textbox')).toBeNull();
+  });
+
+  it('in the flow (portrait) the text box stays in the write card with its "Your school day" label', () => {
+    withWindow(390, 844);
+    const { container } = render(<App repo={fakeRepo()} />);
+    const box = screen.getByLabelText(/your school day/i);
+    expect(container.querySelector('.write-card')).toContainElement(box);
+    expect(container.querySelector('.diary__leaf--left')).not.toContainElement(box);
+    expect(container.querySelector('.diary__leaf--left')).toHaveTextContent('Dear diary…');
   });
 });
 
