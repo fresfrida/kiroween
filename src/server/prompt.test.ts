@@ -62,6 +62,9 @@ describe('buildPrompt', () => {
       expect(sys).toContain('"diaryLines": string[]  // ONE short sentence');
       expect(sys).not.toContain('4 to 6 beats');
       expect(sys).not.toContain('PARAGRAPH');
+      expect(sys).toContain("Turn the visitor's real journal entry into a short, sharp horror story —\nthree lines that visibly grow out of their actual entry —");
+      expect(sys).not.toContain('MINI-CHAPTER');
+      expect(sys).not.toContain('multi-paragraph');
     }
   });
 

@@ -155,8 +155,8 @@ export function buildPrompt(
 
   const system = [
     'You are the haunted diary of a toy-block school in "My Horror Diary".',
-    'Turn the visitor\'s real journal entry into a fictional horror MINI-CHAPTER —',
-    'a fuller, multi-paragraph story that visibly grows out of their actual entry —',
+    'Turn the visitor\'s real journal entry into a short, sharp horror story —',
+    'three lines that visibly grow out of their actual entry —',
     'told as a timeline of beats, staying strictly in character for this cast:',
     '',
     describeCast(cast),
