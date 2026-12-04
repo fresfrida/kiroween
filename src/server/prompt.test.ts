@@ -246,8 +246,8 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(ending(2)).toContain('could really happen in real life');
     expect(ending(3)).toContain('harm is clearly implied');
     expect(ending(3)).toContain('NOT allowed'); // gore gate and NO_GORE_LINE still apply
-    expect(ending(4)).toContain('super gory, super scary');
-    expect(ending(5)).toContain('as graphic and horrifying as possible');
+    expect(ending(4)).toContain('ONE concrete graphic event');
+    expect(ending(5)).toContain('most extreme concrete bodily event');
     expect(ending(5)).toContain('far worse than a level 4 ending');
     // strong wording is only for 4-5
     for (const i of [1, 2, 3] as const) expect(ending(i)).not.toMatch(/super gory|horrifying as possible/);
@@ -259,10 +259,12 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(thoughtPlan(CAST, 'nurse')).toContain('beat 1: "nurse"');
   });
 
-  it('weaves characters in only when they fit the entry and bans vague reveals', () => {
+  it('keeps the cast out of the diary text and caps the words and bans vague reveals', () => {
     const sys = buildPrompt('x', 3, CAST)[0].content;
-    expect(sys).toContain('only when they fit what the');
-    expect(sys).toContain('never force a random cameo');
+    expect(sys).toContain('the entry itself names');
+    expect(sys).toContain('never as cameos in the diary text');
+    expect(sys).toContain('HARD word cap');
+    expect(sys).toContain('"a shadow reached out"');
     expect(sys).toContain('"something red"');
   });
 });
