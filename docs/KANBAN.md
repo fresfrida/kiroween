@@ -6,6 +6,10 @@ is the high-level view.
 
 ## Backlog
 
+- **Write panel after New entry (stage):** the submit bar covers the ends of the
+  intensity row and the "Levels 4-5" note until the panel is scrolled.
+- **Not yet verified live:** a flagged beat 1 being dropped; the
+  `moderation-unavailable` log in Vercel.
 - **Owner: sound** (brief 06 idea): 6 audio files (background loop, book creak,
   page turn, scare sting, drip, soft click) and on/off by default.
 - **iPhone check** of the landing blood (SVG filter), the opening video and the
@@ -35,12 +39,7 @@ is the high-level view.
 
 ## Doing
 
-- **12 LLM guardrails** (`fix/llm-guardrails`, from review 11): output
-  moderation without added latency, `<entry>` tag hardening, no links or
-  verbatim copying, names in the entry become roles, a gore note under the
-  intensity row.
-- **12 UI consistency** (`fix/ui-consistency`): one "Back to the story" pill in
-  every panel; "New entry" opens a blank page.
+- Nothing in progress.
 
 ## Done
 
@@ -94,6 +93,12 @@ is the high-level view.
 - **R21 release** (PR #69 to `main`, `0e806d8`): R21-1 to R21-4. README wording
   (PR #70, `aa587cb`).
 - **Housekeeping (2026-12-05):** PRs #4, #5, #13 closed; 35 old branches deleted.
+- **12 LLM guardrails** (PR #71, from review 11): output moderation without
+  visible latency, `<entry>` tag hardening, no links or verbatim copying, names
+  in the entry become roles, "Levels 4-5: graphic horror and gore" under the
+  intensity row (Advisor's wording).
+- **12 UI consistency** (PR #72): one "Back to the story" pill in every panel;
+  "New entry" opens a blank page.
 
 ## Blocked
 

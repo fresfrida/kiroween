@@ -113,7 +113,10 @@ See `docs/ARCHITECTURE.md` (source of truth for "where each piece runs") and
    - moderation runs in parallel with the model call (OpenAI, `stream: true`,
      `LLM_MODEL` = gpt-4o-mini); nothing is written until it clears;
    - each finished beat is found by a JSON scanner, checked with the shared
-     schema and `checkSafety`, then written; the title waits for beat 1;
+     schema and `checkSafety` (which also fails links and addresses), and its
+     output moderation starts at once; beat 1 is written after the local gates
+     and dropped by the client if its moderation flags it; beats 2+ are written
+     only after their own moderation; the title waits for beat 1;
    - a failure before beat 1 retries once, silently; a failure after beats
      ends the story at its last good beat (`done` with `truncated: true`);
    - each gate failure logs one `[story-gate] <code>` line (no story text).
@@ -197,7 +200,8 @@ CI (GitHub Actions) runs lint, typecheck, test, build on Node 22.
   (before: 2.3-3.3 s and 7.9-11.3 s).
 - **Abandoned streams:** the client never aborts its fetch, so a story keeps
   generating after the visitor leaves (small cost).
-- **Moderation fails open** on a moderation error; the output gate still runs.
+- **Moderation fails open** on a moderation error (logged as
+  `[story-gate] moderation-unavailable`); the local output gate still runs.
 - **Intro video on iPhone:** muted inline autoplay is expected to work, and the
   fail-safe enters the app if it does not; not yet checked on a real iPhone.
 - **Browser zoom** does not enlarge the landscape stage (by design of the

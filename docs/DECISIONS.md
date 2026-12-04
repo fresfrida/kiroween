@@ -5,6 +5,39 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### LLM guardrails: moderate the output without adding visible latency
+- **Date:** 2026-12-05
+- **Status:** final (brief 12 A, PR #71; from review 11)
+- **Reason:** review 11 showed a live prompt injection: a typed `</entry>` plus
+  instructions made the diary print any title and lines. The Owner: "pls ensure
+  latency does not increase".
+- **What:** the entry's tags are stripped and it is wrapped in a per-request
+  random tag; the prompt forbids verbatim copies, links and instructions; links
+  and addresses fail `checkSafety` at every level; people the entry names become
+  roles. Every beat is checked by OpenAI moderation: beats 2+ before they are
+  written (hidden behind the reveal), beat 1 alongside (if flagged, the client
+  drops it). Output moderation ignores only `violence` and `violence/graphic`
+  (levels 4-5 are graphic by design; gore below 4 stays refused in code); the
+  entry's moderation counts every category.
+- **Trade-off:** a flagged beat 1 can show for ~0.1-1.1 s before it is
+  dropped. The server's done time rose ~0.5 s (the last beat has nothing to hide
+  behind), but the visitor's submit-to-finished time is unchanged (median 13.9 s
+  production vs 14.1 s preview, 4 levels each). Fail-open moderation now logs
+  `[story-gate] moderation-unavailable`.
+
+### One "Back to the story" control; New entry is a blank page
+- **Date:** 2026-12-05
+- **Status:** final (brief 12 B, PR #72)
+- **Reason:** the Owner: "the design for 'Back to the Story' is slightly
+  inconsistent" and New entry "should be a clean slate as per intended".
+- **What:** one `BackToStory` pill (the drawer look: gold border, "‹", Cinzel
+  capitals) first at the top-left of School, Story Bank and the write panel;
+  the underlined write-card link is gone. Every New entry empties the entry box
+  and focuses it; mode, lead and intensity stay as last picked.
+- **Trade-off:** a back control reads as a game-menu button, not a link. After
+  New entry on the stage, the submit bar covers the ends of the intensity row
+  (and the gore note) until the panel is scrolled (backlog).
+
 ### AI story prompt: show, never name the fear
 - **Date:** 2026-12-05
 - **Status:** tentative (PR #65, the Owner reads the stories first)
