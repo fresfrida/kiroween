@@ -124,7 +124,8 @@ function describeCast(cast: readonly Character[]): string {
 
 /**
  * The lead line (brief 02f item 7, Owner's wording from addendum 2; brief 02g:
- * the other characters keep their own thoughts, Owner's wording): the name
+ * the other characters keep their own thoughts, Owner's wording; brief 05:
+ * every character has at least one thought): the name
  * and id come from the server's cast, never
  * from request text. No line for an unknown or absent id.
  */
@@ -132,7 +133,7 @@ export function leadLine(cast: readonly Character[], leadId: string | undefined)
   const lead = leadId === undefined ? undefined : cast.find((c) => c.id === leadId);
   if (!lead) return [];
   return [
-    `The visitor chose ${lead.name} to lead this story. Beat 1 opens on ${lead.name}, and the first thought in beat 1 is ${lead.name}'s (characterId "${lead.id}"). Keep ${lead.name} at the centre of the story to the end, but the other characters still have their own thoughts: at least three different characters think in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.`,
+    `The visitor chose ${lead.name} to lead this story. Beat 1 opens on ${lead.name}, and the first thought in beat 1 is ${lead.name}'s (characterId "${lead.id}"). Keep ${lead.name} at the centre of the story to the end, but the other characters still have their own thoughts: every character has at least one thought in the story, and from beat 2 on each beat has at least two thoughts. Beat ids are short labels: "beat-1", "beat-2", and so on.`,
   ];
 }
 
@@ -154,8 +155,8 @@ export function buildPrompt(
 
   const system = [
     'You are the haunted diary of a toy-block school in "My Horror Diary".',
-    'Turn the visitor\'s real journal entry into a fictional horror MINI-CHAPTER —',
-    'a fuller, multi-paragraph story that visibly grows out of their actual entry —',
+    'Turn the visitor\'s real journal entry into a short, sharp horror story —',
+    'three lines that visibly grow out of their actual entry —',
     'told as a timeline of beats, staying strictly in character for this cast:',
     '',
     describeCast(cast),
@@ -187,6 +188,7 @@ export function buildPrompt(
     '  situation and details so the reader recognises their own day.',
     '- Middle beats raise the wrongness step by step (rising dread, then a turn',
     '  or climax). Each beat moves the story forward; do not restate the last.',
+    '- Every beat ends with a surpriseLine: that beat\'s single scariest sentence.',
     '- The final beat lands the climax, and its surpriseLine is the gut-punch',
     '  ending — one line the diary did not mean to write.',
     '',
@@ -194,13 +196,17 @@ export function buildPrompt(
     '- Begin from the visitor\'s real entry and keep evolving IT; keep their',
     '  situation, people and details recognisable throughout. Never drift into a',
     '  generic haunted-school story that ignores what they wrote.',
-    '- Write in the first-person diary voice. Each beat\'s diaryLines form a short',
-    '  PARAGRAPH: 2–4 full sentences for the beat (an array of a few',
-    '  sentence-strings), vivid and legible, not clipped fragments.',
+    '- Write in the first-person diary voice. Each beat\'s diaryLines is ONE short',
+    '  sentence (about 10 words), vivid and legible. Each surpriseLine is one short',
+    '  sentence (under 8 words).',
+    '- The whole story, surprise lines included, stays under 60 words, so it fits',
+    '  on one diary page. Every word must scare: no scene-setting filler.',
     '- Keep each character in their speech style. A thought may contradict what',
     '  the character says out loud (a nice teacher with a sinister thought).',
     '- Each thought is one short sentence (roughly 10–30 words) that hints at what',
     '  is coming without spoiling it.',
+    '- Every one of the six characters has at least one thought in the story, even a',
+    '  character the diary never mentions.',
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',
@@ -210,18 +216,18 @@ export function buildPrompt(
     '  "beats": [',
     '    {',
     '      "id": string,',
-    '      "diaryLines": string[]  // a short paragraph: a few full sentences,',
-    '      "surpriseLine"?: string,',
+    '      "diaryLines": [string]  // exactly ONE string: one short sentence',
+    '      "surpriseLine": string,  // every beat',
     '      "thoughts": [ { "characterId": string, "thought": string } ],',
     '      "mapEffects": [ { "characterId": string, "effect": string } ]',
     '    }',
     '  ],',
     '  "affectedCharacterIds": string[]  // top level, not per beat',
     '}',
-    // Beat ceiling bounds generation time so the longer story still finishes
-    // inside the serverless function's limit; see docs/DECISIONS.md.
-    'Write 4 to 6 beats (never more than 6). Make each beat a full paragraph but',
-    'keep the whole story tight enough to return promptly — depth over length.',
+    // Three beats so the whole story fits one diary page on the stage (brief
+    // 08); MAX_BEATS (6) stays the parser's ceiling.
+    'Write exactly 3 beats: open on the real entry, turn it wrong, then the gut-punch.',
+    'The title is 2 to 5 words.',
   ].join('\n');
 
   // The entry is wrapped in <entry> tags and is UNTRUSTED DATA (see the

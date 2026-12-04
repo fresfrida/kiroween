@@ -179,6 +179,29 @@ describe('AppShell drawers on the stage (brief 02c)', () => {
     expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'closed');
   });
 
+  it('loading a saved log closes the drawers, from write or play mode; no drawer opens on its own until the visitor opens one (brief 05b)', () => {
+    withWindow(1440, 810);
+    const props = { write: <textarea aria-label="entry" defaultValue="kept text" />, stage: <div>book</div>, aside: <div>map</div>, history: <div>bank</div>, intensity: 2 as const, soak: 0 };
+    // Play mode, the visitor opened the Story Bank, then loads a log.
+    const { container, rerender } = render(<AppShell mode="play" {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Story Bank' }));
+    expect(panel(container, 'drawer-bank')).toHaveAttribute('data-drawer', 'open');
+    rerender(<AppShell mode="play" loadedLog="log-1" {...props} />);
+    for (const id of ['drawer-bank', 'drawer-school', 'drawer-write']) expect(panel(container, id)).toHaveAttribute('data-drawer', 'closed');
+    // A later re-render (the story playing on) opens nothing.
+    rerender(<AppShell mode="play" loadedLog="log-1" {...props} />);
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'closed');
+    // The visitor opens one: it opens.
+    fireEvent.click(screen.getByRole('button', { name: 'School' }));
+    expect(panel(container, 'drawer-school')).toHaveAttribute('data-drawer', 'open');
+    // "Write another entry" (a key change) brings the write default back.
+    rerender(<AppShell mode="write" loadedLog="log-1" {...props} />);
+    expect(panel(container, 'drawer-write')).toHaveAttribute('data-drawer', 'open');
+    // Loading a log FROM write mode (the mode turns to play in the same render): still closed, no School drawer.
+    rerender(<AppShell mode="play" loadedLog="log-2" {...props} />);
+    for (const id of ['drawer-bank', 'drawer-school', 'drawer-write']) expect(panel(container, id)).toHaveAttribute('data-drawer', 'closed');
+  });
+
   it('error and offline: both drawers start closed; the write handle opens the write card; Try again reopens it', () => {
     withWindow(1440, 810);
     const props = { write: <textarea aria-label="entry" />, stage: <div>book</div>, aside: <div>map</div>,

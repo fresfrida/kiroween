@@ -38,6 +38,8 @@ export const FADE_MS = 500;
 /** Skip: if the last frame has not painted by then (not buffered yet), Skip
  *  does not wait on the network — it goes in with the plain cross-fade. */
 export const SKIP_SEEK_MS = 800;
+/** The opening video plays this much faster than recorded: 9 s -> 6 s. */
+export const PLAYBACK_RATE = 1.5;
 
 /** How many dust specks float in the idle state. Small, decorative. */
 const SPECK_COUNT = 14;
@@ -143,6 +145,8 @@ export function Intro({ onEnter, onDone }: IntroProps) {
     const v = videoRef.current;
     if (!v) return enter(false);
     try {
+      v.defaultPlaybackRate = PLAYBACK_RATE;
+      v.playbackRate = PLAYBACK_RATE;
       // Inside the click (a user gesture) and muted: allowed to start.
       const p = v.play() as Promise<void> | undefined;
       if (p && typeof p.catch === 'function') p.catch(() => enter(false));

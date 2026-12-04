@@ -515,12 +515,10 @@ body {
      page, so the write drawer holds only the hint, Mode, Intensity and submit.
      Its height is its content, top-aligned at the stage margin. The form is
      layout-free here so the hint can lead the card (order). */
-  .app-shell[data-layout='stage'] .region-write { bottom: auto; gap: var(--space-3); }
+  .app-shell[data-layout='stage'] .region-write { bottom: auto; }
   .app-shell[data-layout='stage'] .region-write .journal-form { display: contents; }
   .app-shell[data-layout='stage'] .region-write .write-card__back { order: -2; }
   .app-shell[data-layout='stage'] .region-write .journal-form__hint { order: -1; margin: 0; }
-  .app-shell[data-layout='stage'] .region-write .mode-toggle__row { margin-block: var(--space-1); }
-  .app-shell[data-layout='stage'] .region-write .mode-toggle__option { padding: var(--space-2); }
   /* The left page while writing: under the label + date, the text box fills
      the rest of the page body and scrolls inside it (never past the paper). */
   .diary__leaf--left[data-writing] .diary__body { display: flex; flex-direction: column; overflow: hidden; cursor: text; }
@@ -653,11 +651,8 @@ body {
 }
 .mode-toggle__option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .mode-toggle__label { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-body); }
-/* One step under --fs-small (brief 02f item 3), never under 12 screen px: in
-   the flow 0.75rem; on the stage 15 design px, raised so it still lands on
-   >= 12 screen px when the stage is scaled down (1000 x 540: 18 design px). */
-.mode-toggle__hint { font-size: 0.75rem; color: var(--ink-dim); line-height: 1.3; }
-.app-shell[data-layout='stage'] .mode-toggle__hint { font-size: max(15px, calc(12px / var(--stage-scale, 1))); }
+/* Its size is a ratio of the panel base (THE PANEL SYSTEM, brief 04). */
+.mode-toggle__hint { color: var(--ink-dim); line-height: 1.3; }
 .mode-toggle__option.is-selected { border-color: var(--glow); box-shadow: var(--glow-ring); }
 .mode-toggle__option.is-selected .mode-toggle__label { color: var(--glow); }
 .mode-toggle__option:focus-within { outline: 3px solid var(--glow); outline-offset: 2px; }
@@ -722,6 +717,63 @@ body {
 }
 /* The sprite is 100 x 140: show the head and shoulders. */
 .char-chip > svg { width: 150%; height: auto; margin-top: 55%; }
+
+/* Portraits (brief 07): both faces stacked; the sinister one cross-fades in when
+   the character turns. Fills whatever box holds it. */
+.portrait { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.portrait__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 400ms ease;
+}
+.portrait__img--sinister { opacity: 0; }
+.portrait[data-face='sinister'] .portrait__img--sinister { opacity: 1; }
+.portrait[data-face='sinister'] .portrait__img--normal { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .portrait__img { transition: none; }
+}
+/* The look (brief 07 item 3): an old school-yearbook photo. A light sepia, a
+   paper tint multiplied over the white backgrounds and a dark inner vignette,
+   so a portrait reads as aged paper on the dark book, not a bright square. */
+.portrait { border-radius: inherit; }
+.portrait__img { filter: sepia(0.3) contrast(1.03); }
+.portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 52%, rgb(28 16 6 / 0.55) 100%),
+    color-mix(in srgb, var(--diary-paper) 35%, transparent);
+  mix-blend-mode: multiply;
+}
+/* Chips (thoughts panel, lead picker): a square photo with rounded corners in a
+   thin paper-coloured border. The SVG fallback keeps the dark frame. */
+.char-chip:has(> .portrait) {
+  border-radius: 18%;
+  background: var(--diary-paper);
+  box-shadow: 0 0 0 2px var(--diary-paper), 0 2px 6px rgb(0 0 0 / 0.55);
+}
+/* Map: a round token of the same face, centred in the figure's box. */
+.map-character__figure > div { display: grid; place-items: center; }
+.map-character__figure .portrait {
+  width: calc(100% - 6px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--diary-paper);
+  transition: box-shadow 400ms ease;
+}
+.map-character__figure .portrait[data-face='sinister'] {
+  box-shadow: 0 0 0 2px var(--blood-bright), 0 0 6px 1px var(--blood-bright);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-character__figure .portrait { transition: none; }
+}
 /* On a thought card: smaller, before the name. */
 .persona-card__name { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .char-chip--card { width: 1.9rem; height: 1.9rem; }
@@ -2136,4 +2188,278 @@ body {
 .app-shell[data-layout='stage'] .reading-view__dock :is(.btn, .badge) {
   letter-spacing: 0.03em;
   padding-inline: var(--space-3);
+}
+
+/* ======================================================================
+ * THE PANEL SYSTEM (brief 04): every word-bearing panel gets the journal's
+ * treatment (the journal: a size container, one --fs-page base with every
+ * size a ratio of it, margins as a share of the box, one stage value).
+ *   - Each panel is a named size container: the write drawer, the school
+ *     panel (map + thoughts), the Story Bank. The dock sizes to its content,
+ *     so it is not a container; it reads the same base.
+ *   - ONE base per panel, --fs-panel (tokens.css); every text inside is
+ *     calc(var(--fs-panel) * var(--panel-r-*)). No other font sizes here.
+ *   - Room is a share of the panel (--panel-gap-*, --panel-card-pad: cqi with a
+ *     spacing-token minimum); rhythm section > item > inner.
+ *   - On the stage the base is ONE stage value, with the >= 12 screen px floor
+ *     applied once: divided by the stage scale and by the smallest ratio, so
+ *     even the smallest panel text reads. The drawers, the dock and the
+ *     handles grow with that base, so a small window gets roomier panels, not
+ *     cramped ones.
+ * Font families keep their roles (TYPE ROLES above); only size and room.
+ * ====================================================================== */
+.region-write { container: write-panel / inline-size; }
+.region-map { container: school-panel / inline-size; }
+.region-bank { container: bank-panel / inline-size; }
+
+/* The base and the panel's own padding. In the flow the panel is (nearly) the
+   page's width, so its padding is a share of that; on the stage, of the
+   drawer. The children's room is a share of the panel itself (cqi). */
+:root { --panel-w: calc(100 * var(--vw)); }
+.app-shell[data-layout='stage'] .stage {
+  /* ONE stage value per panel base (16 design px), with the readability floor
+     applied once: no panel text under 12 screen px at any stage scale. */
+  --panel-stage-fs: 16px;
+  --fs-panel: max(var(--panel-stage-fs), calc(12px / var(--stage-scale, 1) / var(--panel-r-min)));
+  /* The geometry follows the base: 440 x 48 x 44 design px at the 16 px base. */
+  --drawer-w: max(440px, calc(var(--fs-panel) * 27.5));
+  --dock-h: max(48px, calc(var(--fs-panel) * 3));
+  --handle-w: max(44px, calc(var(--fs-panel) * 2.75));
+  --panel-w: var(--drawer-w);
+}
+:is(.region-write, .bank__panel),
+.app-shell[data-layout='stage'] :is(.region-map, .region-bank) { padding: var(--panel-pad); }
+.app-shell[data-layout='stage'] .reading-view__dock { padding-inline: var(--panel-pad); }
+
+/* ---- Sizes: every panel text is a ratio of the base ----
+   Resolved HERE, on each panel, so the stage's base reaches them (a custom
+   property is resolved where it is declared). */
+:is(.region-write, .region-map, .region-bank, .bank__panel, .reading-view__dock, .persona-drawer, .drawer-handles) {
+  --panel-pad: clamp(var(--space-4), calc(var(--panel-w) * var(--panel-pad-share)), var(--space-6));
+  /* A panel's own gap (it cannot measure itself in cqi): the same share. */
+  --panel-gap-own: clamp(var(--space-4), calc(var(--panel-w) * var(--panel-section-share)), var(--space-6));
+  --panel-chip: calc(var(--fs-panel) * var(--panel-chip-r));
+  --panel-chip-sm: calc(var(--fs-panel) * var(--panel-chip-sm-r));
+  --panel-badge-h: calc(var(--fs-panel) * var(--panel-badge-r));
+  --panel-btn-h: max(44px, calc(var(--fs-panel) * var(--panel-btn-r)));
+  --fs-head: calc(var(--fs-panel) * var(--panel-r-head));
+  --fs-num: calc(var(--fs-panel) * var(--panel-r-num));
+  --fs-p: calc(var(--fs-panel) * var(--panel-r-body));
+  --fs-label: calc(var(--fs-panel) * var(--panel-r-label));
+  --fs-hint: calc(var(--fs-panel) * var(--panel-r-small));
+}
+:is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
+  .btn, .mode-toggle__label, .persona-card__name, .persona-card__thought, .persona-drawer__intro,
+  .persona-panel__status, .history__name, .history__empty
+) { font-size: var(--fs-p); }
+:is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
+  .field__label, .lead-picker__name, .write-card__back, .drawer-back
+) { font-size: var(--fs-label); }
+:is(.region-write, .region-map, .region-bank, .reading-view__dock, .persona-drawer) :is(
+  .field__hint, .mode-toggle__hint, .lead-picker__note, .intensity__ends, .badge, .reading-view__note,
+  .playback-pos, .persona-card__face, .persona-card__tag, .bank__count, .history__date, .history__pill, .history__hide
+) { font-size: var(--fs-hint); }
+:is(.region-write, .region-map, .region-bank) :is(.persona-panel__title, .bank__title) { font-size: var(--fs-head); }
+.region-write :is(.intensity__num, .char-chip--surprise) { font-size: var(--fs-num); }
+.drawer-handles .drawer-handle { font-size: var(--fs-label); }
+/* The dock's controls are its labels: one step under the body, like a HUD. */
+.app-shell[data-layout='stage'] .reading-view__dock .btn { font-size: var(--fs-label); }
+
+/* ---- THE WRITE DRAWER: a character-select screen ----
+   Order stays: hint, Mode, Who leads tonight?, Intensity, submit. */
+.region-write { gap: var(--panel-gap-own); }
+.region-write .journal-form { gap: var(--panel-gap-own); }
+.region-write .field { gap: var(--panel-gap-item); }
+/* Section label -> its controls: the item gap; inside a control: the inner gap. */
+.region-write .mode-toggle__row { gap: var(--panel-gap-item); margin-block: var(--panel-gap-item) 0; }
+.region-write .mode-toggle__option { padding: var(--panel-gap-inner) var(--panel-card-pad); gap: var(--panel-gap-inner); }
+/* Lead chips: three to a row, larger portraits, names break only between words
+   and keep the chip's padding; "Surprise me" is one full-width plate under the
+   six, the "?" beside its label. */
+.region-write .lead-picker__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--panel-gap-item);
+  margin-block: var(--panel-gap-item) 0;
+}
+.region-write .lead-picker__option {
+  justify-content: flex-start;
+  gap: var(--panel-gap-inner);
+  padding: var(--panel-gap-inner) var(--panel-gap-item);
+}
+.region-write .lead-picker__name { overflow-wrap: normal; text-wrap: balance; line-height: var(--lh-tight); }
+.region-write .lead-picker__option .char-chip { width: var(--panel-chip); height: var(--panel-chip); }
+.region-write .lead-picker__option:last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: var(--panel-gap-item);
+  padding-block: var(--panel-gap-inner);
+}
+.region-write .lead-picker__option:last-child .char-chip { width: var(--panel-chip-sm); height: var(--panel-chip-sm); }
+.region-write .lead-picker__note { margin-top: var(--panel-gap-inner); }
+/* Intensity: the selected level sits on the label row, right-aligned; the
+   scale ends stay under the buttons. */
+.region-write .intensity { position: relative; }
+.region-write .intensity > .field__label { line-height: var(--panel-badge-h); }
+.region-write .intensity > .badge {
+  position: absolute;
+  /* a fieldset's padding box starts under its legend: sit on the legend's row */
+  bottom: 100%;
+  right: 0;
+  block-size: var(--panel-badge-h);
+  padding-block: 0;
+}
+.region-write .intensity__row { gap: var(--panel-gap-item); margin-block: var(--panel-gap-item) var(--panel-gap-inner); }
+.region-write .intensity__ends { margin-block: 0; }
+.region-write .intensity__option { min-height: var(--panel-btn-h); }
+/* The lead line under the drawer's top belongs to Mode: the item gap. */
+.region-write .journal-form__hint { margin-bottom: calc(var(--panel-gap-item) - var(--panel-gap-own)); }
+
+/* The submit is pinned to the drawer's bottom (stage): the drawer is as tall
+   as its content up to the stage's room; past that only the body above the
+   button scrolls, under a soft fade, never the button. */
+.app-shell[data-layout='stage'] .region-write {
+  max-height: calc(100 * var(--vh) - var(--grid-outer) - var(--drawer-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--gilt) 70%, transparent) transparent;
+}
+.app-shell[data-layout='stage'] .region-write [type='submit'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  min-height: var(--panel-btn-h);
+}
+/* The fade + backing behind the pinned button: it rides with the button and
+   covers the body scrolling under it (the button itself dims when disabled). */
+.app-shell[data-layout='stage'] .region-write::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex: none;
+  order: 99;
+  height: calc(var(--panel-fade) + var(--panel-btn-h));
+  margin-top: calc(-1 * (var(--panel-fade) + var(--panel-btn-h) + var(--panel-gap-own)));
+  margin-inline: calc(-1 * var(--panel-pad));
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--surface) var(--panel-fade));
+  /* the band under the button (the panel's padding): a shadow, so it adds no scroll */
+  box-shadow: 0 var(--panel-pad) 0 0 var(--surface);
+}
+
+/* ---- THE CARDS: thoughts and Story Bank share one card padding and one
+   title-to-body gap ---- */
+.persona-card { padding: var(--panel-card-pad); gap: var(--panel-gap-inner); }
+.persona-card__thought { margin-top: 0; }
+.persona-card__name { gap: var(--panel-gap-item); }
+.persona-card .char-chip--card { width: var(--panel-chip-sm); height: var(--panel-chip-sm); }
+/* 07b: the card portrait is the character's face, big enough to see it turn. It
+   spans the name line plus the public-face line (1.75x the old chip), top-left;
+   the name and public face sit beside it. Text sizes unchanged. */
+.persona-card { --card-face: calc(var(--panel-chip-sm, 1.9rem) * 1.75); position: relative; }
+.persona-card .char-chip--card {
+  position: absolute;
+  top: var(--panel-card-pad, var(--space-3));
+  left: var(--panel-card-pad, var(--space-3));
+  width: var(--card-face);
+  height: var(--card-face);
+}
+.persona-card__name,
+.persona-card__face { padding-left: calc(var(--card-face) + var(--panel-gap-item, var(--space-2))); }
+/* A card without its public-face line (non-speaking cards on the stage): the
+   name line holds the face's height so the thought starts below it. */
+.app-shell[data-layout='stage'] .persona-panel .persona-card:not(.is-speaking) .persona-card__name { min-height: var(--card-face); }
+.persona-drawer__list { gap: var(--panel-gap-item); }
+.persona-panel { gap: var(--panel-gap-item); }
+.app-shell[data-layout='stage'] .region-map { gap: var(--panel-gap-own); }
+.bank--card .bank__title { margin-bottom: var(--panel-gap-item); }
+.bank--card .history__grid,
+.bank__panel .history__grid { gap: var(--panel-gap-item); }
+.region-bank .history__open,
+.bank__panel .history__open {
+  min-height: 0;
+  justify-content: flex-start;
+  gap: var(--panel-gap-inner);
+  padding: var(--panel-card-pad);
+  /* room for the Hide slot, which follows the text */
+  padding-right: calc(var(--panel-card-pad) + var(--fs-panel) * 4.5);
+}
+.region-bank .history__action { top: var(--panel-gap-inner); right: var(--panel-gap-inner); }
+.drawer-back { margin-bottom: 0; }
+.app-shell[data-layout='stage'] .region-bank { gap: var(--panel-gap-item); }
+/* The count follows its text (it was a fixed rem circle). */
+:is(.region-bank, .bank__panel) .bank__count { min-width: calc(var(--fs-hint) * 1.6); height: calc(var(--fs-hint) * 1.6); }
+/* The dock: its row rhythm is the item gap. */
+.app-shell[data-layout='stage'] .reading-view__dock { gap: var(--panel-gap-item); }
+
+/* ---- 04b: THE COMPACT LEAD ROW (Owner: "Compact portrait row") ----
+   Decided ONCE, here: where the 12 screen px floor lifts the stage panel base
+   above its 16 design px (stage scale < 12 / (16 x 0.85) = 0.882, i.e. a
+   window under 1271 px wide or 715 px tall), the drawer cannot fit its body at
+   full size. There the six chips + "Surprise me" become ONE row of seven round
+   portraits; each name stays the radio's accessible label (visually hidden,
+   never display:none), and the chosen one shows on the "Who leads tonight?"
+   row, right-aligned, in the Intensity badge's look and slot. At 1280 x 800
+   and larger nothing changes; the flow layout never matches (stage only). */
+@media (max-width: 1270px), (max-height: 714px) {
+  .app-shell[data-layout='stage'] .region-write .lead-picker { position: relative; }
+  .app-shell[data-layout='stage'] .region-write .lead-picker > .field__label { line-height: var(--panel-badge-h); }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option,
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option:last-child {
+    /* static: the chosen name anchors to the fieldset, not its chip */
+    position: static;
+    grid-column: auto;
+    flex-direction: column;
+    justify-content: center;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+  }
+  /* The label still toggles its radio; the input no longer needs to cover the chip. */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option input { inset: auto; width: 1px; height: 1px; }
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option .char-chip,
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option:last-child .char-chip {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  /* Every name: the visually-hidden pattern (still the radio's label). */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* The chosen name: on the label row, right-aligned, the badge's look
+     (.badge + .badge--glow, TYPE ROLES capitals). */
+  .app-shell[data-layout='stage'] .region-write .lead-picker__option.is-selected .lead-picker__name {
+    bottom: 100%;
+    right: 0;
+    width: auto;
+    height: var(--panel-badge-h);
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--fs-hint);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--glow);
+    background: var(--surface-raised);
+    border: 1px solid var(--glow);
+    border-radius: 999px;
+    box-shadow: var(--glow-ring);
+  }
 }

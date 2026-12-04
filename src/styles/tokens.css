@@ -164,6 +164,43 @@
   --card-radius: var(--radius-lg);
   --card-pad: var(--space-4);
 
+  /* THE PANEL (brief 04): every word-bearing card gets the journal's treatment.
+     Each panel is a size container; ONE base size per panel (--fs-panel, a
+     share of the panel's width between a readable minimum and a maximum, like
+     the journal's --fs-page), and every text in it is a RATIO of that base.
+     No other font-size values inside panels. On the stage the base is one
+     stage value with the >= 12 screen px floor applied once (app.css, THE
+     PANEL SYSTEM). */
+  --panel-fs-min: 1rem;
+  --panel-fs-share: 4.2cqi;
+  --panel-fs-max: 1.125rem;
+  --fs-panel: clamp(var(--panel-fs-min), var(--panel-fs-share), var(--panel-fs-max));
+  --panel-r-head: 1.3;   /* panel headings: Their thoughts, Story Bank */
+  --panel-r-num: 1.25;   /* the intensity numbers, the "?" plate */
+  --panel-r-body: 1;     /* sentences, card names, buttons */
+  --panel-r-label: 0.9;  /* section labels, chip names, handles */
+  --panel-r-small: 0.85; /* hints, badges, dates, scale ends, tags */
+  /* The smallest ratio above: the stage floor divides by it, so even the
+     smallest panel text lands on >= 12 screen px. */
+  --panel-r-min: var(--panel-r-small);
+  /* Sizes that follow the text, as multiples of the base (resolved on each
+     panel, app.css): portraits, the small portraits, the badge row, the
+     pinned submit (never under the 44 px touch target). */
+  --panel-chip-r: 3;
+  --panel-chip-sm-r: 1.9;
+  --panel-badge-r: 1.8;
+  --panel-btn-r: 2.6;
+  /* Room as a share of the panel (cqi) with a spacing-token minimum, so it
+     grows and shrinks with the text. Rhythm: section > item > inner. */
+  --panel-pad-share: 0.045;
+  --panel-section-share: 0.038;
+  --panel-gap-section: clamp(var(--space-4), calc(100cqi * var(--panel-section-share)), var(--space-6));
+  --panel-gap-item: clamp(var(--space-2), 2.5cqi, var(--space-4));
+  --panel-gap-inner: clamp(var(--space-1), 1.25cqi, var(--space-2));
+  --panel-card-pad: clamp(var(--space-3), 3.5cqi, var(--space-5));
+  /* The bottom fade over a panel body that scrolls under its pinned button. */
+  --panel-fade: var(--space-5);
+
   /* Z layers: weather lowest, then map/bubbles, text/controls above (steering). */
   --z-weather: 0;
   --z-map: 1;

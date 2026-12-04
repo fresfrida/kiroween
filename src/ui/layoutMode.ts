@@ -49,6 +49,15 @@ export function drawersFor(mode: LayoutMode, phase?: PhaseKind): Drawers {
   return mode === 'write' ? { left: null, right: 'write' } : { left: 'school', right: null };
 }
 
+/**
+ * A saved log loaded from the Story Bank (brief 05b): like loading a save in a
+ * game, the menu closes and the visitor lands in the story, both pages in
+ * view. No drawer opens on its own after that (not the School drawer either)
+ * until the visitor opens one, or the mode/phase key next changes (e.g. "Write
+ * another entry"). Every other drawer rule above stays as it is.
+ */
+export const LOADED_LOG_DRAWERS: Drawers = { left: null, right: null };
+
 /** What the default depends on: when it changes, the visitor's choice resets
  *  (so "Try again" after an error reopens the write card). A change between
  *  loading and playing keeps the choice. */

@@ -56,6 +56,9 @@ type Phase =
       storyKey: string;
       /** More beats are still arriving. */
       streaming?: boolean;
+      /** A saved log reopened from the Story Bank: when it was written (ISO),
+       *  for the left page's date (brief 05b). A new story has none: today. */
+      createdAt?: string;
       /** The live story broke off after some beats: the in-theme line that
        *  ends the right page (the story is not saved). */
       broken?: string;
@@ -95,6 +98,8 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   // "Write another entry": the visitor chose to write while a story is (or was)
   // on the page. Overrides the phase's mode until the next story starts.
   const [writeAgain, setWriteAgain] = useState(false);
+  // Set each time a saved log is opened from the Story Bank (brief 05b).
+  const [loadedLog, setLoadedLog] = useState<string>();
   const layoutMode = writeAgain ? 'write' : modeForPhase(phase.kind);
 
   useEffect(() => {
@@ -197,9 +202,13 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
     setActive(EMPTY_ACTIVE);
     setWriteAgain(false);
     setActiveId(e.id);
+    const storyKey = crypto.randomUUID();
+    // Loading a save (brief 05b): the drawers close and both pages show this log.
+    setLoadedLog(storyKey);
     setPhase({
       kind: 'playing',
-      storyKey: crypto.randomUUID(),
+      storyKey,
+      createdAt: e.createdAt,
       timeline: e.timeline,
       intensity: e.intensity,
       entry: e.entry,
@@ -259,6 +268,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
           timeline={phase.timeline}
           intensity={phase.intensity}
           entry={phase.entry}
+          entryDate={phase.createdAt}
           playback={playback}
           source={phase.source}
           note={phase.note}
@@ -314,6 +324,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
       phase={phase.kind}
       onWriteAgain={() => setWriteAgain(true)}
       writeAgainDisabled={pending}
+      loadedLog={loadedLog}
       thoughts={
         <PersonaDrawer
           presentation="panel"

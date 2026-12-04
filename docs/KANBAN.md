@@ -57,6 +57,15 @@ is the high-level view.
   "Scene N of M" once it is complete.
 - **R18 release** (PR #53 to `main`, `f140d93`), live at
   https://my-horror-diary.vercel.app.
+- **04** (`fix/demo-polish`): opening video at 1.5x; panels sized like the
+  journal; character-select write drawer; compact portrait row on short windows.
+- **05** (`fix/story-fixes`): a bold scariest line in every scene; all six
+  characters think in every story; a reopened log loads like a save (drawers
+  close, its own date).
+- **08** (`fix/one-page-story`): the story fits one diary page: 3 scenes, one
+  sentence each plus a bold line, under 60 words.
+- **07** (`feature/portraits`): the Owner's portraits replace the drawn figures;
+  normal by default, sinister when hit or thinking.
 
 ## Blocked
 

@@ -29,12 +29,12 @@ const EFFECT_BY_ROOM: Record<string, MapEffectKind> = {
 
 function firstWords(entry: string, n: number): string {
   const words = entry.trim().split(/\s+/).filter(Boolean).slice(0, n);
-  return words.length ? words.join(' ') : 'the ordinary day';
+  return words.length ? words.join(' ') : 'An ordinary day';
 }
 
 export function makeStubTimeline(entry: string, intensity: Intensity) {
   const label = INTENSITY_LABELS[intensity];
-  const seed = firstWords(entry, 8);
+  const seed = firstWords(entry, 4).replace(/[.,;:!?]+$/, '');
 
   const thoughtsAt = (ids: string[]): Thought[] =>
     ids
@@ -48,25 +48,27 @@ export function makeStubTimeline(entry: string, intensity: Intensity) {
       .filter((e): e is { id: string; effect: MapEffectKind } => Boolean(e.effect) && intensity >= FLOOR[e.effect])
       .map((e) => ({ characterId: e.id, effect: e.effect }));
 
+  // One page, no flip (brief 08c, matching the server stub): 3 beats, ONE
+  // short sentence + a bold surpriseLine each, under 60 words in all.
   const beats = [
     {
       id: 'beat-1',
-      diaryLines: [`Dear diary, today began with ${seed}.`, 'The classroom lights would not sit still.'],
+      diaryLines: [`${seed}, and the classroom lights would not sit still.`],
+      surpriseLine: intensity >= 3 ? 'Something sat in my chair.' : 'Nobody else noticed.',
       thoughts: thoughtsAt(['teacher', 'classmate']),
       mapEffects: effectsFor(['teacher', 'classmate']),
     },
     {
       id: 'beat-2',
-      diaryLines: ['At lunch the canteen was too quiet.', 'Auntie Mei kept asking if I had eaten.'],
-      surpriseLine: intensity >= 3 ? 'She was already writing my name in the pot.' : 'She smiled a beat too long.',
+      diaryLines: ['At lunch Auntie Mei kept asking if I had eaten.'],
+      surpriseLine: intensity >= 3 ? 'She was writing my name in the pot.' : 'She smiled a beat too long.',
       thoughts: thoughtsAt(['auntie', 'nurse']),
       mapEffects: effectsFor(['nurse', 'auntie']),
     },
     {
       id: 'beat-3',
-      diaryLines: ['On the way out I passed the boiler room.', 'Old Mr. Hesk told me not to look back.'],
-      surpriseLine:
-        intensity >= 4 ? 'The locked door was open, and the dark was warm.' : 'The locked door had a new crack in it.',
+      diaryLines: ['Old Mr. Hesk told me not to look back.'],
+      surpriseLine: intensity >= 4 ? 'The locked door was open, and warm.' : 'The locked door had a new crack.',
       thoughts: thoughtsAt(['janitor', 'principal']),
       mapEffects: effectsFor(['janitor', 'nurse']),
     },
@@ -75,7 +77,7 @@ export function makeStubTimeline(entry: string, intensity: Intensity) {
   const affected = Array.from(new Set(beats.flatMap((b) => b.mapEffects.map((e) => e.characterId))));
 
   return {
-    title: `A ${label} day at school`,
+    title: `${label} day`,
     beats,
     affectedCharacterIds: affected,
   };

@@ -5,6 +5,61 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Portraits: normal by default, sinister when hit or thinking
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "i would like to change the funny drawn characters to a
+  properly drawn one". The Owner's six side-by-side portraits are cropped to
+  head and shoulders (badges cut out) as 12 web-size webp files behind the asset
+  seam; the SVG figures stay as the load-failure fallback. A character shows the
+  sinister face when hit in a beat and on every card of a character thinking now.
+- **Trade-off:** the art styles are mixed (photo-real and softer 3D), evened out
+  with a yearbook-photo look; the precache grows by about 208 KiB.
+
+### One-page story (reverses the length half of "Richer mini-chapter")
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "the feedback seems like the paragraphs are too long.
+  the story should be gory or creepy or scary within one journal and no need to
+  flip. otherwise people lose interest". A story is 3 beats of one short
+  sentence, each with its bold surpriseLine, under 60 words, title 2 to 5 words.
+  One right page holds about 65 words at the stage size; the phone leaf about
+  24, so the phone turns pages. In 10 preview runs all 10 fit one page.
+- **Trade-off:** less room for gore at levels 4-5; the phone takes 2 leaves.
+
+### Reopened logs load like a save
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "when i go back to my previous log, the story in the
+  left part of the journal should be changed corresponding to that log story",
+  then "senior game dev and game designer fix". Opening a log from the Story
+  Bank closes the drawers so both pages show it, with the log's own date. Write
+  mode stays a new entry.
+- **Trade-off:** for this one action the play default (the School drawer opens
+  over the left page, 02c) does not apply until the visitor opens a drawer.
+
+### Every character thinks, and every scene has a bold line
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "i really like having the scariest sentences being bold
+  and i noticed it was missing previously. please reinstate it back." and "for
+  every story, all characters should have some thoughts even if it's not
+  depicted in the story." Every beat ends with a surpriseLine; all six
+  characters think at least once. Replaces "at least three different
+  characters" from "With a lead, the other characters still think".
+- **Trade-off:** longer output, so a story may hit the safety gate or the time
+  limit a little more often.
+
+### Panels follow the journal's type treatment
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "the journal is perfect. all texts should be the same
+  treatment as per the journal". Each panel is a size container with one base
+  size; every text is a ratio of it; padding is a share of the panel; the 12
+  screen px minimum is applied once. Font families keep their roles.
+- **Trade-off:** on short windows (under 1271 x 715) the lead picker becomes
+  one row of portraits with the chosen name on its title row.
+
 ### With a lead, the other characters still think
 - **Date:** 2026-12-04
 - **Status:** final
@@ -203,7 +258,7 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ### Richer "mini-chapter" story vs. the serverless time budget
 - **Date:** 2026-12-03
-- **Status:** reversed on 2026-12-04 by "Stories stream beat by beat" (above); the beat ceiling stays
+- **Status:** reversed on 2026-12-04 by "Stories stream beat by beat" (above); the beat ceiling stays; length reversed on 2026-12-04 by "One-page story" (above)
 - **Reason:** owner feedback — the generated story was too short. The brevity
   was prompt wording + token budget, not a schema cap (the timeline schema has
   minimums only). Fix is prompt + token budget only, no schema/cast/map/UI
