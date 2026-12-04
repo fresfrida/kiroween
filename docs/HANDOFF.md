@@ -253,9 +253,9 @@ the whole codebase.
 - **Never build or commit in a dirty checkout:** work in a fresh worktree from
   the branch the brief names (`git worktree add /private/tmp/kw-<topic> ...`).
   Never commit source PNG/MP4 assets; only the encoded `public/` files.
-- **Last verified state:** `fix/landing` (`ca1c2c5`) on `dev` `27797d8`:
-  lint 0 errors / 3 warnings, 428/428 tests, build OK, app typecheck 17 known
-  errors. Live is R21 (`main` `aa587cb`).
+- **Last verified state:** `dev` with PRs #71 and #72 (`511cf2d`) plus the
+  docs: lint 0 errors / 3 warnings, 468/468 tests, build OK, app typecheck 17
+  known errors.
 - **R21 (built in Kiro, 2026-12-05):** "Skip animation" removed, faces-only
   map at rest, the new story prompt (PR #65), "New entry" / "Read again" at the
   end of a story (PR #68). Released to `main` in PR #69 (`0e806d8`).
