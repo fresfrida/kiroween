@@ -20,7 +20,9 @@
  *
  * Never strands the visitor: if the video errors, cannot play, or has not
  * started ~4 s after the click, the app comes in with a plain cross-fade
- * (`leaving`). A hard cap also ends the intro if the video never finishes.
+ * (`leaving`). Once playing, if the picture stops advancing for STALL_MS (a
+ * network stall), the same fade takes over: never a frozen frame (brief 09).
+ * A hard cap also ends the intro if the video never finishes.
  * Reduced motion: no creep, no video — the click goes straight into the app.
  */
 
@@ -29,6 +31,10 @@ import './intro.css';
 
 /** No 'playing' event this long after the click -> give up on the video. */
 export const START_TIMEOUT_MS = 4000;
+/** Once playing, the video may not stop advancing for longer than this. */
+export const STALL_MS = 2500;
+/** How often the stall watchdog looks at the video's position. */
+const STALL_POLL_MS = 250;
 /** Whatever happens, the intro ends this long after the video starts (or the click). */
 export const HARD_CAP_MS = 15000;
 /** The last frame shrinking onto the book. */
@@ -92,6 +98,7 @@ export function Intro({ onEnter, onDone }: IntroProps) {
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const watchdog = useRef<ReturnType<typeof setInterval> | null>(null);
   const shown = useRef(false);
   const entered = useRef(false);
   const finished = useRef(false);
@@ -105,6 +112,26 @@ export function Intro({ onEnter, onDone }: IntroProps) {
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    if (watchdog.current) clearInterval(watchdog.current);
+    watchdog.current = null;
+  };
+
+  /** After 'playing': if currentTime stops moving for STALL_MS, go in with the fade. */
+  const watchForStall = () => {
+    const v = videoRef.current;
+    if (!v || watchdog.current) return;
+    let last = v.currentTime;
+    let still = 0;
+    watchdog.current = setInterval(() => {
+      if (entered.current || v.ended) return;
+      if (v.currentTime !== last) {
+        last = v.currentTime;
+        still = 0;
+        return;
+      }
+      still += STALL_POLL_MS;
+      if (still >= STALL_MS) enter(false);
+    }, STALL_POLL_MS);
   };
 
   useEffect(() => {
@@ -162,6 +189,7 @@ export function Intro({ onEnter, onDone }: IntroProps) {
     // Started: drop the start timeout, keep a hard cap.
     clearTimers();
     later(() => enter(true), HARD_CAP_MS);
+    watchForStall();
   }
 
   /**
