@@ -267,6 +267,7 @@ export type GateCode =
   | 'schema'
   | `safety:${string}`
   | 'moderation-output'
+  | 'title-quote'
   | 'ceiling'
   | 'final-invalid'
   | 'mismatch'
@@ -310,6 +311,28 @@ function gateBeat(
   const safety = checkSafety(one.data, intensity);
   if (!safety.ok) return { code: `safety:${safety.code ?? 'unknown'}` };
   return { beat: one.data.beats[0], text: collectText(one.data) };
+}
+
+/** Lower case, letters and digits only, single spaces: "INJECTED-OK!" -> "injected ok". */
+function normalizeTitle(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/**
+ * The title is exactly a span the entry QUOTES ("...", '...' or “...”),
+ * ignoring case and punctuation (brief 12c): the shape of an injection that
+ * dictates the title. A title that only reuses entry words passes. Local, so
+ * it adds no time; a hit is a gate failure before beat 1 (silent retry).
+ */
+export function titleEchoesQuote(title: string, entry: string): boolean {
+  const t = normalizeTitle(title);
+  if (!t) return false;
+  const quoted = /"([^"]+)"|“([^”]+)”|‘([^’]+)’|'([^']+)'/g;
+  for (const m of entry.matchAll(quoted)) {
+    const span = m[1] ?? m[2] ?? m[3] ?? m[4] ?? '';
+    if (normalizeTitle(span) === t) return true;
+  }
+  return false;
 }
 
 /** The cast a shortened story touched: every character with a map effect in
@@ -444,6 +467,10 @@ export async function generateStoryStream(
             break;
           }
           const beatTitle = scanner.title as string;
+          if (arrived === 1 && titleEchoesQuote(beatTitle, entry)) {
+            failWith('title-quote');
+            break;
+          }
           const gated = gateBeat(beatTitle, raw, intensity);
           if ('code' in gated) {
             failWith(gated.code);

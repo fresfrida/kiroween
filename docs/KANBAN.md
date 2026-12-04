@@ -97,6 +97,8 @@ is the high-level view.
   visible latency, `<entry>` tag hardening, no links or verbatim copying, names
   in the entry become roles, "Levels 4-5: graphic horror and gore" under the
   intensity row (Advisor's wording).
+- **12c Title from the entry** (PR #75): the title is the model's own words;
+  a title equal to a span the entry quotes fails before beat 1 (silent retry).
 - **12 UI consistency** (PR #72): one "Back to the story" pill in every panel;
   "New entry" opens a blank page.
 

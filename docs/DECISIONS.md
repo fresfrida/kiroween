@@ -23,7 +23,9 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   dropped. The server's done time rose ~0.5 s (the last beat has nothing to hide
   behind), but the visitor's submit-to-finished time is unchanged (median 13.9 s
   production vs 14.1 s preview, 4 levels each). Fail-open moderation now logs
-  `[story-gate] moderation-unavailable`.
+  `[story-gate] moderation-unavailable`. Review 12 found the title could still be
+  dictated; 12c (PR #75) adds a prompt rule and a local check: a title equal to a
+  quoted span of the entry fails before beat 1 (code `title-quote`).
 
 ### One "Back to the story" control; New entry is a blank page
 - **Date:** 2026-12-05
