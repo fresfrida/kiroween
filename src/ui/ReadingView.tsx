@@ -65,7 +65,7 @@ interface ReadingViewProps {
   /** In-theme note explaining an approximate Story-Bank match, if any. */
   note?: string;
   /** Lifts the active beat's map effects + thoughts up to the map region. */
-  onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[] }): void;
+  onBeatChange?(active: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] }): void;
   /** The error message written on the page in the 'error' status. */
   message?: string;
   /** "Try again" on the page in the 'error' status. */
@@ -135,13 +135,22 @@ export function ReadingView({
   const lineCount = beat?.diaryLines.length ?? 0;
   const thoughtsRevealed = pb.isSurprise || pb.revealedLines >= lineCount;
 
-  // Feed the map region with this beat's effects + thoughts (one map on page).
+  // Every thought from the beats before this one, in story order: the
+  // thoughts panel keeps each character's latest (brief 02f item 6).
+  const earlierThoughts = useMemo(
+    () => (story && beat ? story.beats.slice(0, pb.index).flatMap((b) => b.thoughts) : []),
+    [story, beat, pb.index],
+  );
+
+  // Feed the map region with this beat's effects + thoughts (one map on page),
+  // and the thoughts panel with the earlier ones too.
   useEffect(() => {
     onBeatChange({
       mapEffects: beat?.mapEffects ?? [],
       thoughts: thoughtsRevealed ? beat?.thoughts ?? [] : [],
+      earlier: earlierThoughts,
     });
-  }, [onBeatChange, beat, thoughtsRevealed]);
+  }, [onBeatChange, beat, thoughtsRevealed, earlierThoughts]);
 
   // --- Pagination plumbing ------------------------------------------------
   // A resize tick reflows the pages when the book box changes size (container
@@ -389,7 +398,7 @@ export function ReadingView({
                 onSkip={pb.skip}
               />
             </div>
-            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} />
+            <PersonaDrawer thoughts={pb.beat?.thoughts ?? []} earlier={earlierThoughts} />
           </>
         )}
       </section>

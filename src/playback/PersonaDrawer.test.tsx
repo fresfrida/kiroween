@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PersonaDrawer } from './PersonaDrawer';
+import { personaRows } from './personaRows';
 import { CAST } from '../shared/cast';
 
 const thoughts = [
@@ -19,15 +20,15 @@ describe('PersonaDrawer — panel presentation', () => {
     expect(screen.queryByRole('button', { name: /their thoughts/i })).not.toBeInTheDocument();
   });
 
-  it("lists this beat's speakers first, in cast order, and highlights only them", () => {
+  it("lists this beat's speakers first, in the order they speak, and highlights only them", () => {
     const { container } = render(<PersonaDrawer presentation="panel" thoughts={thoughts} />);
     const cards = Array.from(container.querySelectorAll('.persona-card'));
     const names = cards.map((c) => c.querySelector('.persona-card__name')?.textContent);
-    // teacher comes before nurse in CAST, so it leads.
-    expect(names.slice(0, 2)).toEqual([name('teacher'), name('nurse')]);
+    // The nurse speaks first in this beat, so she leads (not cast order).
+    expect(names.slice(0, 2)).toEqual([name('nurse'), name('teacher')]);
     expect(cards.slice(0, 2).every((c) => c.classList.contains('is-speaking'))).toBe(true);
     expect(cards.slice(2).some((c) => c.classList.contains('is-speaking'))).toBe(false);
-    expect(cards[0]).toHaveTextContent('I remember your name.');
+    expect(cards[1]).toHaveTextContent('I remember your name.');
     expect(cards[2].querySelector('.persona-card__thought')).toHaveClass('is-resting');
   });
 });
@@ -42,5 +43,45 @@ describe('PersonaDrawer — drawer presentation', () => {
     expect(container.querySelector('.persona-card')).toHaveClass('is-speaking');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(tab).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('personaRows — everyone who spoke keeps a thought (brief 02f item 6)', () => {
+  const t = (characterId: (typeof CAST)[number]['id'], thought: string) => ({ characterId, thought });
+  const earlier = [t('auntie', 'Auntie 1'), t('principal', 'Principal 1'), t('auntie', 'Auntie 2'), t('nurse', 'Nurse 1')];
+
+  it("each card carries the character's LATEST thought so far", () => {
+    const rows = personaRows([t('classmate', 'Classmate now')], earlier);
+    const by = new Map(rows.map((r) => [r.id, r]));
+    expect(by.get('auntie')).toMatchObject({ thought: 'Auntie 2', state: 'earlier' });
+    expect(by.get('principal')).toMatchObject({ thought: 'Principal 1', state: 'earlier' });
+    expect(by.get('classmate')).toMatchObject({ thought: 'Classmate now', state: 'now' });
+    expect(by.get('teacher')).toMatchObject({ thought: undefined, state: 'resting' });
+    // A speaker now with an earlier thought shows the new one, lit.
+    expect(personaRows([t('auntie', 'Auntie 3')], earlier).find((r) => r.id === 'auntie')).toMatchObject({ thought: 'Auntie 3', state: 'now' });
+  });
+
+  it('order: speakers now, then earlier speakers by first spoken, then the rest in cast order (never Mr. Veyle by default)', () => {
+    const rows = personaRows([t('classmate', 'now')], earlier);
+    const never = CAST.map((c) => c.id).filter((id) => !['classmate', 'auntie', 'principal', 'nurse'].includes(id));
+    expect(rows.map((r) => r.id)).toEqual(['classmate', 'auntie', 'principal', 'nurse', ...never]);
+    expect(rows).toHaveLength(6);
+  });
+
+  it('a lead who is not speaking comes right after the speakers', () => {
+    const rows = personaRows([t('classmate', 'now')], earlier, 'janitor');
+    expect(rows.map((r) => r.id).slice(0, 3)).toEqual(['classmate', 'janitor', 'auntie']);
+    // An unknown lead id is ignored.
+    expect(personaRows([], [], 'nobody').map((r) => r.id)).toEqual(CAST.map((c) => c.id));
+  });
+
+  it('the ended story: every character who spoke shows their last thought, the panel tags the earlier ones', () => {
+    const { container } = render(<PersonaDrawer presentation="panel" thoughts={[t('classmate', 'Last beat')]} earlier={earlier} />);
+    const cards = Array.from(container.querySelectorAll('.persona-card'));
+    const spoke = cards.filter((c) => !c.querySelector('.persona-card__thought')?.classList.contains('is-resting'));
+    expect(spoke).toHaveLength(4);
+    expect(container.querySelectorAll('.persona-card.is-earlier')).toHaveLength(3);
+    expect(container.querySelectorAll('.persona-card.is-earlier .persona-card__tag')).toHaveLength(3);
+    expect(cards[1]).toHaveTextContent('Auntie 2');
   });
 });

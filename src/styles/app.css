@@ -402,6 +402,11 @@ body {
   .app-shell[data-layout='stage'] .region-map .map-stage { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
   .app-shell[data-layout='stage'] .region-map .school-map { max-width: calc(var(--school-map-h, 360px) * var(--map-w) / var(--map-h)); margin-inline: auto; }
   .app-shell[data-layout='stage'] .region-map .persona-panel { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  /* Play mode (brief 02f item 6): a shorter map and compact cards for those not
+     speaking now (name + thought; the public face stays on the speakers), so
+     about three cards show and the list clearly goes on. */
+  .app-shell[data-layout='stage'][data-mode='play'] .region-map { --school-map-h: 280px; }
+  .app-shell[data-layout='stage'] .persona-panel .persona-card:not(.is-speaking) .persona-card__face { display: none; }
   /* The handle replaces the panel's own "Write another entry" on the stage. */
   .app-shell[data-layout='stage'] .persona-panel__action { display: none; }
   /* THE BOOK, FULL BLEED: the region, the diary and the photo book all fill the
@@ -1528,6 +1533,22 @@ body {
 .persona-card__face { font-size: var(--fs-small); color: var(--ink-dim); }
 .persona-card__thought { margin-top: var(--space-1); color: var(--ink); line-height: 1.4; }
 .persona-card__thought.is-resting { color: var(--ink-dim); font-style: italic; }
+/* Spoke earlier in this story (brief 02f item 6): the last thought stays,
+   dimmed (still AA), with a small "earlier" tag. */
+.persona-card.is-earlier .persona-card__thought { color: var(--ink-dim); }
+.persona-card__tag {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  font-family: var(--font-title);
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+  color: var(--ink-dim);
+  border: 1px solid color-mix(in srgb, var(--ink-dim) 45%, transparent);
+  border-radius: 3px;
+}
 
 /* Below the wide layout (phone AND 760-1099px) the drawer drops to a
    full-width panel below the diary, never beside or over it. */
@@ -1566,6 +1587,17 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: var(--space-1);
+  /* More cards below (brief 02f item 6): a bottom fade, room to scroll the
+     last card clear of it, and a scrollbar that stays visible. */
+  padding-bottom: var(--space-6);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-6)), transparent);
+}
+.persona-panel__scroll::-webkit-scrollbar { width: 8px; }
+.persona-panel__scroll::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ink-dim) 12%, transparent); border-radius: 4px; }
+.persona-panel__scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gilt) 70%, transparent); border-radius: 4px; }
+@supports not selector(::-webkit-scrollbar) {
+  .persona-panel__scroll { scrollbar-width: thin; scrollbar-color: var(--gilt) transparent; }
 }
 /* This beat's speakers: listed first (PersonaDrawer) and lit. */
 .persona-card.is-speaking {

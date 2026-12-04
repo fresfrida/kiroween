@@ -286,6 +286,33 @@ describe('App — a story ended at its last good beat (brief 02e D1)', () => {
   });
 });
 
+describe('App — the thoughts panel after a story (brief 02f item 6)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('after the story ends, everyone who spoke shows their last thought (not only the last beat)', async () => {
+    const two: Timeline = {
+      title: 'Two voices',
+      beats: [
+        { id: 'b1', diaryLines: ['One.'], thoughts: [{ characterId: 'auntie', thought: 'The pot is boiling over.' }], mapEffects: [] },
+        { id: 'b2', diaryLines: ['Two.'], thoughts: [{ characterId: 'nurse', thought: 'The scrape will not close.' }], mapEffects: [] },
+      ],
+      affectedCharacterIds: [],
+    };
+    const { produceStory } = await import('./lib/produceStory');
+    vi.mocked(produceStory).mockImplementationOnce(async () => ({ ok: true, timeline: two, source: 'live' }));
+    render(<App repo={fakeRepo()} />);
+    fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
+    fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
+    expect(await screen.findByRole('heading', { name: /two voices/i })).toBeInTheDocument();
+    // Skip reveals the beat, then jumps to the end.
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    const panel = await screen.findByRole('group', { name: 'Their thoughts' });
+    await waitFor(() => expect(panel).toHaveTextContent('The scrape will not close.'));
+    expect(panel).toHaveTextContent('The pot is boiling over.');
+  });
+});
+
 describe('App — school map switch (VITE_SHOW_SCHOOL_MAP)', () => {
   afterEach(() => vi.unstubAllEnvs());
 

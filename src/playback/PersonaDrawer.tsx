@@ -9,17 +9,23 @@
  *     01h): a titled card with its own scroll, never under anything.
  *
  * Both reuse the timeline data only: `thoughts` are keyed by characterId per
- * beat. The beat's SPEAKERS (the personas with a thought now) are listed first
- * and highlighted; the rest keep their resting line (never a blank).
+ * beat. Every card shows that character's LATEST thought so far in the story
+ * (brief 02f item 6): this beat's speakers are lit; those who spoke earlier
+ * keep their last thought, dimmed and tagged "earlier"; those who have not
+ * spoken keep the resting line (never a blank).
  */
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
-import { CAST } from '../shared/cast';
 import type { Thought } from '../shared/timeline';
+import { personaRows, type PersonaState } from './personaRows';
 
 interface PersonaDrawerProps {
-  /** The active beat's thoughts, keyed by characterId. */
+  /** The active beat's thoughts (once they show), keyed by characterId. */
   thoughts: Thought[];
+  /** Every thought from the beats BEFORE the active one, in story order. */
+  earlier?: Thought[];
+  /** The character the visitor chose to lead (brief 02f item 7). */
+  leadId?: string;
   presentation?: 'drawer' | 'panel';
   /** Panel only: shown above the list (e.g. the loading line). */
   status?: ReactNode;
@@ -29,38 +35,37 @@ interface PersonaDrawerProps {
 
 const RESTING = 'Nothing surfaces this moment — only the usual quiet.';
 
-/** The six cards: this beat's speakers first (in cast order), then the rest. */
-function PersonaList({ thoughts }: { thoughts: Thought[] }) {
-  const thoughtById = new Map(thoughts.map((t) => [t.characterId, t.thought]));
-  const speakers = CAST.filter((c) => thoughtById.has(c.id));
-  const resting = CAST.filter((c) => !thoughtById.has(c.id));
+const CARD_CLASS: Record<PersonaState, string> = {
+  now: 'persona-card is-speaking',
+  earlier: 'persona-card is-earlier',
+  resting: 'persona-card',
+};
+
+function PersonaList({ thoughts, earlier, leadId }: { thoughts: Thought[]; earlier?: Thought[]; leadId?: string }) {
   return (
     <ul className="persona-drawer__list">
-      {[...speakers, ...resting].map((c) => {
-        const thought = thoughtById.get(c.id);
-        return (
-          <li key={c.id} className={thought ? 'persona-card is-speaking' : 'persona-card'}>
-            <span className="persona-card__name">{c.name}</span>
-            <span className="persona-card__face">{c.publicFace}</span>
-            <span className={thought ? 'persona-card__thought' : 'persona-card__thought is-resting'}>
-              {thought ?? RESTING}
-            </span>
-          </li>
-        );
-      })}
+      {personaRows(thoughts, earlier, leadId).map((r) => (
+        <li key={r.id} className={CARD_CLASS[r.state]}>
+          <span className="persona-card__name">
+            {r.name}
+            {r.state === 'earlier' && <span className="persona-card__tag">earlier</span>}
+          </span>
+          <span className="persona-card__face">{r.publicFace}</span>
+          <span className={r.thought ? 'persona-card__thought' : 'persona-card__thought is-resting'}>{r.thought ?? RESTING}</span>
+        </li>
+      ))}
     </ul>
   );
 }
 
-export function PersonaDrawer({ thoughts, presentation = 'drawer', status, action }: PersonaDrawerProps) {
-  return presentation === 'panel' ? (
-    <Panel thoughts={thoughts} status={status} action={action} />
-  ) : (
-    <Drawer thoughts={thoughts} />
-  );
+type ListProps = { thoughts: Thought[]; earlier?: Thought[]; leadId?: string };
+
+export function PersonaDrawer({ thoughts, earlier, leadId, presentation = 'drawer', status, action }: PersonaDrawerProps) {
+  const list = { thoughts, earlier, leadId };
+  return presentation === 'panel' ? <Panel {...list} status={status} action={action} /> : <Drawer {...list} />;
 }
 
-function Panel({ thoughts, status, action }: { thoughts: Thought[]; status?: ReactNode; action?: ReactNode }) {
+function Panel({ status, action, ...list }: ListProps & { status?: ReactNode; action?: ReactNode }) {
   const titleId = useId();
   return (
     <div className="persona-panel" role="group" aria-labelledby={titleId}>
@@ -70,13 +75,13 @@ function Panel({ thoughts, status, action }: { thoughts: Thought[]; status?: Rea
       </h2>
       {status}
       <div className="persona-panel__scroll">
-        <PersonaList thoughts={thoughts} />
+        <PersonaList {...list} />
       </div>
     </div>
   );
 }
 
-function Drawer({ thoughts }: { thoughts: Thought[] }) {
+function Drawer(list: ListProps) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const close = useCallback(() => setOpen(false), []);
@@ -112,7 +117,7 @@ function Drawer({ thoughts }: { thoughts: Thought[] }) {
           aria-label="What the school is thinking right now"
         >
           <p className="persona-drawer__intro">What the school is thinking, right now.</p>
-          <PersonaList thoughts={thoughts} />
+          <PersonaList {...list} />
         </div>
       )}
     </div>

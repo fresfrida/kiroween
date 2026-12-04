@@ -65,7 +65,7 @@ interface AppProps {
   repo?: HistoryRepo;
 }
 
-const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[] } = { mapEffects: [], thoughts: [] };
+const EMPTY_ACTIVE: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] } = { mapEffects: [], thoughts: [], earlier: [] };
 
 export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
@@ -106,7 +106,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
   // makes an older stream's beats and result stale, so they are ignored.
   const request = useRef(0);
   const onBeatChange = useCallback(
-    (next: { mapEffects: MapEffect[]; thoughts: Thought[] }) => setActive(next),
+    (next: { mapEffects: MapEffect[]; thoughts: Thought[]; earlier: Thought[] }) => setActive(next),
     [],
   );
 
@@ -307,6 +307,7 @@ export function App({ repo = localStorageHistoryRepo }: AppProps = {}) {
         <PersonaDrawer
           presentation="panel"
           thoughts={active.thoughts}
+          earlier={active.earlier}
           status={
             phase.kind === 'loading' ? (
               <p className="persona-panel__status" role="status">
