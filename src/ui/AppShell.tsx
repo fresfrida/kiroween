@@ -91,6 +91,8 @@ const HANDLE = {
   write: 'Write an entry',
   writeAgain: 'Write another entry',
 } as const;
+/** The left drawer's own close (the Owner's words, brief 02f; TENTATIVE casing). */
+const BACK = 'Back to the story';
 
 export function AppShell({
   write,
@@ -140,6 +142,33 @@ export function AppShell({
       handleRefs.write.current?.focus();
     }
   };
+  // "Back to the story" (brief 02f item 1): an explicit close at the top of
+  // each open left panel, for visitors who do not know the handle closes it.
+  // Focus returns to that panel's handle, as with Esc.
+  const closeLeft = () => {
+    if (!drawers.left) return;
+    const handle = handleRefs[drawers.left].current;
+    setDrawers({ ...drawers, left: null });
+    handle?.focus();
+  };
+  const backButton = (panel: Exclude<LeftDrawer, null>) =>
+    fit.on && drawers.left === panel ? (
+      <button type="button" className="drawer-back" onClick={closeLeft}>
+        <span className="drawer-back__chevron" aria-hidden="true">‹</span>
+        {BACK}
+      </button>
+    ) : null;
+  // The open handle shows a small "×" so it reads as its panel's close.
+  const handleLabel = (label: string, open: boolean) => (
+    <>
+      {label}
+      {open && (
+        <span className="drawer-handle__x" aria-hidden="true">
+          ×
+        </span>
+      )}
+    </>
+  );
   // On the stage the thoughts join the map in the School drawer; in the flow
   // they take the write column's place, as before.
   const schoolPanel = fit.on && (aside || mode === 'play');
@@ -211,7 +240,7 @@ export function AppShell({
                 aria-controls="drawer-school"
                 onClick={() => toggleLeft('school')}
               >
-                {HANDLE.school}
+                {handleLabel(HANDLE.school, drawers.left === 'school')}
               </button>
             )}
             <button
@@ -222,7 +251,7 @@ export function AppShell({
               aria-controls="drawer-bank"
               onClick={() => toggleLeft('bank')}
             >
-              {HANDLE.bank}
+              {handleLabel(HANDLE.bank, drawers.left === 'bank')}
             </button>
           </div>
           <div className="drawer-handles drawer-handles--right" data-side="right" data-drawer={drawerState(drawers.right !== null)}>
@@ -286,6 +315,7 @@ export function AppShell({
             data-drawer={drawerState(drawers.left === 'school')}
             aria-label={aside ? 'School map' : 'Their thoughts'}
           >
+            {backButton('school')}
             {aside}
             {schoolPanel && mode === 'play' && thoughts}
           </section>
@@ -301,6 +331,7 @@ export function AppShell({
           data-drawer={drawerState(drawers.left === 'bank')}
           aria-label="Story bank"
         >
+          {backButton('bank')}
           {history}
         </section>
       </main>

@@ -356,6 +356,33 @@ body {
   .drawer-handle[aria-expanded='true'] { color: var(--gilt-hi); border-color: color-mix(in srgb, var(--gilt) 55%, transparent); }
   .drawer-handle:disabled { opacity: 0.5; cursor: not-allowed; }
   .drawer-handle:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  /* "Back to the story" (brief 02f item 1): the left panel's own close, at its
+     top, in the handles' Cinzel capitals. The open handle adds a small "×". */
+  .drawer-back {
+    flex: none;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    margin-bottom: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    font-family: var(--font-title);
+    font-size: var(--fs-small);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gilt-hi);
+    background: color-mix(in srgb, #000 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gilt) 45%, transparent);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: color var(--t-fast), border-color var(--t-fast);
+  }
+  .drawer-back__chevron { font-size: 1.4em; line-height: 1; margin-top: -0.1em; }
+  .drawer-back:hover { color: #fff3c9; border-color: var(--gilt-hi); }
+  .drawer-back:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .drawer-handle__x { margin-top: var(--space-2); font-size: 1.15em; line-height: 1; writing-mode: horizontal-tb; }
   /* THE SCHOOL PANEL: the map on top, held to a height that leaves the thoughts
      room; the thoughts scroll under it (this beat's speakers are listed first,
      so the active character's card is in view). */
