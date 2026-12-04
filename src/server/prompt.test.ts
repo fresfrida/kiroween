@@ -150,7 +150,7 @@ describe('buildPrompt lead line (brief 02f item 7)', () => {
   it('with a lead, adds the exact line right after the cast list, the name from CAST', () => {
     const text = system('classmate');
     const line =
-      'The visitor chose Pim (id "classmate") to lead this story. Open beat 1 with Pim, give them the first thought, and keep them central to the story.';
+      'The visitor chose Pim to lead this story. Beat 1 opens on Pim, and the first thought in beat 1 is Pim\'s (characterId "classmate"). Keep Pim at the centre of the story to the end. Beat ids are short labels: "beat-1", "beat-2", and so on.';
     expect(text).toContain(line);
     const lines = text.split('\n');
     const castEnd = Math.max(...CAST.map((c) => lines.findIndex((l) => l.startsWith(`- id "${c.id}"`))));

@@ -237,7 +237,7 @@ describe('generateStoryStream lead (brief 02f item 7)', () => {
     await run({ entry: 'I went to class.', intensity: 2, leadCharacterId: 'classmate' });
     await run({ entry: 'I went to class.', intensity: 2 });
     const systemOf = (call: number) => (mockedStream.mock.calls[call][0] as { content: string }[])[0].content;
-    expect(systemOf(0)).toContain('The visitor chose Pim (id "classmate") to lead this story.');
+    expect(systemOf(0)).toContain('The visitor chose Pim to lead this story.');
     expect(systemOf(1)).not.toContain('to lead this story');
   });
 });
