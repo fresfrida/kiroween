@@ -6,9 +6,6 @@ is the high-level view.
 
 ## Backlog
 
-- **Remove "Skip animation"** from the playback dock (Owner: "remove the skip
-  animation because it's not needed anymore"): stories are one page now.
-  `src/playback/PlaybackControls.tsx:43-45`, its tests, any `onSkip` wiring.
 - **Map faces and names** (Owner: "the card is also a bit messy", then "i was
   referring to this alignment"): on the School map at rest the portrait tokens
   and name labels do not line up. Labels move on their own to avoid collisions
@@ -58,6 +55,8 @@ is the high-level view.
 
 ## Done
 
+- **R21-1 Skip animation removed** from the playback dock (Play/Pause/Ended and
+  "Scene N of M" stay; the landing video's own Skip is untouched).
 - Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
   `/api/story` with stub-first client and hardening, map and effects, journal
   and reading UI, playback, PWA, Story Bank v1.
