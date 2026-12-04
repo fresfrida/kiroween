@@ -278,7 +278,7 @@ body {
     --handle-h: 120px;
     --handle-top: 96px;
     --dock-h: 48px;
-    --dock-max: 800px;
+    --dock-max: 960px;
     /* The drawers stop one gap above the dock row, so the dock (centred on the
        spine, up to 800 wide) never runs under an open drawer. */
     --drawer-bottom: calc(var(--grid-outer) + var(--dock-h) + var(--space-4));
@@ -937,13 +937,15 @@ body {
   max-width: 100%;
 }
 
-/* The page label (small caps). */
+/* The page label: the cover's gilt capitals, in a gilt deepened toward the
+   ink so it keeps AA on the parchment (plain --gilt-deep is 3.7:1). */
 .diary__page-label {
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
   font-size: var(--fs-small);
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--diary-ink-dim);
+  color: color-mix(in srgb, var(--gilt-deep) 40%, var(--diary-ink));
   margin: 0 0 var(--space-2);
 }
 
@@ -1278,12 +1280,14 @@ body {
 .diary__book--photo .diary__date { font-size: calc(var(--fs-page) * 1.15); }
 .diary__book--photo .page-state__title { font-size: calc(var(--fs-page) * 1.15); }
 .diary__book--photo .page-state__body { font-size: var(--fs-page); }
-/* The story title in the diary hand, larger than the lines, underlined in ink
-   like the date. */
+/* The story title: the cover's capitals (brief 02d item 2) in the page ink,
+   underlined like the date. */
 .diary .diary__book--photo .reading-view__title {
-  font-family: var(--font-diary);
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: calc(var(--fs-page) * 1.35);
+  font-size: calc(var(--fs-page) * 1.05);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   line-height: var(--lh-tight);
   margin: 0 0 var(--space-2);
   padding-bottom: var(--space-1);
@@ -1418,7 +1422,7 @@ body {
 }
 .persona-drawer__intro {
   margin: 0 0 var(--space-3);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--fs-body);
   color: var(--glow);
 }
@@ -1467,7 +1471,7 @@ body {
   font-size: calc(var(--fs-body) * 1.3);
   color: var(--glow);
 }
-.persona-panel__status { margin: 0; color: var(--glow); font-family: var(--font-display); }
+.persona-panel__status { margin: 0; color: var(--glow); font-family: var(--font-body); }
 .persona-panel__scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -1754,7 +1758,7 @@ body {
   border: 0;
   padding: var(--space-4);
   /* leave room for the fixed Hide slot so the title never runs under it */
-  padding-right: calc(var(--space-4) + 3rem);
+  padding-right: calc(var(--space-4) + 4.5rem);
   color: var(--ink);
   cursor: pointer;
   transition: color var(--t-fast);
@@ -1887,4 +1891,47 @@ body {
 @keyframes app-enter {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
+}
+
+/* ---- TYPE ROLES (brief 02d item 2) ---- */
+/* Form controls take the page's face (browsers default them to system sans). */
+:where(button, input, select, textarea) { font-family: inherit; }
+/* ----
+   The cover's gilt capitals (Cinzel) for every label, name, title and button
+   label, in one place and last in the file so it wins over the per-component
+   font lines above. Hierarchy comes from size and weight, not colour.
+   Sentences stay in the book serif (--font-body via body/--font-ui) and the
+   diary's writing in Caveat (--font-diary). */
+:is(
+  .page-header__brand,
+  .write-card__back,
+  .drawer-handle,
+  .btn,
+  .badge,
+  .mode-toggle__label,
+  .field__label,
+  .intensity__num,
+  .reading-view__title,
+  .diary__page-label,
+  .diary__turn,
+  .persona-tab,
+  .persona-card__name,
+  .thought-bubble__name,
+  .persona-panel__title,
+  .bank__trigger,
+  .bank__title,
+  .history__title,
+  .history__name,
+  .history__pill,
+  .state__title
+) {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+/* The dock is one 48 px row (max 800): its capitals track a little tighter
+   so the badge, the note and the controls keep to two note lines. */
+.app-shell[data-layout='stage'] .reading-view__dock :is(.btn, .badge) {
+  letter-spacing: 0.03em;
+  padding-inline: var(--space-3);
 }

@@ -102,14 +102,19 @@
   --map-name-bg: var(--map-dark); /* opaque backing under a figure's name */
   --map-name-ink: var(--map-plate-ink); /* name text, ~16:1 on --map-name-bg */
 
-  /* Typography — heavy display, humanist body, handwritten diary, clean UI.
-     Display + diary are self-hosted variable faces (imported in index.css);
-     each falls back to a close system stack if a face fails to load. */
+  /* Typography (brief 02d item 2): THREE roles, one family each, matching the
+     hero art (the gilded MY DIARY cover, the gold-framed pages, the hand):
+       Cinzel (--font-title / --font-display): labels, names, titles, buttons;
+         set in capitals with ~0.06em tracking (app.css, TYPE ROLES).
+       the book serif (--font-body): every sentence on a card.
+       Caveat (--font-diary): only what is written in the diary.
+     --font-ui points at the book serif, so no system sans is left on screen.
+     The faces are self-hosted (index.css); each falls back to a close stack. */
   /* Brief 02c item 5: the display role uses the gilt storybook face. */
   --font-display: var(--font-title);
   --font-body: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
   --font-diary: 'Caveat Variable', 'Bradley Hand', 'Segoe Script', cursive;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: var(--font-body);
   /* Gilt storybook display face — ONLY the hero title + closed-book plate. An
      engraved Roman capital that reads as gilded and stays legible; falls back
      to a serif stack so the title never breaks if the face fails to load. */
