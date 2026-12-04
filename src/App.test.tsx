@@ -240,7 +240,6 @@ describe('App — a live story streaming in (brief 02e)', () => {
     fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     await waitFor(() => expect(container.querySelector('.diary-broken')).toHaveTextContent('The ink ran dry.'));
     expect(repo.list()).toHaveLength(0);
   });
@@ -261,7 +260,6 @@ describe('App — a story ended at its last good beat (brief 02e D1)', () => {
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     await waitFor(() => expect(repo.list()).toHaveLength(1));
     expect(repo.list()[0].timeline).toEqual(timeline);
-    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     expect(container.querySelector('.diary-broken')).toBeNull();
     // Replays like any saved story.
     fireEvent.click(screen.getByRole('button', { name: /reopen a test day at school/i }));
@@ -280,7 +278,6 @@ describe('App — a story ended at its last good beat (brief 02e D1)', () => {
     fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     expect(await screen.findByRole('heading', { name: /a test day at school/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     await waitFor(() => expect(container.querySelector('.diary-writing')).toBeNull());
     expect(container.querySelector('.diary-broken')).toBeNull();
     expect(repo.list()).toHaveLength(0);
@@ -305,13 +302,11 @@ describe('App — the thoughts panel after a story (brief 02f item 6)', () => {
     fireEvent.change(entryBox(), { target: { value: 'I went to class.' } });
     fireEvent.click(screen.getByRole('button', { name: /let the diary write back/i }));
     expect(await screen.findByRole('heading', { name: /two voices/i })).toBeInTheDocument();
-    // Skip reveals the beat, then jumps to the end.
-    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
-    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     const panel = await screen.findByRole('group', { name: 'Their thoughts' });
-    await waitFor(() => expect(panel).toHaveTextContent('The scrape will not close.'));
+    // No skip button: let the real timers play the two beats out.
+    await waitFor(() => expect(panel).toHaveTextContent('The scrape will not close.'), { timeout: 6000 });
     expect(panel).toHaveTextContent('The pot is boiling over.');
-  });
+  }, 10000);
 });
 
 describe('App — who leads (brief 02f item 7)', () => {

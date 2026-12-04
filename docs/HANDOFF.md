@@ -75,9 +75,9 @@ thing is the UI.
   rooms in play. Each figure is the character's portrait in a round token
   (`public/portraits/<id>-normal|sinister.webp`, through the asset seam
   `src/assets/assetSource.tsx`; sinister when hit; the SVG figure is the
-  load-failure fallback), labelled with its character's name, exactly as
-  on the thought cards (Cinzel capitals, `src/map/mapLabels.ts`); the room name
-  shows under it only when the map zooms. Switch: `VITE_SHOW_SCHOOL_MAP`
+  load-failure fallback). At rest the map shows faces only (the name is the
+  figure's `<title>`); when the map zooms, each shows its name in Cinzel
+  capitals (`src/map/mapLabels.ts`) and the framed room's name under it. Switch: `VITE_SHOW_SCHOOL_MAP`
   (default on), read only in `src/lib/featureFlags.ts`.
 
 ## Architecture
@@ -252,6 +252,6 @@ the whole codebase.
   errors. Live is R20 (`main` `39ba844`).
 - **Continuing in Kiro (from 2026-12-05):** the Owner continues the work in
   Kiro. The open tasks are at the top of the Backlog in `docs/KANBAN.md`
-  (remove "Skip animation", the map faces and names, AI story quality).
+  (the map faces and names, AI story quality; "Skip animation" is removed).
 - **Briefs and reports** for R18-R20 are in `.artifacts/` (gitignored):
   `brief-02*-*.md`, `brief-02-card-grid-report.md`, reviews `brief-0*-review.md`.

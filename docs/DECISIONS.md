@@ -13,6 +13,14 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 - **Trade-off:** the model (gpt-4o-mini) still slips in some stock phrases; the
   prompt adds "two thoughts per beat", about 1.5 s more on levels 1 to 3.
 
+### No "Skip animation" in the playback dock
+- **Date:** 2026-12-05
+- **Status:** final
+- **Reason:** the Owner: "remove the skip animation because it's not needed
+  anymore"; stories are one short page now.
+- **Trade-off:** none. `useStoryPlayback.skip` stays in the hook (tested) but
+  no UI calls it.
+
 ### An update reloads only the idle title screen
 - **Date:** 2026-12-05
 - **Status:** final (narrows the 01j "reload only on the landing" rule)
@@ -192,6 +200,10 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
   character's name in Cinzel capitals (~13 px at 1440x810), the room name only
   when zoomed, and each thought card shows the same map sprite.
 - **Trade-off:** at a 1000x540 window the names scale to ~8.7 px.
+- **Update (R21-2):** at rest a 13 px name is wider than its room (Nurse
+  Halloway ~140 px against a ~98 px Sickbay), so it cannot sit under its face
+  without covering a neighbour. The rest view now shows faces only (name as
+  `<title>`); names show when zoomed.
 
 ### LLM provider: OpenAI, gpt-4o-mini
 - **Date:** 2026-12-04
