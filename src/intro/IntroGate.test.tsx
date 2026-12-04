@@ -61,7 +61,7 @@ describe('IntroGate', () => {
     stubReducedMotion(false);
     render(<IntroGate />);
     expect(screen.getByRole('heading', { level: 1, name: 'My Horror Diary' })).toBeInTheDocument();
-    expect(screen.getByText('Write your school day. Six classmates turn it into a horror story.')).toBeInTheDocument();
+    expect(screen.getByText('Write your school day. Six characters turn it into a horror story.')).toBeInTheDocument();
     const steps = screen.getByRole('list');
     expect([...steps.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
       'Write your day',
