@@ -403,7 +403,6 @@ export function ReadingView({
                 total={pb.total}
                 onPlay={pb.play}
                 onPause={pb.pause}
-                onSkip={pb.skip}
                 streaming={streaming}
               />
             </div>

@@ -6,9 +6,6 @@ is the high-level view.
 
 ## Backlog
 
-- **Remove "Skip animation"** from the playback dock (Owner: "remove the skip
-  animation because it's not needed anymore"): stories are one page now.
-  `src/playback/PlaybackControls.tsx:43-45`, its tests, any `onSkip` wiring.
 - **Thought card layout** (Owner: "the card is also a bit messy"): one
   two-column grid (portrait | name, one dim public-face line, the thought as
   the largest text); every text line on one left edge; the card CSS in one
@@ -55,6 +52,8 @@ is the high-level view.
 
 ## Done
 
+- **R21-1 Skip animation removed** from the playback dock (Play/Pause/Ended and
+  "Scene N of M" stay; the landing video's own Skip is untouched).
 - Repo baseline, scaffold, CI, `.kiro` steering and specs, shared contract,
   `/api/story` with stub-first client and hardening, map and effects, journal
   and reading UI, playback, PWA, Story Bank v1.
