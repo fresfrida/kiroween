@@ -5,6 +5,16 @@ Key decisions with date, reason, trade-off, and whether each is **final** or
 
 ---
 
+### Panels follow the journal's type treatment
+- **Date:** 2026-12-04
+- **Status:** final
+- **Reason:** the Owner: "the journal is perfect. all texts should be the same
+  treatment as per the journal". Each panel is a size container with one base
+  size; every text is a ratio of it; padding is a share of the panel; the 12
+  screen px minimum is applied once. Font families keep their roles.
+- **Trade-off:** on short windows (under 1271 x 715) the lead picker becomes
+  one row of portraits with the chosen name on its title row.
+
 ### With a lead, the other characters still think
 - **Date:** 2026-12-04
 - **Status:** final
