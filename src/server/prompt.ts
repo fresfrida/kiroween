@@ -117,6 +117,14 @@ const LAST_BEAT_RULE: Readonly<Record<Intensity, string>> = {
   5: 'The ending is clearly worse than a level 4 ending: the most graphic and horrific thing in the story, plain and brief.',
 };
 
+/** Which two cast ids think in which beat, so all six always think: the cast
+ *  order, with the visitor's lead (when valid) moved first. */
+export function thoughtPlan(cast: readonly Character[], leadId?: string): string {
+  const ids = cast.map((c) => c.id);
+  const ordered = leadId && ids.includes(leadId) ? [leadId, ...ids.filter((i) => i !== leadId)] : ids;
+  return [0, 2, 4].map((i) => `beat ${i / 2 + 1}: "${ordered[i]}" and "${ordered[i + 1]}"`).join('; ');
+}
+
 /** The tier's name for the prompt: the feel's lead before the colon ("Eerie" .. "The scariest"). */
 export function tierName(intensity: Intensity): string {
   return INTENSITY_RULES[intensity].feel.split(':')[0];
@@ -228,8 +236,9 @@ export function buildPrompt(
     '  already done.',
     '- Shape of the story: beats 1 and 2 stay calm, plain and diary-voiced, with',
     '  small wrong details and no gore. The LAST beat is a sharp turn from 0 to 100:',
-    '  its surpriseLine is the worst thing in the story, plain and concrete, never',
-    '  a vague shout and never a reveal.',
+    '  its surpriseLine is the worst thing in the story: a concrete EVENT that',
+    '  happens, much worse than anything in beats 1 and 2, plain, never a mood,',
+    '  never a vague shout and never a reveal.',
     `- ${LAST_BEAT_RULE[intensity]}`,
     '- The whole story, surprise lines included, stays under 60 words, so it fits',
     '  on one diary page. No scene-setting filler.',
@@ -243,8 +252,7 @@ export function buildPrompt(
     '  is coming without spoiling it.',
     '- Every one of the six characters has at least one thought in the story, even a',
     '  character the diary never mentions.',
-    '- Write exactly two thoughts in every beat, six in all, one for each of the six',
-    '  ids, none repeated. Thoughts follow the same plain, show-never-name style.',
+    `- Thoughts, exactly two per beat, six in all: ${thoughtPlan(cast, leadId)}. Every id is used once and never repeated; a beat with fewer than two thoughts is wrong. Thoughts follow the same plain, show-never-name style.`,
     `- Use only these character ids: ${castIds}.`,
     `- Use only these map-effect kinds: ${allowedEffects}.`,
     '',

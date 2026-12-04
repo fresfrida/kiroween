@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../shared/cast';
 import type { Intensity, Timeline } from '../shared/timeline';
-import { buildPrompt, INTENSITY_RULES, NO_GORE_LINE, NO_GORE_WORDS, SAFETY_RULES, tierName } from './prompt';
+import { buildPrompt, thoughtPlan, INTENSITY_RULES, NO_GORE_LINE, NO_GORE_WORDS, SAFETY_RULES, tierName } from './prompt';
 import { checkSafety } from './safety';
 
 describe('buildPrompt', () => {
@@ -240,7 +240,7 @@ describe('buildPrompt writing rules (story quality)', () => {
     const ending = (i: Intensity) => buildPrompt('x', i, CAST)[0].content;
     for (const i of [1, 2, 3, 4, 5] as const) {
       expect(ending(i)).toContain('The LAST beat is a sharp turn from 0 to 100');
-      expect(ending(i)).toContain('exactly two thoughts in every beat');
+      expect(ending(i)).toContain('exactly two per beat, six in all');
     }
     expect(ending(1)).toContain('could really happen in real life');
     expect(ending(2)).toContain('could really happen in real life');
@@ -248,5 +248,11 @@ describe('buildPrompt writing rules (story quality)', () => {
     expect(ending(3)).toContain('NOT allowed'); // gore gate and NO_GORE_LINE still apply
     expect(ending(4)).toContain('turns horrific very fast');
     expect(ending(5)).toContain('clearly worse than a level 4 ending');
+  });
+
+  it('assigns two distinct ids to each beat so all six characters think, lead first', () => {
+    const plan = thoughtPlan(CAST);
+    for (const c of CAST) expect(plan.split(`"${c.id}"`).length - 1).toBe(1);
+    expect(thoughtPlan(CAST, 'nurse')).toContain('beat 1: "nurse"');
   });
 });
