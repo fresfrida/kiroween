@@ -11,6 +11,7 @@ vi.mock('./llmClient', () => ({
 vi.mock('./moderation', () => ({
   isFlagged: vi.fn(async () => false),
   moderationActive: vi.fn(() => false),
+  STORY_VIOLENCE_CATEGORIES: ['violence', 'violence/graphic'],
 }));
 
 import { callLlm } from './llmClient';
@@ -88,3 +89,15 @@ describe('generateStory moderation pass', () => {
     expect(isStoryError(r)).toBe(true); // off-format output can never leak as a "story"
   });
 });
+
+describe('generateStory output moderation (brief 12 A1)', () => {
+  it('a story whose output is flagged is retried once, then the in-theme error', async () => {
+    mockedCallLlm.mockResolvedValue(JSON.stringify(validTimeline()));
+    mockedIsFlagged.mockImplementation(async (text) => text !== 'I went to class.'); // entry clean, output flagged
+    const r = await generateStory({ entry: 'I went to class.', intensity: 1 });
+    expect(isStoryError(r)).toBe(true);
+    expect(mockedCallLlm).toHaveBeenCalledTimes(2);
+    expect(mockedIsFlagged.mock.calls.at(-1)?.[0]).toContain('A quiet, wrong morning');
+  });
+});
+

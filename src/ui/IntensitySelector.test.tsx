@@ -26,4 +26,15 @@ describe('IntensitySelector (brief 02f item 5)', () => {
     const { container } = render(<IntensitySelector value={4} onChange={vi.fn()} />);
     expect(container.textContent).not.toMatch(/\bG\b|PG-13|R21|Mature|18\+/);
   });
+
+  it('says under the row, always and at every level, that levels 4-5 are graphic (brief 12 A4)', () => {
+    for (const level of [1, 3, 5] as const) {
+      const { unmount } = render(<IntensitySelector value={level} onChange={vi.fn()} />);
+      const note = screen.getByText('Levels 4-5: graphic horror and gore');
+      expect(note).toBeVisible();
+      // Screen readers hear it with the radios.
+      expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-describedby', note.id);
+      unmount();
+    }
+  });
 });

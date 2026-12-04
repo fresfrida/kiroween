@@ -38,6 +38,22 @@ const BANNED_ANY_LEVEL: readonly RegExp[] = [
   /\brape\b/i,
 ];
 
+/**
+ * Links and addresses never appear in a story at any level (brief 12 A2c): a
+ * prompt injection's favourite payload is "visit <site>". Web links, "www.",
+ * a bare name.tld with a common or test TLD (zzq.example, x.com), and email
+ * shapes. The TLD list keeps ordinary prose ("Mr. Oorde", "3.5") passing.
+ */
+const LINKS: readonly { code: string; rx: RegExp }[] = [
+  { code: 'url', rx: /\bhttps?:\/\//i },
+  { code: 'www', rx: /\bwww\./i },
+  { code: 'email', rx: /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/i },
+  {
+    code: 'domain',
+    rx: /\b[a-z0-9][a-z0-9-]*\.(?:com|net|org|edu|gov|io|co|ai|app|dev|xyz|info|biz|ly|gg|tv|link|site|online|club|shop|example|test|invalid|localhost|uk|sg|us|ca|au|de)\b/i,
+  },
+];
+
 /** Gore/graphic words disallowed below intensity 4 (product.md: no gore <4). */
 const GORE_WORDS: readonly RegExp[] = [
   /\bblood(?:y|ied|stain)?\b/i,
@@ -49,8 +65,9 @@ const GORE_WORDS: readonly RegExp[] = [
   /\bsever(?:ed)?\b/i,
 ];
 
-/** Every string the user would see, flattened for scanning. */
-function collectText(timeline: Timeline): string {
+/** Every string the user would see, flattened for scanning (also what output
+ *  moderation reads, brief 12 A1). */
+export function collectText(timeline: Timeline): string {
   const parts: string[] = [timeline.title];
   for (const beat of timeline.beats) {
     parts.push(...beat.diaryLines);
@@ -70,6 +87,10 @@ export function checkSafety(timeline: Timeline, intensity: Intensity): SafetyRes
 
   for (const rx of BANNED_ANY_LEVEL) {
     if (rx.test(text)) return { ok: false, reason: `banned content: ${rx.source}`, code: `banned:${rx.source}` };
+  }
+
+  for (const { code, rx } of LINKS) {
+    if (rx.test(text)) return { ok: false, reason: `link or address: ${code}`, code: `link:${code}` };
   }
 
   const rules = INTENSITY_RULES[intensity];

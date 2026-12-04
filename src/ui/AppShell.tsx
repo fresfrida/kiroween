@@ -50,6 +50,7 @@ import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type
 import type { Intensity } from '../shared/timeline';
 import { drawerKey, drawersFor, LOADED_LOG_DRAWERS, type Drawers, type LayoutMode, type LeftDrawer, type PhaseKind } from './layoutMode';
 import { DIARY_DESIGN_PX, EntrySlotContext, STAGE, StageLayoutContext, UI_TEXT_MIN_DESIGN_PX, useStageScale } from './useStageScale';
+import { BackToStory } from './BackToStory';
 
 /** The backdrop art: on the stage the open book itself (blurred in CSS, so the
  *  bands around a non-16:9 stage continue the desk); the flow keeps the closed
@@ -94,8 +95,6 @@ const HANDLE = {
   write: 'Write an entry',
   writeAgain: 'New entry',
 } as const;
-/** The left drawer's own close (the Owner's words, brief 02f; TENTATIVE casing). */
-const BACK = 'Back to the story';
 
 export function AppShell({
   write,
@@ -170,10 +169,7 @@ export function AppShell({
   };
   const backButton = (panel: Exclude<LeftDrawer, null>) =>
     fit.on && drawers.left === panel ? (
-      <button type="button" className="drawer-back" onClick={closeLeft}>
-        <span className="drawer-back__chevron" aria-hidden="true">‹</span>
-        {BACK}
-      </button>
+      <BackToStory onClick={closeLeft} />
     ) : null;
   // The open handle shows a small "×" so it reads as its panel's close.
   const handleLabel = (label: string, open: boolean) => (
